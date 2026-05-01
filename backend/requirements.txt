@@ -1,0 +1,84 @@
+# =============================================================
+# AdPulse FastAPI Backend — Python Dependencies
+# Python >= 3.11 required
+# Install: pip install -r requirements.txt
+# =============================================================
+
+# -------------------------------------------------------------
+# Core API Framework
+# -------------------------------------------------------------
+fastapi
+uvicorn[standard]
+python-multipart        # file upload support
+pydantic
+pydantic-settings
+python-dotenv
+httpx                   # async HTTP client
+
+# -------------------------------------------------------------
+# Database
+# -------------------------------------------------------------
+supabase                # Supabase Python client
+psycopg2-binary         # PostgreSQL driver (for direct DB access)
+asyncpg                 # Async PostgreSQL driver
+
+# -------------------------------------------------------------
+# Caching & Task Queue
+# -------------------------------------------------------------
+redis
+celery
+celery[redis]            # Redis broker for Celery
+
+# -------------------------------------------------------------
+# Event Streaming
+# -------------------------------------------------------------
+kafka-python
+
+# -------------------------------------------------------------
+# AI / ML APIs
+# -------------------------------------------------------------
+google-generativeai      # Gemini API
+groq                    # Groq LLM API
+anthropic               # Anthropic Claude API
+
+# -------------------------------------------------------------
+# ML Models (Phase 9 — stubs initially)
+# -------------------------------------------------------------
+scikit-learn
+xgboost
+numpy
+pandas
+
+# Heavy deps (comment out if slow install; needed for full ML)
+# torch
+# prophet
+# transformers
+
+# -------------------------------------------------------------
+# Social Platform SDKs
+# -------------------------------------------------------------
+tweepy                  # Twitter/X API
+requests                # Facebook/Instagram API (REST)
+requests-oauthlib
+
+# -------------------------------------------------------------
+# CRM & Payments
+# -------------------------------------------------------------
+hubspot-api-client
+razorpay
+
+# -------------------------------------------------------------
+# Security & Encryption
+# -------------------------------------------------------------
+cryptography            # AES-256 encryption for OAuth tokens
+PyJWT                   # JWT verification (Clerk tokens)
+passlib[bcrypt]
+
+# -------------------------------------------------------------
+# Utilities
+# -------------------------------------------------------------
+python-jose[cryptography]
+tenacity                 # Retry logic with exponential backoff
+slowapi                  # Rate limiting for FastAPI
+prometheus-fastapi-instrumentator  # Metrics
+structlog               # Structured logging

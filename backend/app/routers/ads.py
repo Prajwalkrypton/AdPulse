@@ -1,0 +1,157 @@
+"""Ad generation endpoints — Gemini-powered copy, image, and voiceover."""
+from fastapi import APIRouter, HTTPException
+from uuid import UUID
+from app.models.ads import (
+    AdGenerateRequest,
+    AdGenerateResponse,
+    VoiceoverRequest,
+    VoiceoverResponse,
+    AdPreviewRequest,
+    AdPreviewResponse,
+)
+from app.db.supabase_client import supabase
+from app.config import settings
+
+router = APIRouter(prefix="/ads", tags=["Ad Studio"])
+
+
+@router.post("/generate", response_model=AdGenerateResponse)
+async def generate_ad(payload: AdGenerateRequest):
+    """
+    Generate AI ad copy variants for a product using Gemini.
+    Stores variants in campaign_variants table.
+    """
+    if settings.use_mock_data:
+        variants = [
+            {"variant_label": "A", "headline": "Glow brighter with Aurora", "ad_copy": "A clean, conversion-ready ad variant for your next launch.", "cta_text": "Shop Now", "platform": platform}
+            for platform in payload.platforms
+        ]
+        return AdGenerateResponse(product_id=payload.product_id, variants=variants, image_url=None)
+
+    assert supabase is not None
+    # Fetch product details
+    product_result = (
+        supabase.table("products")
+        .select("*")
+        .eq("id", str(payload.product_id))
+        .single()
+        .execute()
+    )
+    if not product_result.data:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    product = product_result.data
+
+    # Call Gemini service
+    from app.services.gemini_service import GeminiService
+    gemini = GeminiService()
+    variants = await gemini.generate_ad_copy(
+        product=product,
+        brand_voice=payload.brand_voice or "",
+        platforms=payload.platforms,
+        tone=payload.tone,
+        num_variants=payload.num_variants,
+    )
+
+    # Optionally generate image for the first variant
+    image_url = None
+    try:
+        image_url = await gemini.generate_ad_image(
+            product_title=product["title"],
+            description=product.get("description", ""),
+            style="product_showcase",
+        )
+    except Exception:
+        pass  # Image generation is optional
+
+    return AdGenerateResponse(
+        product_id=payload.product_id,
+        variants=variants,
+        image_url=image_url,
+    )
+
+
+@router.post("/generate-voiceover", response_model=VoiceoverResponse)
+async def generate_voiceover(payload: VoiceoverRequest):
+    """Generate a voiceover audio file from ad copy text."""
+    from app.services.gemini_service import GeminiService
+    gemini = GeminiService()
+    audio_url = await gemini.generate_voiceover(
+        script=payload.script,
+        voice_config={"voice": payload.voice, "speaking_rate": payload.speaking_rate},
+    )
+    return VoiceoverResponse(audio_url=audio_url)
+
+
+@router.get("/variants/{campaign_id}")
+async def get_ad_variants(campaign_id: UUID):
+    """Get all generated variants for a campaign."""
+    if settings.use_mock_data:
+        return {"variants": []}
+
+    assert supabase is not None
+    result = (
+        supabase.table("campaign_variants")
+        .select("*")
+        .eq("campaign_id", str(campaign_id))
+        .order("variant_label")
+        .execute()
+    )
+    return {"variants": result.data}
+
+
+@router.post("/preview")
+async def preview_ad(payload: AdPreviewRequest):
+    """Return platform-specific preview data for a variant."""
+    if settings.use_mock_data:
+        return {
+            "previews": [
+                {"platform": platform, "preview_data": {"headline": "Mock preview", "body": "Connect live data to preview saved variants.", "cta": "Learn More"}}
+                for platform in payload.platforms
+            ]
+        }
+
+    assert supabase is not None
+    variant = (
+        supabase.table("campaign_variants")
+        .select("*")
+        .eq("id", str(payload.campaign_variant_id))
+        .single()
+        .execute()
+    )
+    if not variant.data:
+        raise HTTPException(status_code=404, detail="Variant not found")
+
+    v = variant.data
+    previews = []
+    for platform in payload.platforms:
+        if platform == "instagram":
+            previews.append({
+                "platform": "instagram",
+                "preview_data": {
+                    "caption": v["ad_copy"],
+                    "image_url": v.get("image_url"),
+                    "format": "square_1080x1080",
+                },
+            })
+        elif platform == "facebook":
+            previews.append({
+                "platform": "facebook",
+                "preview_data": {
+                    "headline": v.get("headline", ""),
+                    "body": v["ad_copy"],
+                    "cta": v.get("cta_text", "Learn More"),
+                    "image_url": v.get("image_url"),
+                },
+            })
+        elif platform == "twitter":
+            tweet_text = f"{v.get('headline', '')} {v['ad_copy'][:200]}"
+            previews.append({
+                "platform": "twitter",
+                "preview_data": {
+                    "tweet": tweet_text[:280],
+                    "image_url": v.get("image_url"),
+                },
+            })
+
+    return {"previews": previews}

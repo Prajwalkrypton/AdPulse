@@ -1,0 +1,89 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List
+import json
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # App
+    env: str = "development"
+    debug: bool = True
+    api_service_key: str = ""
+    use_mock_data: bool = True
+
+    # CORS — stored as JSON string in .env, parsed here
+    cors_origins_raw: str = '["http://localhost:5173"]'
+
+    @property
+    def cors_origins(self) -> List[str]:
+        try:
+            return json.loads(self.cors_origins_raw)
+        except Exception:
+            return ["http://localhost:5173"]
+
+    # Database
+    database_url: str = ""
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+
+    # Redis
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Kafka
+    kafka_bootstrap_servers: str = "localhost:9092"
+    kafka_enabled: bool = True
+    kafka_health_timeout_seconds: float = 2.0
+
+    # Airflow
+    airflow_base_url: str = "http://localhost:8080"
+    airflow_health_timeout_seconds: float = 2.0
+
+    # AI/ML
+    gemini_api_key: str = ""
+    groq_api_key: str = ""
+    anthropic_api_key: str = ""
+
+    # Social APIs — Twitter/X
+    twitter_bearer_token: str = ""
+    twitter_api_key: str = ""
+    twitter_api_secret: str = ""
+    twitter_access_token: str = ""
+    twitter_access_token_secret: str = ""
+    twitter_client_id: str = ""
+    twitter_client_secret: str = ""
+
+    # Social APIs — Facebook / Instagram
+    facebook_app_id: str = ""
+    facebook_app_secret: str = ""
+    instagram_app_id: str = ""
+    instagram_app_secret: str = ""
+
+    # HubSpot
+    hubspot_api_key: str = ""
+    hubspot_client_id: str = ""
+    hubspot_client_secret: str = ""
+    hubspot_redirect_uri: str = "http://localhost:8000/api/v1/auth/hubspot/callback"
+
+    # Razorpay
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+
+    # Clerk
+    clerk_secret_key: str = ""
+    clerk_jwt_public_key: str = ""
+    clerk_jwks_url: str = "https://api.clerk.com/v1/jwks"
+    clerk_issuer: str = ""
+    clerk_audience: str = ""
+    clerk_jwt_leeway_seconds: int = 10
+
+    # Encryption
+    encryption_key: str = ""
+
+
+settings = Settings()

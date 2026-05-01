@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { motion } from "framer-motion";
+import { Sparkles, Pause, Play, RefreshCw, Wand2, Image as ImageIcon, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { GlassCard } from "@/components/ap/glass-card";
+import { PlatformIcon } from "@/components/ap/platform-icon";
+import { cn } from "@/lib/utils";
+
+type Platform = "instagram" | "facebook" | "x";
+
+export const Route = createFileRoute("/dashboard/ads")({
+  head: () => ({ meta: [{ title: "Ad Studio — AdPulse" }] }),
+  component: AdStudio,
+});
+
+function PreviewMock({ platform }: { platform: Platform }) {
+  const labels: Record<Platform, string> = { instagram: "Instagram", facebook: "Facebook", x: "X (Twitter)" };
+  return (
+    <GlassCard className="overflow-hidden p-0">
+      <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5">
+        <PlatformIcon platform={platform} /> <span className="text-sm font-medium">{labels[platform]}</span>
+        <span className="ml-auto text-[10px] uppercase tracking-wider text-emerald-300">Preview</span>
+      </div>
+      <div className="p-4">
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 rounded-full bg-emerald-gradient" />
+          <div>
+            <p className="text-sm font-semibold">aurora.studios</p>
+            <p className="text-[11px] text-gray-500">Sponsored</p>
+          </div>
+        </div>
+        <div className="relative mt-3 h-44 overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20">
+          <div className="absolute inset-0 flex items-end p-4">
+            <p className="text-lg font-bold text-white drop-shadow">Glow into summer ✨</p>
+          </div>
+        </div>
+        <p className="mt-3 text-sm text-gray-300"><span className="font-semibold">aurora.studios</span> Soft skin, brighter days. Discover the Aurora summer drop — limited release. <span className="text-emerald-300">#auroraglow</span></p>
+      </div>
+    </GlassCard>
+  );
+}
+
+function Waveform() {
+  const bars = Array.from({ length: 36 }, (_, i) => 0.3 + Math.abs(Math.sin(i / 2)) * 0.7);
+  const [playing, setPlaying] = useState(false);
+  return (
+    <GlassCard className="p-4">
+      <div className="flex items-center gap-3">
+        <button onClick={() => setPlaying((p) => !p)}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-gradient text-black glow-emerald">
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-0.5" />}
+        </button>
+        <div className="flex h-10 flex-1 items-center gap-[2px]">
+          {bars.map((h, i) => (
+            <div key={i} className={cn("flex-1 rounded-full transition-colors", playing && i < 14 ? "bg-emerald-400" : "bg-white/15")} style={{ height: `${h * 100}%` }} />
+          ))}
+        </div>
+        <span className="font-mono text-xs text-gray-400">0:18</span>
+      </div>
+    </GlassCard>
+  );
+}
+
+function AdStudio() {
+  const [tone, setTone] = useState("Playful");
+  const [platforms, setPlatforms] = useState<Platform[]>(["instagram", "facebook"]);
+  const tones = ["Playful", "Bold", "Minimalist", "Luxury"];
+  const togglePlatform = (p: Platform) =>
+    setPlatforms((arr) => arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Ad Studio</h1>
+        <p className="text-sm text-gray-400">Generate platform-perfect ads from your product catalog.</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        {/* Config */}
+        <div className="space-y-4">
+          <GlassCard className="p-5">
+            <h3 className="text-sm font-semibold">Configuration</h3>
+            <div className="mt-4 space-y-4">
+              <div>
+                <Label>Product</Label>
+                <select className="mt-1.5 w-full rounded-lg glass border border-white/10 bg-transparent px-3 py-2 text-sm">
+                  <option>Aurora Glow Serum</option>
+                  <option>Aurora Sleep Tea</option>
+                  <option>Aurora Linen Set</option>
+                </select>
+              </div>
+              <div>
+                <Label>Tone</Label>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {tones.map((t) => (
+                    <button key={t} onClick={() => setTone(t)}
+                      className={cn("rounded-full px-3 py-1 text-xs ring-1",
+                        tone === t ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/30" : "bg-white/[0.03] text-gray-400 ring-white/10 hover:text-white")}>{t}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <Label>Platforms</Label>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {(["instagram", "facebook", "x"] as Platform[]).map((p) => {
+                    const active = platforms.includes(p);
+                    return (
+                      <button key={p} onClick={() => togglePlatform(p)}
+                        className={cn("flex flex-col items-center gap-1 rounded-xl py-3 text-[11px] capitalize ring-1 transition",
+                          active ? "bg-emerald-500/10 ring-emerald-400/30 text-emerald-300" : "bg-white/[0.03] ring-white/10 text-gray-400")}>
+                        <PlatformIcon platform={p} /> {p === "x" ? "X" : p}
+                        {active && <Check className="absolute h-3 w-3 opacity-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <Label>Brand voice</Label>
+                <Textarea className="mt-1.5 glass border-white/10" placeholder="Warm, witty, slightly poetic. Avoid jargon." />
+              </div>
+              <div>
+                <Label>CTA</Label>
+                <Input className="mt-1.5 glass border-white/10" defaultValue="Shop the drop" />
+              </div>
+              <Button className="w-full bg-emerald-gradient text-black hover:opacity-90 glow-emerald">
+                <Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI
+              </Button>
+            </div>
+          </GlassCard>
+
+          <GlassCard className="p-5">
+            <h3 className="mb-3 text-sm font-semibold flex items-center gap-2"><Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover</h3>
+            <Waveform />
+          </GlassCard>
+        </div>
+
+        {/* Preview */}
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {platforms.map((p) => (
+              <motion.div key={p} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+                <PreviewMock platform={p} />
+              </motion.div>
+            ))}
+          </div>
+          <div>
+            <h3 className="mb-3 text-sm font-semibold">Generated variants</h3>
+            <div className="grid gap-3 md:grid-cols-3">
+              {["A", "B", "C"].map((v, i) => (
+                <GlassCard key={v} className="p-4">
+                  <div className="mb-3 flex h-32 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20">
+                    <ImageIcon className="h-8 w-8 text-white/60" />
+                  </div>
+                  <p className="text-sm font-semibold">Variant {v}</p>
+                  <p className="mt-1 text-xs text-gray-400">Predicted CTR <span className="text-emerald-300">{(3.8 + i * 0.4).toFixed(1)}%</span></p>
+                  <div className="mt-3 flex gap-2">
+                    <Button size="sm" className="flex-1 bg-emerald-gradient text-black hover:opacity-90"><Check className="mr-1 h-3 w-3" /> Use</Button>
+                    <Button size="sm" variant="outline" className="glass border-white/10"><RefreshCw className="h-3 w-3" /></Button>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

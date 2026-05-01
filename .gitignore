@@ -1,0 +1,8 @@
+# Ignore Claude resources
+claude-resources/
+
+# Ignore node_modules
+node_modules/
+
+# Ignore Python virtual environment
+.venv/
