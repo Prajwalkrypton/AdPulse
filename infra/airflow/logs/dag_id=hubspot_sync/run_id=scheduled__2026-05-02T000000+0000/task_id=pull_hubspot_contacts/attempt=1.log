@@ -1,0 +1,18 @@
+[2026-05-02T11:04:29.987+0000] {local_task_job_runner.py:120} INFO - ::group::Pre task execution logs
+[2026-05-02T11:04:30.010+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: hubspot_sync.pull_hubspot_contacts scheduled__2026-05-02T00:00:00+00:00 [queued]>
+[2026-05-02T11:04:30.016+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: hubspot_sync.pull_hubspot_contacts scheduled__2026-05-02T00:00:00+00:00 [queued]>
+[2026-05-02T11:04:30.017+0000] {taskinstance.py:2306} INFO - Starting attempt 1 of 3
+[2026-05-02T11:04:30.032+0000] {taskinstance.py:2330} INFO - Executing <Task(PythonOperator): pull_hubspot_contacts> on 2026-05-02 00:00:00+00:00
+[2026-05-02T11:04:30.035+0000] {standard_task_runner.py:64} INFO - Started process 145 to run task
+[2026-05-02T11:04:30.039+0000] {standard_task_runner.py:90} INFO - Running: ['airflow', 'tasks', 'run', 'hubspot_sync', 'pull_hubspot_contacts', 'scheduled__2026-05-02T00:00:00+00:00', '--job-id', '5', '--raw', '--subdir', 'DAGS_FOLDER/hubspot_sync_dag.py', '--cfg-path', '/tmp/tmp_0p3ytwh']
+[2026-05-02T11:04:30.041+0000] {standard_task_runner.py:91} INFO - Job 5: Subtask pull_hubspot_contacts
+[2026-05-02T11:04:30.088+0000] {task_command.py:426} INFO - Running <TaskInstance: hubspot_sync.pull_hubspot_contacts scheduled__2026-05-02T00:00:00+00:00 [running]> on host 3b7ff3b67b5b
+[2026-05-02T11:04:30.150+0000] {taskinstance.py:2648} INFO - Exporting env vars: AIRFLOW_CTX_DAG_OWNER='adpulse' AIRFLOW_CTX_DAG_ID='hubspot_sync' AIRFLOW_CTX_TASK_ID='pull_hubspot_contacts' AIRFLOW_CTX_EXECUTION_DATE='2026-05-02T00:00:00+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='scheduled__2026-05-02T00:00:00+00:00'
+[2026-05-02T11:04:30.151+0000] {taskinstance.py:430} INFO - ::endgroup::
+[2026-05-02T11:04:34.384+0000] {logging_mixin.py:188} INFO - HubSpot pull failed (non-fatal): [Errno -2] Name or service not known
+[2026-05-02T11:04:34.387+0000] {python.py:237} INFO - Done. Returned value was: None
+[2026-05-02T11:04:34.394+0000] {taskinstance.py:441} INFO - ::group::Post task execution logs
+[2026-05-02T11:04:34.402+0000] {taskinstance.py:1206} INFO - Marking task as SUCCESS. dag_id=hubspot_sync, task_id=pull_hubspot_contacts, run_id=scheduled__2026-05-02T00:00:00+00:00, execution_date=20260502T000000, start_date=20260502T110430, end_date=20260502T110434
+[2026-05-02T11:04:34.441+0000] {local_task_job_runner.py:243} INFO - Task exited with return code 0
+[2026-05-02T11:04:34.476+0000] {taskinstance.py:3503} INFO - 1 downstream tasks scheduled from follow-on schedule check
+[2026-05-02T11:04:34.485+0000] {local_task_job_runner.py:222} INFO - ::endgroup::

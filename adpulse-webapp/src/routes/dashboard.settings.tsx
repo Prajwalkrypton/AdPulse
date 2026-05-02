@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "@clerk/tanstack-react-start";
 import { Check, Plus, Loader2, Zap } from "lucide-react";
 import { useCreateSubscription, useSubscriptionStatus } from "@/hooks/useApiHooks";
 import { Button } from "@/components/ui/button";

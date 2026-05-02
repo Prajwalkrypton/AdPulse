@@ -1,6 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Calendar } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
+import { 
+  Bar, 
+  BarChart, 
+  CartesianGrid, 
+  Cell, 
+  Line, 
+  LineChart, 
+  Pie, 
+  PieChart, 
+  ResponsiveContainer, 
+  Tooltip, 
+  XAxis, 
+  YAxis, 
+  Legend 
+} from "recharts";
 import { GlassCard } from "@/components/ap/glass-card";
 import { useAnalytics, useCampaigns } from "@/hooks/useApiHooks";
 
@@ -10,6 +24,20 @@ export const Route = createFileRoute("/dashboard/analytics")({
 });
 
 const COLORS = ["#34d399", "#fbbf24", "#60a5fa", "#f472b6", "#fb7185"];
+
+// ADDED: TypeScript interfaces so TS knows what your data looks like
+interface AudienceSegment {
+  name: string;
+  value: number;
+}
+
+interface Campaign {
+  id: string | number;
+  name: string;
+  reach: number;
+  ctr: number;
+  roas: number;
+}
 
 function SentimentGauge() {
   const value = 72; // positive %
@@ -52,10 +80,13 @@ function AnalyticsPage() {
 
   const performanceData = analyticsData?.performance ?? [];
   const platformBreakdown = analyticsData?.platforms ?? [];
-  const audienceSegments = analyticsData?.audience ?? [];
-  const campaigns = campaignData?.items ?? [];
+  
+  // FIXED: Cast the default arrays so TS infers the types correctly
+  const audienceSegments = (analyticsData?.audience ?? []) as AudienceSegment[];
+  const campaigns = (campaignData?.items ?? []) as Campaign[];
 
   const tooltipStyle = { background: "rgba(15,15,20,0.92)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, fontSize: 12 };
+  
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -107,13 +138,15 @@ function AnalyticsPage() {
           <ResponsiveContainer width="100%" height={220}>
             <PieChart>
               <Pie data={audienceSegments} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                {audienceSegments.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} stroke="none" />)}
+                {/* FIXED: Added types to map parameters */}
+                {audienceSegments.map((_: any, i: number) => <Cell key={i} fill={COLORS[i % COLORS.length]} stroke="none" />)}
               </Pie>
               <Tooltip contentStyle={tooltipStyle} />
             </PieChart>
           </ResponsiveContainer>
           <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
-            {audienceSegments.map((s, i) => (
+            {/* FIXED: Added types to map parameters */}
+            {audienceSegments.map((s: AudienceSegment, i: number) => (
               <div key={s.name} className="flex items-center gap-2 text-gray-400">
                 <span className="h-2 w-2 rounded-sm" style={{ background: COLORS[i] }} />
                 {s.name} <span className="ml-auto font-mono text-gray-200">{s.value}%</span>
@@ -131,13 +164,18 @@ function AnalyticsPage() {
               <tr><th className="pb-2 text-left">Campaign</th><th className="pb-2 text-right">Reach</th><th className="pb-2 text-right">CTR</th><th className="pb-2 text-right">ROAS</th></tr>
             </thead>
             <tbody>
-              {campaigns.filter((c) => c.ctr > 0).sort((a, b) => b.ctr - a.ctr).slice(0, 5).map((c) => (
-                <tr key={c.id} className="border-t border-white/5">
-                  <td className="py-2.5">{c.name}</td>
-                  <td className="py-2.5 text-right font-mono text-gray-300">{(c.reach / 1000).toFixed(1)}K</td>
-                  <td className="py-2.5 text-right font-mono text-emerald-300">{c.ctr}%</td>
-                  <td className="py-2.5 text-right font-mono text-amber-300">{c.roas}x</td>
-                </tr>
+              {/* FIXED: Added types to filter, sort, and map parameters */}
+              {campaigns
+                .filter((c: Campaign) => c.ctr > 0)
+                .sort((a: Campaign, b: Campaign) => b.ctr - a.ctr)
+                .slice(0, 5)
+                .map((c: Campaign) => (
+                  <tr key={c.id} className="border-t border-white/5">
+                    <td className="py-2.5">{c.name}</td>
+                    <td className="py-2.5 text-right font-mono text-gray-300">{(c.reach / 1000).toFixed(1)}K</td>
+                    <td className="py-2.5 text-right font-mono text-emerald-300">{c.ctr}%</td>
+                    <td className="py-2.5 text-right font-mono text-amber-300">{c.roas}x</td>
+                  </tr>
               ))}
             </tbody>
           </table>

@@ -161,7 +161,7 @@ These need retry logic, dependency chains, observability, and history — all bu
 
 ---
 
-## 🚀 Feature Modules
+##  Feature Modules
 
 ```
 📊 Analytics Dashboard    — real-time KPIs, platform breakdown, trend charts

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, Outlet, useRouterState, createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { SignedIn, SignedOut, RedirectToSignIn, useUser, useClerk } from "@clerk/clerk-react";
+import { useAuth, useUser, useClerk, RedirectToSignIn } from "@clerk/tanstack-react-start";
 import {
   Home, Megaphone, Sparkles, Package, BarChart3, Users, GitBranch, Settings, Search, Bell, ChevronDown, Menu, X,
 } from "lucide-react";
 import { Logo } from "@/components/ap/logo";
+import { ThemeToggle } from "@/components/ap/theme-toggle";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -93,35 +94,44 @@ function TopBar() {
   const { signOut } = useClerk();
   const initials = `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`.trim() || "AP";
   const displayName = user?.fullName || user?.primaryEmailAddress?.emailAddress || "AdPulse User";
+  const email = user?.primaryEmailAddress?.emailAddress || "";
+  const avatarUrl = user?.imageUrl;
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-white/5 bg-background/60 px-4 backdrop-blur-xl md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-white/5 bg-background/80 px-4 backdrop-blur-xl md:px-6">
       <div className="md:hidden"><Logo /></div>
-      <div className="relative ml-auto hidden w-full max-w-md md:block">
+      <div className="relative ml-auto hidden w-full max-w-sm md:block">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-        <Input placeholder="Search campaigns, leads, ads…" className="glass border-white/10 pl-9" />
+        <Input placeholder="Search campaigns, leads, ads…" className="glass border-white/10 pl-9 text-sm h-9" />
       </div>
       <div className="ml-auto flex items-center gap-2 md:ml-3">
-        <button className="relative rounded-xl glass p-2.5 hover:bg-white/[0.06]">
-          <Bell className="h-4 w-4 text-gray-300" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-background" />
+        <ThemeToggle />
+        <button className="relative rounded-lg glass p-2 hover:bg-white/[0.06] transition-colors">
+          <Bell className="h-4 w-4 text-gray-400" />
+          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-emerald-400 ring-2 ring-background" />
         </button>
-        <div className="hidden items-center gap-2 rounded-xl glass px-3 py-1.5 text-xs text-gray-300 md:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-          Aurora Studios
-        </div>
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center gap-2 rounded-xl glass p-1.5 pr-2 hover:bg-white/[0.06]">
-            <Avatar className="h-7 w-7"><AvatarFallback className="bg-emerald-gradient text-[11px] font-semibold text-black">{initials}</AvatarFallback></Avatar>
-            <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+          <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg glass px-2 py-1.5 hover:bg-white/[0.06] transition-colors">
+            <Avatar className="h-7 w-7 ring-1 ring-white/10">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={displayName} className="h-7 w-7 rounded-full object-cover" />
+              ) : (
+                <AvatarFallback className="bg-emerald-gradient text-[11px] font-bold text-black">{initials}</AvatarFallback>
+              )}
+            </Avatar>
+            <div className="hidden text-left md:block">
+              <p className="text-[12px] font-medium leading-none text-foreground">{displayName}</p>
+              <p className="mt-0.5 text-[10px] text-gray-500 leading-none">{email}</p>
+            </div>
+            <ChevronDown className="h-3 w-3 text-gray-500" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="glass-strong w-52 border-white/10">
-            <DropdownMenuLabel>{displayName}</DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="glass-strong w-56 border-white/10">
+            <DropdownMenuLabel className="text-xs font-normal text-gray-400">{email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild><Link to="/dashboard/settings">Profile</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to="/dashboard/settings">Profile & Settings</Link></DropdownMenuItem>
             <DropdownMenuItem asChild><Link to="/dashboard/settings">Billing</Link></DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => signOut({ redirectUrl: "/" })}>Sign out</DropdownMenuItem>
+            <DropdownMenuItem className="text-rose-400 focus:text-rose-400" onClick={() => signOut({ redirectUrl: "/" })}>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -132,32 +142,39 @@ function TopBar() {
 function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { isSignedIn, isLoaded } = useAuth();
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!isSignedIn) {
+    return <RedirectToSignIn redirectUrl="/dashboard" />;
+  }
+
   return (
-    <>
-      <SignedOut>
-        <RedirectToSignIn redirectUrl="/sign-in" />
-      </SignedOut>
-      <SignedIn>
-        <div className="flex min-h-screen w-full">
-          <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <TopBar />
-            <AnimatePresence mode="wait">
-              <motion.main
-                key={path}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25 }}
-                className="flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-10"
-              >
-                <Outlet />
-              </motion.main>
-            </AnimatePresence>
-          </div>
-          <MobileNav />
-        </div>
-      </SignedIn>
-    </>
+    <div className="flex min-h-screen w-full">
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <AnimatePresence mode="wait">
+          <motion.main
+            key={path}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+            className="flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-10"
+          >
+            <Outlet />
+          </motion.main>
+        </AnimatePresence>
+      </div>
+      <MobileNav />
+    </div>
   );
 }
