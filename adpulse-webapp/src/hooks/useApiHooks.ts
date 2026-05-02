@@ -62,6 +62,21 @@ export function usePipelines(storeId: string = DUMMY_STORE_ID) {
     queryKey: ["pipelines", storeId],
     queryFn: () => api.getPipelines(storeId),
     staleTime: 10_000,
-    refetchInterval: 10_000, // Real-timeish polling
+    refetchInterval: 10_000,
+  });
+}
+
+export function useCreateSubscription() {
+  return useMutation({
+    mutationFn: (data: { plan: string; user_id: string }) => api.createSubscription(data),
+  });
+}
+
+export function useSubscriptionStatus(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["subscription", userId],
+    queryFn: () => api.getSubscriptionStatus(userId!),
+    enabled: !!userId,
+    staleTime: 60_000,
   });
 }

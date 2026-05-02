@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 import socket
 import httpx
 from fastapi import APIRouter, BackgroundTasks, Query
-from uuid import UUID
 from typing import Optional
 from app.db.supabase_client import supabase
 from app.config import settings
@@ -89,7 +88,12 @@ async def get_pipeline():
     """Frontend-friendly pipeline payload for TanStack Query hooks."""
     status = await get_pipeline_status()
     events = await get_pipeline_events()
-    return {"health": status["health"], "events": events["items"], "kafka": status["kafka"]}
+    return {
+        "health": status["health"],
+        "events": events["items"],
+        "kafka": status["kafka"],
+        "airflow": status.get("airflow"),
+    }
 
 
 @router.get("/status")

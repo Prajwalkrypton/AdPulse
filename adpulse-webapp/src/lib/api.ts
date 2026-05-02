@@ -72,4 +72,15 @@ export const api = {
   getCrmContacts: (storeId: string) => fetchApi<any>(`/crm/leads?store_id=${storeId}`),
   
   getPipelines: (storeId: string) => fetchApi<any>(`/pipeline?store_id=${storeId}`),
+
+  createSubscription: (data: { plan: string; user_id: string }) =>
+    fetchApi<{ razorpay_subscription_id: string; plan: string; key_id: string }>(
+      "/payments/create-subscription",
+      { method: "POST", body: JSON.stringify(data) },
+    ),
+
+  getSubscriptionStatus: (userId: string) =>
+    fetchApi<{ plan: string; status: string; current_period_end: string | null }>(
+      `/payments/status/${userId}`,
+    ),
 };

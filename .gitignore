@@ -1,6 +1,6 @@
 # Ignore Claude resources
 claude-resources/
-
+.claude
 # Ignore node_modules
 node_modules/
 

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Plus } from "lucide-react";
+import { useUser } from "@clerk/clerk-react";
+import { Check, Plus, Loader2, Zap } from "lucide-react";
+import { useCreateSubscription, useSubscriptionStatus } from "@/hooks/useApiHooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +23,134 @@ const integrations = [
   { key: "x", name: "X", connected: false, account: null },
   { key: "hubspot", name: "HubSpot", connected: true, account: "aurora-crm" },
 ] as const;
+
+function openRazorpayCheckout(
+  subscriptionId: string,
+  keyId: string,
+  plan: string,
+  userEmail: string,
+  onSuccess: () => void,
+) {
+  const script = document.createElement("script");
+  script.src = "https://checkout.razorpay.com/v1/checkout.js";
+  script.onload = () => {
+    const options = {
+      key: keyId,
+      subscription_id: subscriptionId,
+      name: "AdPulse",
+      description: `${plan === "pro_monthly" ? "Pro Plan" : "Enterprise Plan"} — Monthly`,
+      image: "/favicon.ico",
+      prefill: { email: userEmail },
+      theme: { color: "#10b981" },
+      handler: () => {
+        onSuccess();
+        alert("Payment successful! Your plan will be upgraded shortly.");
+      },
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    new (window as any).Razorpay(options).open();
+  };
+  document.body.appendChild(script);
+}
+
+function BillingTab() {
+  const { user } = useUser();
+  const userId = user?.id ?? "";
+  const userEmail = user?.primaryEmailAddress?.emailAddress ?? "";
+
+  const { data: subData } = useSubscriptionStatus(userId || undefined);
+  const currentPlan = subData?.plan ?? "free";
+
+  const { mutate: createSub, isPending } = useCreateSubscription();
+
+  const handleUpgrade = (plan: string) => {
+    createSub(
+      { plan, user_id: userId },
+      {
+        onSuccess: (data) => {
+          if (data.razorpay_subscription_id.startsWith("sub_mock_")) {
+            alert(
+              `Mock mode: subscription created (${data.razorpay_subscription_id}).\n` +
+              "Set USE_MOCK_DATA=false in backend/.env and create Razorpay plans to enable real payments.",
+            );
+            return;
+          }
+          openRazorpayCheckout(
+            data.razorpay_subscription_id,
+            data.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID,
+            plan,
+            userEmail,
+            () => {},
+          );
+        },
+        onError: (err) => alert(`Subscription error: ${err.message}`),
+      },
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <GlassCard className="p-6 ring-1 ring-emerald-400/30 glow-emerald">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-wider text-emerald-300">Current plan</p>
+            <p className="mt-1 text-3xl font-bold text-gradient-emerald capitalize">{currentPlan}</p>
+            <p className="mt-1 text-sm text-gray-400">
+              {currentPlan === "free" ? "Free tier — upgrade to unlock all features." : "₹2,999 / month"}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {currentPlan !== "pro_monthly" && (
+              <Button
+                className="bg-emerald-gradient text-black hover:opacity-90 glow-emerald disabled:opacity-60"
+                onClick={() => handleUpgrade("pro_monthly")}
+                disabled={isPending}
+              >
+                {isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Zap className="mr-1.5 h-4 w-4" />}
+                Upgrade to Pro
+              </Button>
+            )}
+            {currentPlan !== "enterprise_monthly" && (
+              <Button
+                className="bg-amber-gradient text-black hover:opacity-90 disabled:opacity-40 cursor-not-allowed"
+                disabled
+                title="Enterprise plan coming soon"
+              >
+                Enterprise — Coming Soon
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {[
+            { label: "Campaigns this month", value: "18 / ∞" },
+            { label: "AI generations", value: "412 / 2K" },
+            { label: "Connected platforms", value: "3 / 4" },
+          ].map((u) => (
+            <div key={u.label} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
+              <p className="text-xs text-gray-500">{u.label}</p>
+              <p className="mt-1 font-mono font-semibold">{u.value}</p>
+            </div>
+          ))}
+        </div>
+      </GlassCard>
+      <GlassCard hover={false} className="p-0">
+        <div className="border-b border-white/5 px-5 py-3"><h3 className="text-sm font-semibold">Payment history</h3></div>
+        {[
+          { d: "Apr 28, 2026", a: "₹2,999", s: "Paid" },
+          { d: "Mar 28, 2026", a: "₹2,999", s: "Paid" },
+          { d: "Feb 28, 2026", a: "₹2,999", s: "Paid" },
+        ].map((r, i) => (
+          <div key={i} className="flex items-center justify-between border-b border-white/[0.04] px-5 py-3 text-sm last:border-0">
+            <span className="text-gray-300">{r.d}</span>
+            <span className="font-mono">{r.a}</span>
+            <span className="inline-flex items-center gap-1 text-xs text-emerald-300"><Check className="h-3 w-3" /> {r.s}</span>
+          </div>
+        ))}
+      </GlassCard>
+    </div>
+  );
+}
 
 function SettingsPage() {
   const [conn, setConn] = useState(integrations.map((i) => i.connected));
@@ -79,43 +209,8 @@ function SettingsPage() {
           ))}
         </TabsContent>
 
-        <TabsContent value="billing" className="space-y-4">
-          <GlassCard className="p-6 ring-1 ring-emerald-400/30 glow-emerald">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs uppercase tracking-wider text-emerald-300">Current plan</p>
-                <p className="mt-1 text-3xl font-bold text-gradient-emerald">Pro</p>
-                <p className="mt-1 text-sm text-gray-400">₹2,999 / month • Renews May 28, 2026</p>
-              </div>
-              <Button className="bg-amber-gradient text-black hover:opacity-90">Upgrade to Enterprise</Button>
-            </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {[
-                { label: "Campaigns this month", value: "18 / ∞" },
-                { label: "AI generations", value: "412 / 2K" },
-                { label: "Connected platforms", value: "3 / 4" },
-              ].map((u) => (
-                <div key={u.label} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
-                  <p className="text-xs text-gray-500">{u.label}</p>
-                  <p className="mt-1 font-mono font-semibold">{u.value}</p>
-                </div>
-              ))}
-            </div>
-          </GlassCard>
-          <GlassCard hover={false} className="p-0">
-            <div className="border-b border-white/5 px-5 py-3"><h3 className="text-sm font-semibold">Payment history</h3></div>
-            {[
-              { d: "Apr 28, 2026", a: "₹2,999", s: "Paid" },
-              { d: "Mar 28, 2026", a: "₹2,999", s: "Paid" },
-              { d: "Feb 28, 2026", a: "₹2,999", s: "Paid" },
-            ].map((r, i) => (
-              <div key={i} className="flex items-center justify-between border-b border-white/[0.04] px-5 py-3 text-sm last:border-0">
-                <span className="text-gray-300">{r.d}</span>
-                <span className="font-mono">{r.a}</span>
-                <span className="inline-flex items-center gap-1 text-xs text-emerald-300"><Check className="h-3 w-3" /> {r.s}</span>
-              </div>
-            ))}
-          </GlassCard>
+        <TabsContent value="billing">
+          <BillingTab />
         </TabsContent>
 
         <TabsContent value="team" className="space-y-4">

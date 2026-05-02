@@ -2,14 +2,19 @@ version: '3.9'
 
 # =============================================================
 # AdPulse — Local Development Stack
-# Start all infrastructure: docker-compose up -d
-# Start only DB+Redis+Kafka: docker-compose up -d db redis zookeeper kafka
+#
+# FastAPI + Celery use Supabase REST (no raw DB password needed).
+# Airflow uses LocalExecutor + SQLite for dev (no external DB needed).
+# Redis + Kafka run locally.
+#
+# Start all:        docker-compose up -d
+# Start core only:  docker-compose up -d redis zookeeper kafka kafka-init
 # =============================================================
 
 services:
 
   # -----------------------------------------------------------
-  # FastAPI Backend
+  # FastAPI Backend — uses Supabase REST (SUPABASE_URL + SERVICE_ROLE_KEY)
   # -----------------------------------------------------------
   api:
     build: ../backend
@@ -18,12 +23,9 @@ services:
     env_file:
       - ../backend/.env
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/adpulse
       - REDIS_URL=redis://redis:6379/0
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
     depends_on:
-      db:
-        condition: service_healthy
       redis:
         condition: service_healthy
       kafka:
@@ -35,7 +37,7 @@ services:
       - adpulse-net
 
   # -----------------------------------------------------------
-  # Celery Worker (async task processing)
+  # Celery Worker — broker/backend is Redis, no Postgres needed
   # -----------------------------------------------------------
   celery-worker:
     build: ../backend
@@ -43,12 +45,10 @@ services:
     env_file:
       - ../backend/.env
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/adpulse
       - REDIS_URL=redis://redis:6379/0
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
     depends_on:
       - redis
-      - db
     volumes:
       - ../backend:/app
     restart: unless-stopped
@@ -74,29 +74,7 @@ services:
       - adpulse-net
 
   # -----------------------------------------------------------
-  # PostgreSQL (local dev only — use Supabase in production)
-  # -----------------------------------------------------------
-  db:
-    image: postgres:16-alpine
-    ports:
-      - "5432:5432"
-    environment:
-      POSTGRES_DB: adpulse
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./supabase/migrations:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - adpulse-net
-
-  # -----------------------------------------------------------
-  # Redis (caching + Celery broker + rate limiting)
+  # Redis (Celery broker + caching)
   # -----------------------------------------------------------
   redis:
     image: redis:7-alpine
@@ -128,7 +106,7 @@ services:
       - adpulse-net
 
   # -----------------------------------------------------------
-  # Kafka (event streaming)
+  # Kafka
   # -----------------------------------------------------------
   kafka:
     image: confluentinc/cp-kafka:7.5.0
@@ -151,7 +129,7 @@ services:
       - adpulse-net
 
   # -----------------------------------------------------------
-  # Kafka Topics Init (runs once, creates all topics)
+  # Kafka Topics Init
   # -----------------------------------------------------------
   kafka-init:
     image: confluentinc/cp-kafka:7.5.0
@@ -164,22 +142,21 @@ services:
       - adpulse-net
 
   # -----------------------------------------------------------
-  # Apache Airflow (ETL, Model Retraining, Sync)
+  # Apache Airflow — LocalExecutor + SQLite (no DB password needed for dev)
   # -----------------------------------------------------------
   airflow-init:
     image: apache/airflow:2.9.3
     environment:
-      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/1
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
       _AIRFLOW_DB_UPGRADE: 'true'
       _AIRFLOW_WWW_USER_CREATE: 'true'
       _AIRFLOW_WWW_USER_USERNAME: admin
       _AIRFLOW_WWW_USER_PASSWORD: admin
-    depends_on:
-      - db
-      - redis
+    volumes:
+      - airflowdata:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags
     networks:
       - adpulse-net
 
@@ -189,11 +166,10 @@ services:
       - "8080:8080"
     command: webserver
     environment:
-      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/1
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      ADPULSE_API_URL: http://api:8000
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
       interval: 30s
@@ -203,9 +179,9 @@ services:
       airflow-init:
         condition: service_completed_successfully
     volumes:
+      - airflowdata:/opt/airflow
       - ./airflow/dags:/opt/airflow/dags
       - ./airflow/logs:/opt/airflow/logs
-      - ./airflow/plugins:/opt/airflow/plugins
     networks:
       - adpulse-net
 
@@ -213,46 +189,26 @@ services:
     image: apache/airflow:2.9.3
     command: scheduler
     environment:
-      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/1
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      ADPULSE_API_URL: http://api:8000
     depends_on:
       airflow-init:
         condition: service_completed_successfully
     volumes:
+      - airflowdata:/opt/airflow
       - ./airflow/dags:/opt/airflow/dags
       - ./airflow/logs:/opt/airflow/logs
-      - ./airflow/plugins:/opt/airflow/plugins
-    networks:
-      - adpulse-net
-
-  airflow-worker:
-    image: apache/airflow:2.9.3
-    command: celery worker
-    environment:
-      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@db:5432/adpulse
-      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/1
-      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
-    depends_on:
-      airflow-init:
-        condition: service_completed_successfully
-    volumes:
-      - ./airflow/dags:/opt/airflow/dags
-      - ./airflow/logs:/opt/airflow/logs
-      - ./airflow/plugins:/opt/airflow/plugins
     networks:
       - adpulse-net
 
 volumes:
-  pgdata:
   redisdata:
   zkdata:
   zklog:
   kafkadata:
+  airflowdata:
 
 networks:
   adpulse-net:

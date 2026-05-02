@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     # Database
     database_url: str = ""
     supabase_url: str = ""
+    supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
 
     # Redis
@@ -73,6 +74,8 @@ class Settings(BaseSettings):
     # Razorpay
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
+    razorpay_plan_pro_monthly: str = ""
 
     # Clerk
     clerk_secret_key: str = ""

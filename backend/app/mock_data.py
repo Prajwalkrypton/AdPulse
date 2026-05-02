@@ -14,10 +14,10 @@ CAMPAIGNS = [
 ]
 
 PRODUCTS = [
-    {"id": "p1", "title": "Aurora Glow Serum", "name": "Aurora Glow Serum", "sku": "AGS-001", "price": 1299, "inventory_count": 124, "stock": 124, "category": "Skincare", "is_active": True},
-    {"id": "p2", "title": "Aurora Sleep Tea", "name": "Aurora Sleep Tea", "sku": "AST-014", "price": 449, "inventory_count": 312, "stock": 312, "category": "Wellness", "is_active": True},
-    {"id": "p3", "title": "Aurora Linen Set", "name": "Aurora Linen Set", "sku": "ALS-022", "price": 4899, "inventory_count": 38, "stock": 38, "category": "Apparel", "is_active": True},
-    {"id": "p4", "title": "Aurora Diffuser", "name": "Aurora Diffuser", "sku": "ADI-033", "price": 2199, "inventory_count": 76, "stock": 76, "category": "Home", "is_active": True},
+    {"id": "p1", "title": "Aurora Glow Serum", "name": "Aurora Glow Serum", "sku": "AGS-001", "price": 1299, "inventory_count": 124, "stock": 124, "category": "Skincare", "is_active": True, "tone": "emerald"},
+    {"id": "p2", "title": "Aurora Sleep Tea", "name": "Aurora Sleep Tea", "sku": "AST-014", "price": 449, "inventory_count": 312, "stock": 312, "category": "Wellness", "is_active": True, "tone": "amber"},
+    {"id": "p3", "title": "Aurora Linen Set", "name": "Aurora Linen Set", "sku": "ALS-022", "price": 4899, "inventory_count": 38, "stock": 38, "category": "Apparel", "is_active": True, "tone": "rose"},
+    {"id": "p4", "title": "Aurora Diffuser", "name": "Aurora Diffuser", "sku": "ADI-033", "price": 2199, "inventory_count": 76, "stock": 76, "category": "Home", "is_active": True, "tone": "emerald"},
 ]
 
 LEADS = [
