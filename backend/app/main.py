@@ -26,14 +26,20 @@ logger = structlog.get_logger()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
-    logger.info("AdPulse API starting up", env=settings.env)
+    print("\n")
+    print("  ╔══════════════════════════════════════╗")
+    print("  ║   🚀  AdPulse Backend  v1.0.0        ║")
+    print("  ║   ⚡  FastAPI + Supabase + Redis      ║")
+    print(f"  ║   🌍  ENV: {settings.env:<27}║")
+    print(f"  ║   🧪  Mock data: {'ON ' if settings.use_mock_data else 'OFF':<25}║")
+    print("  ║   📖  Docs → http://localhost:8000/docs ║")
+    print("  ╚══════════════════════════════════════╝")
+    print()
     await redis_client.connect()
-    logger.info("Redis connected")
+    logger.info("Redis connected ✅")
     yield
-    # Shutdown
     await redis_client.disconnect()
-    logger.info("AdPulse API shut down")
+    logger.info("AdPulse API shut down 👋")
 
 
 app = FastAPI(

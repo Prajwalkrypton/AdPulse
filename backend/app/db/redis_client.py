@@ -13,13 +13,16 @@ class RedisClient:
         if settings.use_mock_data:
             logger.info("Redis skipped in mock data mode")
             return
-        self._client = aioredis.from_url(
-            settings.redis_url,
-            encoding="utf-8",
-            decode_responses=True,
-        )
-        await self._client.ping()
-        logger.info("Redis connection established", url=settings.redis_url)
+        try:
+            self._client = aioredis.from_url(
+                settings.redis_url,
+                encoding="utf-8",
+                decode_responses=True,
+            )
+            await self._client.ping()
+            logger.info("Redis connected ✅", url=settings.redis_url)
+        except Exception as e:
+            logger.warning(f"⚠️  Redis unavailable ({e}) — caching disabled, start Docker to enable")
 
     async def disconnect(self):
         if self._client:

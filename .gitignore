@@ -10,7 +10,7 @@ node_modules/
 # Ignore environment files
 .env
 .env.local
-.env.*.local
+.env.*.local    
 
 # Include example environment files
 !.env.example

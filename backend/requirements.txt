@@ -10,7 +10,7 @@
 fastapi
 uvicorn[standard]
 python-multipart        # file upload support
-pydantic
+pydantic[email]
 pydantic-settings
 python-dotenv
 httpx                   # async HTTP client
