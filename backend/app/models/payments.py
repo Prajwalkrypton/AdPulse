@@ -1,11 +1,10 @@
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
-from uuid import UUID
 
 
 class CreateSubscriptionRequest(BaseModel):
-    user_id: UUID
+    user_id: str
     plan: str   # 'pro_monthly', 'pro_yearly', 'enterprise_monthly', 'enterprise_yearly'
 
 
@@ -16,8 +15,8 @@ class CreateSubscriptionResponse(BaseModel):
 
 
 class SubscriptionStatusResponse(BaseModel):
-    user_id: UUID
+    user_id: str
     plan: str
     status: str
-    current_period_end: Optional[datetime]
-    razorpay_subscription_id: Optional[str]
+    current_period_end: Optional[datetime] = None
+    razorpay_subscription_id: Optional[str] = None
