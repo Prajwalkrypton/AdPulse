@@ -11,6 +11,10 @@ export default defineConfig({
     tailwindcss(),
     tsconfigPaths(),
   ],
+  optimizeDeps: {
+    // Ensure heavy r3f/drei deps are optimized up-front to avoid stale dev cache issues
+    include: ["three", "@react-three/fiber", "@react-three/drei"],
+  },
   server: {
     port: 5173,
     host: "0.0.0.0",

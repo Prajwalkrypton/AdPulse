@@ -1,10 +1,10 @@
 """Razorpay subscription and webhook endpoints."""
-from fastapi import APIRouter, HTTPException, Request, Header
-from uuid import UUID
+from fastapi import APIRouter, HTTPException, Request, Header, Depends
 from typing import Optional
 from app.models.payments import CreateSubscriptionRequest, SubscriptionStatusResponse
 from app.db.supabase_client import supabase
 from app.config import settings
+from app.services.clerk_auth import get_current_user
 import hashlib
 import hmac
 
@@ -16,8 +16,13 @@ def _plan_ids() -> dict[str, str]:
 
 
 @router.post("/create-subscription")
-async def create_subscription(payload: CreateSubscriptionRequest):
+async def create_subscription(payload: CreateSubscriptionRequest, current_user: str = Depends(get_current_user)):
     """Create a Razorpay subscription and return the subscription ID."""
+    # Use authenticated user id to avoid spoofing
+    user_id = str(payload.user_id) if getattr(payload, "user_id", None) else current_user
+    if user_id != current_user:
+        user_id = current_user
+
     if settings.use_mock_data or not settings.razorpay_key_id.startswith("rzp_"):
         return {
             "razorpay_subscription_id": f"sub_mock_{payload.plan}",
@@ -34,11 +39,11 @@ async def create_subscription(payload: CreateSubscriptionRequest):
 
     from app.services.razorpay_service import RazorpayService
     rp = RazorpayService()
-    sub = await rp.create_subscription(user_id=str(payload.user_id), plan_id=plan_id)
+    sub = await rp.create_subscription(user_id=user_id, plan_id=plan_id)
 
     if supabase is not None:
         supabase.table("subscriptions").insert({
-            "user_id": str(payload.user_id),
+            "user_id": user_id,
             "razorpay_subscription_id": sub["id"],
             "plan": payload.plan,
             "status": "created",
@@ -48,8 +53,10 @@ async def create_subscription(payload: CreateSubscriptionRequest):
 
 
 @router.get("/status/{user_id}", response_model=SubscriptionStatusResponse)
-async def get_subscription_status(user_id: UUID):
-    """Get current subscription status for a user."""
+async def get_subscription_status(user_id: str, current_user: str = Depends(get_current_user)):
+    """Get current subscription status for a user. Users may only query their own status."""
+    if current_user != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden: can only query own subscription status")
     free_response = {
         "user_id": str(user_id),
         "plan": "free",
@@ -61,14 +68,17 @@ async def get_subscription_status(user_id: UUID):
     if supabase is None:
         return free_response
 
-    result = (
-        supabase.table("subscriptions")
-        .select("*")
-        .eq("user_id", str(user_id))
-        .order("created_at", desc=True)
-        .limit(1)
-        .execute()
-    )
+    try:
+        result = (
+            supabase.table("subscriptions")
+            .select("*")
+            .eq("user_id", str(user_id))
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+    except Exception:
+        return free_response
     if not result.data:
         return free_response
     return result.data[0]

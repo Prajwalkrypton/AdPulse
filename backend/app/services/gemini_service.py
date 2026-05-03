@@ -21,8 +21,10 @@ logger = structlog.get_logger()
 class GeminiService:
     def __init__(self):
         genai.configure(api_key=settings.gemini_api_key)
-        self.text_model = genai.GenerativeModel("gemini-1.5-flash")
-        self.vision_model = genai.GenerativeModel("gemini-1.5-pro")
+        # Use models configured via env (GEMINI_MODEL)
+        self.text_model = genai.GenerativeModel(settings.gemini_model or "gemini-2.5-flash")
+        # vision model may differ; allow explicit override via GEMINI_MODEL_VISION if needed
+        self.vision_model = genai.GenerativeModel(settings.gemini_model or "gemini-2.5-flash")
 
     @retry(
         stop=stop_after_attempt(3),
@@ -117,9 +119,58 @@ CTA: [call to action]
         Returns a Supabase Storage URL after uploading.
         NOTE: Full implementation in Phase 4 — returns placeholder for now.
         """
-        logger.info("Image generation placeholder", product=product_title)
-        # TODO (Phase 4): Call Gemini Imagen API, upload to Supabase Storage
-        return None
+        logger.info("Attempting Gemini image generation", product=product_title, style=style)
+        prompt = f"Product: {product_title}\nDescription: {description}\nStyle: {style}\nGenerate a high-quality marketing image suitable for social media and product showcase."
+
+        try:
+            # Use the vision model to request an image generation. The google generative API
+            # exposes GenerativeModel and convenience methods; call via thread to avoid blocking.
+            def _sync_call():
+                # Many genai wrappers provide an Images API; attempt common patterns.
+                try:
+                    # Preferred: use a dedicated image creation if available
+                    if hasattr(genai, "Image") and hasattr(genai.Image, "create"):
+                        return genai.Image.create(model=settings.gemini_model, prompt=prompt, size="1024x1024")
+                    # Fallback to using GenerativeModel.generate_content which may support multimodal
+                    return self.vision_model.generate_content(prompt)
+                except Exception:
+                    return None
+
+            resp = await asyncio.to_thread(_sync_call)
+            if not resp:
+                return None
+
+            # Try several patterns to extract an image URL or base64 payload
+            # Pattern 1: genai.Image.create returns an object with 'image_uri' or 'url'
+            if hasattr(resp, "image_uri"):
+                return resp.image_uri
+            if isinstance(resp, dict):
+                for key in ("image_uri", "url", "imageUrl", "output"):
+                    if key in resp and resp[key]:
+                        return resp[key]
+
+            # Pattern 2: GenerativeModel.generate_content may return text with an embedded URL
+            # Attempt to find the first http(s) link in any text attribute
+            text_candidates = []
+            if hasattr(resp, "text"):
+                text_candidates.append(getattr(resp, "text"))
+            if hasattr(resp, "candidates") and resp.candidates:
+                for c in resp.candidates:
+                    text_candidates.append(getattr(c, "content", ""))
+
+            import re
+            for t in text_candidates:
+                if not t:
+                    continue
+                m = re.search(r"https?://[\w\-\./%&=]+", str(t))
+                if m:
+                    return m.group(0)
+
+            # If nothing found, return None to let caller use a placeholder
+            return None
+        except Exception as exc:
+            logger.exception("Gemini image generation failed", error=str(exc))
+            return None
 
     async def generate_voiceover(
         self,

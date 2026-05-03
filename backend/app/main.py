@@ -20,6 +20,8 @@ from app.routers import (
     crm,
     payments,
     pipeline,
+    chat,
+    images,
 )
 from app.services.clerk_auth import get_current_user
 from fastapi import Depends
@@ -163,5 +165,7 @@ app.include_router(analytics.router,       prefix=PREFIX, dependencies=[Depends(
 app.include_router(products.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(recommendations.router, prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(crm.router,             prefix=PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(payments.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(payments.router,        prefix=PREFIX)
 app.include_router(pipeline.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(chat.router,            prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(images.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])

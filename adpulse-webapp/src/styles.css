@@ -72,8 +72,8 @@
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 10%);
   --ring: oklch(0.74 0.17 162);
-  --emerald-glow: oklch(0.78 0.18 162);
-  --amber-glow: oklch(0.82 0.17 75);
+  --emerald-glow: rgba(16,185,129,0.36);
+  --amber-glow: rgba(251,191,36,0.28);
   --rose-glow: oklch(0.7 0.22 14);
   --chart-1: oklch(0.74 0.17 162);
   --chart-2: oklch(0.78 0.16 75);
@@ -197,10 +197,13 @@
     background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
   }
   .glow-emerald {
-    box-shadow: 0 0 30px oklch(0.74 0.17 162 / 0.35), 0 0 60px oklch(0.74 0.17 162 / 0.15);
+    box-shadow: 0 0 18px rgba(16,185,129,0.45), 0 0 48px rgba(16,185,129,0.18);
   }
   .glow-amber {
-    box-shadow: 0 0 30px oklch(0.78 0.16 75 / 0.3);
+    box-shadow: 0 0 22px rgba(251,191,36,0.28);
+  }
+  .neon-text {
+    text-shadow: 0 6px 18px rgba(16,185,129,0.08), 0 2px 8px rgba(16,185,129,0.06);
   }
   .ring-emerald {
     box-shadow: 0 0 0 1px oklch(0.74 0.17 162 / 0.3);

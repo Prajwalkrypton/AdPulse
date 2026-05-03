@@ -9,7 +9,8 @@ logger = structlog.get_logger()
 class GroqService:
     def __init__(self):
         self.client = Groq(api_key=settings.groq_api_key)
-        self.model = "llama-3.1-70b-versatile"
+        # Allow model to be configured via environment (backend/.env GROQ_MODEL)
+        self.model = getattr(settings, "groq_model", "llama-3.3-70b-versatile") or "llama-3.3-70b-versatile"
 
     def quick_analysis(self, text: str, context: str = "") -> str:
         """Fast text analysis — sentiment, summary, key themes."""

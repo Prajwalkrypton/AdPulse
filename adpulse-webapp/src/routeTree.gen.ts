@@ -24,6 +24,7 @@ import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campa
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
 import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
 import { Route as DashboardAdsRouteImport } from './routes/dashboard.ads'
+import { Route as DashboardAd_creatorRouteImport } from './routes/dashboard.ad_creator'
 
 const SsoCallbackRoute = SsoCallbackRouteImport.update({
   id: '/sso-callback',
@@ -100,6 +101,11 @@ const DashboardAdsRoute = DashboardAdsRouteImport.update({
   path: '/ads',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardAd_creatorRoute = DashboardAd_creatorRouteImport.update({
+  id: '/ad_creator',
+  path: '/ad_creator',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRoute
   '/sso-callback': typeof SsoCallbackRoute
+  '/dashboard/ad_creator': typeof DashboardAd_creatorRoute
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRoute
   '/sso-callback': typeof SsoCallbackRoute
+  '/dashboard/ad_creator': typeof DashboardAd_creatorRoute
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRoute
   '/sso-callback': typeof SsoCallbackRoute
+  '/dashboard/ad_creator': typeof DashboardAd_creatorRoute
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/dashboard/ad_creator'
     | '/dashboard/ads'
     | '/dashboard/analytics'
     | '/dashboard/billing'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/dashboard/ad_creator'
     | '/dashboard/ads'
     | '/dashboard/analytics'
     | '/dashboard/billing'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
+    | '/dashboard/ad_creator'
     | '/dashboard/ads'
     | '/dashboard/analytics'
     | '/dashboard/billing'
@@ -320,10 +332,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardAdsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/ad_creator': {
+      id: '/dashboard/ad_creator'
+      path: '/ad_creator'
+      fullPath: '/dashboard/ad_creator'
+      preLoaderRoute: typeof DashboardAd_creatorRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
 interface DashboardRouteChildren {
+  DashboardAd_creatorRoute: typeof DashboardAd_creatorRoute
   DashboardAdsRoute: typeof DashboardAdsRoute
   DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
   DashboardBillingRoute: typeof DashboardBillingRoute
@@ -336,6 +356,7 @@ interface DashboardRouteChildren {
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAd_creatorRoute: DashboardAd_creatorRoute,
   DashboardAdsRoute: DashboardAdsRoute,
   DashboardAnalyticsRoute: DashboardAnalyticsRoute,
   DashboardBillingRoute: DashboardBillingRoute,

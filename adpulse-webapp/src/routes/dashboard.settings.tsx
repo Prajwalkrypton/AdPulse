@@ -5,6 +5,8 @@ import {
   Check, Plus, Loader2, Zap, Activity, Database, Wind, Server, Cpu, AlertCircle,
 } from "lucide-react";
 import { useCreateSubscription, useSubscriptionStatus, useSystemHealth } from "@/hooks/useApiHooks";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@clerk/tanstack-react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -201,6 +203,8 @@ function BillingTab() {
   const currentPlan = subData?.plan ?? "free";
 
   const { mutate: createSub, isPending } = useCreateSubscription();
+  const qc = useQueryClient();
+  const { getToken } = useAuth();
 
   const handleUpgrade = (plan: string) => {
     createSub(
@@ -219,7 +223,36 @@ function BillingTab() {
             data.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID,
             plan,
             userEmail,
-            () => {},
+            async () => {
+              // Start light polling of subscription status until backend marks active
+              const maxAttempts = 20;
+              let attempts = 0;
+              const token = await getToken();
+              const poll = setInterval(async () => {
+                attempts += 1;
+                try {
+                  // Invalidate and refetch the subscription query
+                  qc.invalidateQueries({ queryKey: ["subscription", userId] });
+                  // Also request directly to ensure up-to-date status
+                  const res = await fetch(`${import.meta.env.VITE_API_URL ?? ""}/api/v1/payments/status/${userId}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                  });
+                  if (res.ok) {
+                    const body = await res.json();
+                    if (body.plan && body.plan !== "free" && body.status === "active") {
+                      clearInterval(poll);
+                      alert("Subscription active — thanks for upgrading!");
+                    }
+                  }
+                } catch (e) {
+                  // ignore and retry
+                }
+                if (attempts >= maxAttempts) {
+                  clearInterval(poll);
+                  alert("Subscription verification timed out — check Billing page later.");
+                }
+              }, 3000);
+            },
           );
         },
         onError: (err) => alert(`Subscription error: ${err.message}`),

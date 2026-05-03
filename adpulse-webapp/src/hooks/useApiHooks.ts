@@ -86,9 +86,14 @@ export function usePipelines(storeId = STORE_ID) {
 
 export function useCreateSubscription() {
   const { getToken } = useAuth();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: { plan: string; user_id: string }) =>
       api.createSubscription(data, await getToken()),
+    onSuccess: (_data, variables) => {
+      // Invalidate the specific user's subscription cache so UI updates
+      if (variables?.user_id) qc.invalidateQueries({ queryKey: ["subscription", variables.user_id] });
+    },
   });
 }
 

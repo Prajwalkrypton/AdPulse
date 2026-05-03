@@ -20,6 +20,9 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials | None = De
     """
     Verify Clerk JWT signature/claims and return the user id.
     """
+    # Allow mock user in development when mock mode is enabled
+    if settings.use_mock_data:
+        return "user_mock_0001"
     if credentials is None:
         raise HTTPException(status_code=401, detail="Missing authorization header")
     token = credentials.credentials

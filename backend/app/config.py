@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     # AI/ML
     gemini_api_key: str = ""
     groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
+    gemini_model: str = "gemini-2.5-flash"
     anthropic_api_key: str = ""
 
     # Social APIs — Twitter/X
