@@ -71,13 +71,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <ClerkProvider
-          publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}
-          afterSignInUrl="/dashboard"
-          afterSignUpUrl="/dashboard"
-          signInUrl="/sign-in"
-          signUpUrl="/sign-up"
-        >
+        <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
           {children}
         </ClerkProvider>
         <Scripts />
