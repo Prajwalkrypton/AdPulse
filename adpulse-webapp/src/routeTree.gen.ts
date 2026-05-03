@@ -21,6 +21,7 @@ import { Route as DashboardProductsRouteImport } from './routes/dashboard.produc
 import { Route as DashboardPipelineRouteImport } from './routes/dashboard.pipeline'
 import { Route as DashboardCrmRouteImport } from './routes/dashboard.crm'
 import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campaigns'
+import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
 import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
 import { Route as DashboardAdsRouteImport } from './routes/dashboard.ads'
 
@@ -84,6 +85,11 @@ const DashboardCampaignsRoute = DashboardCampaignsRouteImport.update({
   path: '/campaigns',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardBillingRoute = DashboardBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardAnalyticsRoute = DashboardAnalyticsRouteImport.update({
   id: '/analytics',
   path: '/analytics',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/sso-callback': typeof SsoCallbackRoute
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/crm': typeof DashboardCrmRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/sso-callback': typeof SsoCallbackRoute
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/crm': typeof DashboardCrmRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/sso-callback': typeof SsoCallbackRoute
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
+  '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/crm': typeof DashboardCrmRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/sso-callback'
     | '/dashboard/ads'
     | '/dashboard/analytics'
+    | '/dashboard/billing'
     | '/dashboard/campaigns'
     | '/dashboard/crm'
     | '/dashboard/pipeline'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/sso-callback'
     | '/dashboard/ads'
     | '/dashboard/analytics'
+    | '/dashboard/billing'
     | '/dashboard/campaigns'
     | '/dashboard/crm'
     | '/dashboard/pipeline'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/sso-callback'
     | '/dashboard/ads'
     | '/dashboard/analytics'
+    | '/dashboard/billing'
     | '/dashboard/campaigns'
     | '/dashboard/crm'
     | '/dashboard/pipeline'
@@ -287,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCampaignsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/billing': {
+      id: '/dashboard/billing'
+      path: '/billing'
+      fullPath: '/dashboard/billing'
+      preLoaderRoute: typeof DashboardBillingRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/analytics': {
       id: '/dashboard/analytics'
       path: '/analytics'
@@ -307,6 +326,7 @@ declare module '@tanstack/react-router' {
 interface DashboardRouteChildren {
   DashboardAdsRoute: typeof DashboardAdsRoute
   DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
+  DashboardBillingRoute: typeof DashboardBillingRoute
   DashboardCampaignsRoute: typeof DashboardCampaignsRoute
   DashboardCrmRoute: typeof DashboardCrmRoute
   DashboardPipelineRoute: typeof DashboardPipelineRoute
@@ -318,6 +338,7 @@ interface DashboardRouteChildren {
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAdsRoute: DashboardAdsRoute,
   DashboardAnalyticsRoute: DashboardAnalyticsRoute,
+  DashboardBillingRoute: DashboardBillingRoute,
   DashboardCampaignsRoute: DashboardCampaignsRoute,
   DashboardCrmRoute: DashboardCrmRoute,
   DashboardPipelineRoute: DashboardPipelineRoute,

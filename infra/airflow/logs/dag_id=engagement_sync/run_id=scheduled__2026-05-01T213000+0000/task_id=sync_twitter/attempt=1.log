@@ -1,0 +1,18 @@
+[2026-05-03T07:04:32.455+0000] {local_task_job_runner.py:120} INFO - ::group::Pre task execution logs
+[2026-05-03T07:04:32.497+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: engagement_sync.sync_twitter scheduled__2026-05-01T21:30:00+00:00 [queued]>
+[2026-05-03T07:04:32.508+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: engagement_sync.sync_twitter scheduled__2026-05-01T21:30:00+00:00 [queued]>
+[2026-05-03T07:04:32.509+0000] {taskinstance.py:2306} INFO - Starting attempt 1 of 3
+[2026-05-03T07:04:32.531+0000] {taskinstance.py:2330} INFO - Executing <Task(PythonOperator): sync_twitter> on 2026-05-01 21:30:00+00:00
+[2026-05-03T07:04:32.539+0000] {standard_task_runner.py:64} INFO - Started process 1240 to run task
+[2026-05-03T07:04:32.544+0000] {standard_task_runner.py:90} INFO - Running: ['airflow', 'tasks', 'run', 'engagement_sync', 'sync_twitter', 'scheduled__2026-05-01T21:30:00+00:00', '--job-id', '19', '--raw', '--subdir', 'DAGS_FOLDER/engagement_sync_dag.py', '--cfg-path', '/tmp/tmp993gwfhr']
+[2026-05-03T07:04:32.546+0000] {standard_task_runner.py:91} INFO - Job 19: Subtask sync_twitter
+[2026-05-03T07:04:32.600+0000] {task_command.py:426} INFO - Running <TaskInstance: engagement_sync.sync_twitter scheduled__2026-05-01T21:30:00+00:00 [running]> on host 3b7ff3b67b5b
+[2026-05-03T07:04:32.721+0000] {taskinstance.py:2648} INFO - Exporting env vars: AIRFLOW_CTX_DAG_OWNER='adpulse' AIRFLOW_CTX_DAG_ID='engagement_sync' AIRFLOW_CTX_TASK_ID='sync_twitter' AIRFLOW_CTX_EXECUTION_DATE='2026-05-01T21:30:00+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='scheduled__2026-05-01T21:30:00+00:00'
+[2026-05-03T07:04:32.723+0000] {taskinstance.py:430} INFO - ::endgroup::
+[2026-05-03T07:04:36.915+0000] {logging_mixin.py:188} INFO - Twitter sync failed (non-fatal): [Errno -2] Name or service not known
+[2026-05-03T07:04:36.927+0000] {python.py:237} INFO - Done. Returned value was: None
+[2026-05-03T07:04:36.935+0000] {taskinstance.py:441} INFO - ::group::Post task execution logs
+[2026-05-03T07:04:36.948+0000] {taskinstance.py:1206} INFO - Marking task as SUCCESS. dag_id=engagement_sync, task_id=sync_twitter, run_id=scheduled__2026-05-01T21:30:00+00:00, execution_date=20260501T213000, start_date=20260503T070432, end_date=20260503T070436
+[2026-05-03T07:04:37.299+0000] {local_task_job_runner.py:243} INFO - Task exited with return code 0
+[2026-05-03T07:04:37.317+0000] {taskinstance.py:3503} INFO - 1 downstream tasks scheduled from follow-on schedule check
+[2026-05-03T07:04:37.324+0000] {local_task_job_runner.py:222} INFO - ::endgroup::

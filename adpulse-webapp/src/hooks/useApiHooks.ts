@@ -1,82 +1,113 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@clerk/tanstack-react-start";
 import { api } from "../lib/api";
 
-const DUMMY_STORE_ID = "00000000-0000-0000-0000-000000000000";
+const STORE_ID = "00000000-0000-0000-0000-000000000000";
 
-export function useCampaigns(storeId: string = DUMMY_STORE_ID) {
+// Helper: resolve token once and pass it to the API call.
+// All data queries are gated on isSignedIn so they never fire with a null token.
+
+export function useCampaigns(storeId = STORE_ID) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["campaigns", storeId],
-    queryFn: () => api.getCampaigns(storeId),
+    queryFn: async () => api.getCampaigns(storeId, await getToken()),
+    enabled: isSignedIn === true,
     staleTime: 30_000,
   });
 }
 
 export function useCreateCampaign() {
-  const queryClient = useQueryClient();
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: any) => api.createCampaign(data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["campaigns"] }),
+    mutationFn: async (data: any) => api.createCampaign(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["campaigns"] }),
   });
 }
 
 export function useGenerateAds() {
+  const { getToken } = useAuth();
   return useMutation({
-    mutationFn: (data: any) => api.generateAds(data),
+    mutationFn: async (data: any) => api.generateAds(data, await getToken()),
   });
 }
 
-export function useAnalytics(storeId: string = DUMMY_STORE_ID) {
+export function useAnalytics(storeId = STORE_ID) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["analytics", storeId],
-    queryFn: () => api.getAnalytics(storeId),
+    queryFn: async () => api.getAnalytics(storeId, await getToken()),
+    enabled: isSignedIn === true,
     staleTime: 30_000,
   });
 }
 
-export function useProducts(storeId: string = DUMMY_STORE_ID) {
+export function useProducts(storeId = STORE_ID) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["products", storeId],
-    queryFn: () => api.getProducts(storeId),
+    queryFn: async () => api.getProducts(storeId, await getToken()),
+    enabled: isSignedIn === true,
     staleTime: 60_000,
   });
 }
 
-export function useRecommendations(storeId: string = DUMMY_STORE_ID) {
+export function useRecommendations(storeId = STORE_ID) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["recommendations", storeId],
-    queryFn: () => api.getRecommendations(storeId),
+    queryFn: async () => api.getRecommendations(storeId, await getToken()),
+    enabled: isSignedIn === true,
     staleTime: 120_000,
   });
 }
 
-export function useCrmContacts(storeId: string = DUMMY_STORE_ID) {
+export function useCrmContacts(storeId = STORE_ID) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["crm", storeId],
-    queryFn: () => api.getCrmContacts(storeId),
+    queryFn: async () => api.getCrmContacts(storeId, await getToken()),
+    enabled: isSignedIn === true,
     staleTime: 30_000,
   });
 }
 
-export function usePipelines(storeId: string = DUMMY_STORE_ID) {
+export function usePipelines(storeId = STORE_ID) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["pipelines", storeId],
-    queryFn: () => api.getPipelines(storeId),
+    queryFn: async () => api.getPipelines(storeId, await getToken()),
+    enabled: isSignedIn === true,
     staleTime: 10_000,
     refetchInterval: 10_000,
   });
 }
 
 export function useCreateSubscription() {
+  const { getToken } = useAuth();
   return useMutation({
-    mutationFn: (data: { plan: string; user_id: string }) => api.createSubscription(data),
+    mutationFn: async (data: { plan: string; user_id: string }) =>
+      api.createSubscription(data, await getToken()),
   });
 }
 
 export function useSubscriptionStatus(userId: string | undefined) {
+  const { getToken, isSignedIn } = useAuth();
   return useQuery({
     queryKey: ["subscription", userId],
-    queryFn: () => api.getSubscriptionStatus(userId!),
-    enabled: !!userId,
+    queryFn: async () => api.getSubscriptionStatus(userId!, await getToken()),
+    enabled: isSignedIn === true && !!userId,
     staleTime: 60_000,
+  });
+}
+
+export function useSystemHealth() {
+  return useQuery({
+    queryKey: ["health"],
+    queryFn: () => api.getSystemHealth(),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    retry: false,
   });
 }

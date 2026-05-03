@@ -1,0 +1,18 @@
+[2026-05-03T07:04:55.816+0000] {local_task_job_runner.py:120} INFO - ::group::Pre task execution logs
+[2026-05-03T07:04:55.842+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: engagement_sync.aggregate_metrics scheduled__2026-05-01T21:30:00+00:00 [queued]>
+[2026-05-03T07:04:55.851+0000] {taskinstance.py:2076} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: engagement_sync.aggregate_metrics scheduled__2026-05-01T21:30:00+00:00 [queued]>
+[2026-05-03T07:04:55.852+0000] {taskinstance.py:2306} INFO - Starting attempt 1 of 3
+[2026-05-03T07:04:55.870+0000] {taskinstance.py:2330} INFO - Executing <Task(PythonOperator): aggregate_metrics> on 2026-05-01 21:30:00+00:00
+[2026-05-03T07:04:55.876+0000] {standard_task_runner.py:64} INFO - Started process 1326 to run task
+[2026-05-03T07:04:55.879+0000] {standard_task_runner.py:90} INFO - Running: ['airflow', 'tasks', 'run', 'engagement_sync', 'aggregate_metrics', 'scheduled__2026-05-01T21:30:00+00:00', '--job-id', '23', '--raw', '--subdir', 'DAGS_FOLDER/engagement_sync_dag.py', '--cfg-path', '/tmp/tmptos43ezx']
+[2026-05-03T07:04:55.882+0000] {standard_task_runner.py:91} INFO - Job 23: Subtask aggregate_metrics
+[2026-05-03T07:04:55.927+0000] {task_command.py:426} INFO - Running <TaskInstance: engagement_sync.aggregate_metrics scheduled__2026-05-01T21:30:00+00:00 [running]> on host 3b7ff3b67b5b
+[2026-05-03T07:04:55.996+0000] {taskinstance.py:2648} INFO - Exporting env vars: AIRFLOW_CTX_DAG_OWNER='adpulse' AIRFLOW_CTX_DAG_ID='engagement_sync' AIRFLOW_CTX_TASK_ID='aggregate_metrics' AIRFLOW_CTX_EXECUTION_DATE='2026-05-01T21:30:00+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='scheduled__2026-05-01T21:30:00+00:00'
+[2026-05-03T07:04:55.997+0000] {taskinstance.py:430} INFO - ::endgroup::
+[2026-05-03T07:04:56.012+0000] {logging_mixin.py:188} INFO - Aggregating engagement metrics — execution_date: 2026-05-01
+[2026-05-03T07:04:56.013+0000] {python.py:237} INFO - Done. Returned value was: None
+[2026-05-03T07:04:56.014+0000] {taskinstance.py:441} INFO - ::group::Post task execution logs
+[2026-05-03T07:04:56.021+0000] {taskinstance.py:1206} INFO - Marking task as SUCCESS. dag_id=engagement_sync, task_id=aggregate_metrics, run_id=scheduled__2026-05-01T21:30:00+00:00, execution_date=20260501T213000, start_date=20260503T070455, end_date=20260503T070456
+[2026-05-03T07:04:56.053+0000] {local_task_job_runner.py:243} INFO - Task exited with return code 0
+[2026-05-03T07:04:56.062+0000] {taskinstance.py:3503} INFO - 0 downstream tasks scheduled from follow-on schedule check
+[2026-05-03T07:04:56.063+0000] {local_task_job_runner.py:222} INFO - ::endgroup::

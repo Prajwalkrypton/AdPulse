@@ -1349,3 +1349,563 @@
 [2026-05-02T13:04:32.053+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:04:32.052+0000] {dag.py:3089} INFO - Sync 1 DAGs
 [2026-05-02T13:04:32.129+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:04:32.128+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
 [2026-05-02T13:04:32.221+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.371 seconds
+[2026-05-02T13:05:03.207+0000] {processor.py:161} INFO - Started process (PID=916) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:05:03.215+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:05:03.227+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:05:03.225+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:05:03.527+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:05:03.766+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:05:03.765+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:05:03.865+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:05:03.865+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:05:04.125+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.938 seconds
+[2026-05-02T13:05:34.459+0000] {processor.py:161} INFO - Started process (PID=919) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:05:34.463+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:05:34.469+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:05:34.468+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:05:34.550+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:05:34.631+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:05:34.631+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:05:34.711+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:05:34.708+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:05:34.772+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.326 seconds
+[2026-05-02T13:06:05.124+0000] {processor.py:161} INFO - Started process (PID=922) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:06:05.127+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:06:05.133+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:06:05.131+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:06:05.241+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:06:05.333+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:06:05.332+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:06:05.400+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:06:05.399+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:06:05.501+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.395 seconds
+[2026-05-02T13:06:35.798+0000] {processor.py:161} INFO - Started process (PID=925) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:06:35.801+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:06:35.808+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:06:35.807+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:06:35.882+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:06:35.956+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:06:35.955+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:06:36.015+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:06:36.014+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:06:36.089+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.307 seconds
+[2026-05-02T13:07:06.381+0000] {processor.py:161} INFO - Started process (PID=928) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:07:06.386+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:07:06.392+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:07:06.391+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:07:06.473+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:07:06.552+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:07:06.552+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:07:06.615+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:07:06.613+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:07:06.681+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.315 seconds
+[2026-05-02T13:07:36.874+0000] {processor.py:161} INFO - Started process (PID=931) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:07:36.879+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:07:36.886+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:07:36.884+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:07:36.981+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:07:37.069+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:07:37.068+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:07:37.172+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:07:37.171+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:07:37.260+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.403 seconds
+[2026-05-02T13:08:07.788+0000] {processor.py:161} INFO - Started process (PID=934) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:08:07.791+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:08:07.798+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:08:07.797+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:08:07.891+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:08:07.967+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:08:07.967+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:08:08.036+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:08:08.034+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:08:08.119+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.346 seconds
+[2026-05-02T13:08:38.526+0000] {processor.py:161} INFO - Started process (PID=937) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:08:38.532+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:08:38.538+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:08:38.537+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:08:38.710+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:08:38.877+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:08:38.876+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:08:38.961+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:08:38.960+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:08:39.038+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.532 seconds
+[2026-05-02T13:09:09.807+0000] {processor.py:161} INFO - Started process (PID=940) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:09:09.814+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:09:09.825+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:09:09.823+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:09:10.529+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:09:10.757+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:09:10.756+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:09:10.899+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:09:10.898+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:09:11.149+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 1.359 seconds
+[2026-05-02T13:09:42.546+0000] {processor.py:161} INFO - Started process (PID=943) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:09:42.551+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:09:42.558+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:09:42.557+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:09:42.673+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:09:42.766+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:09:42.765+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:09:42.839+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:09:42.838+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:09:42.973+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.455 seconds
+[2026-05-02T13:10:13.359+0000] {processor.py:161} INFO - Started process (PID=946) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:10:13.366+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:10:13.375+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:10:13.373+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:10:13.479+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:10:13.599+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:10:13.599+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:10:13.711+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:10:13.710+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:10:13.878+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.542 seconds
+[2026-05-02T13:10:44.300+0000] {processor.py:161} INFO - Started process (PID=949) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:10:44.304+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:10:44.316+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:10:44.314+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:10:44.599+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:10:44.683+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:10:44.682+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:10:44.818+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:10:44.817+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:10:44.948+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.681 seconds
+[2026-05-02T13:11:15.344+0000] {processor.py:161} INFO - Started process (PID=952) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:11:15.350+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:11:15.359+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:11:15.357+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:11:15.452+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:11:15.528+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:11:15.527+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:11:15.610+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:11:15.609+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:11:15.747+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.423 seconds
+[2026-05-02T13:11:46.097+0000] {processor.py:161} INFO - Started process (PID=955) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:11:46.101+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:11:46.108+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:11:46.107+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:11:46.199+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:11:46.299+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:11:46.298+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:11:46.378+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:11:46.377+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:11:46.497+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.416 seconds
+[2026-05-02T13:12:16.788+0000] {processor.py:161} INFO - Started process (PID=958) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:12:16.791+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:12:16.797+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:12:16.796+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:12:16.883+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:12:16.976+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:12:16.975+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:12:17.066+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:12:17.065+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:12:17.187+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.414 seconds
+[2026-05-02T13:12:47.483+0000] {processor.py:161} INFO - Started process (PID=961) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:12:47.486+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:12:47.491+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:12:47.490+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:12:47.573+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:12:47.648+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:12:47.645+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:12:47.725+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:12:47.724+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:12:47.802+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.335 seconds
+[2026-05-02T13:13:18.236+0000] {processor.py:161} INFO - Started process (PID=964) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:13:18.240+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:13:18.247+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:13:18.246+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:13:18.322+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:13:18.400+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:13:18.399+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:13:18.495+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:13:18.495+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:13:18.580+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.363 seconds
+[2026-05-02T13:13:48.850+0000] {processor.py:161} INFO - Started process (PID=967) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:13:48.853+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:13:48.859+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:13:48.858+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:13:48.930+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:13:49.010+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:13:49.008+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:13:49.086+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:13:49.085+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:13:49.158+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.323 seconds
+[2026-05-02T13:14:19.624+0000] {processor.py:161} INFO - Started process (PID=970) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:14:19.627+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:14:19.636+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:14:19.634+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:14:19.722+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:14:19.830+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:14:19.830+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:14:19.925+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:14:19.924+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:14:20.027+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.422 seconds
+[2026-05-02T13:14:51.126+0000] {processor.py:161} INFO - Started process (PID=973) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:14:51.130+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:14:51.138+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:14:51.137+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:14:51.255+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:14:51.330+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:14:51.328+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:14:51.403+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:14:51.401+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:14:51.527+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.425 seconds
+[2026-05-02T13:15:22.603+0000] {processor.py:161} INFO - Started process (PID=976) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:15:22.607+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:15:22.614+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:15:22.613+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:15:22.741+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:15:22.817+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:15:22.816+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:15:22.889+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:15:22.888+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:15:22.971+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.385 seconds
+[2026-05-02T13:15:53.351+0000] {processor.py:161} INFO - Started process (PID=979) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:15:53.357+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:15:53.364+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:15:53.363+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:15:53.442+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:15:53.517+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:15:53.517+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:15:53.588+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:15:53.588+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:15:53.657+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.326 seconds
+[2026-05-02T13:16:24.211+0000] {processor.py:161} INFO - Started process (PID=982) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:16:24.215+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:16:24.221+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:16:24.219+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:16:24.316+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:16:24.419+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:16:24.418+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:16:24.505+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:16:24.504+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:16:24.617+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.427 seconds
+[2026-05-02T13:16:55.317+0000] {processor.py:161} INFO - Started process (PID=985) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:16:55.321+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:16:55.329+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:16:55.328+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:16:55.407+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:16:55.524+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:16:55.524+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:16:55.624+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:16:55.623+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:16:55.734+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.438 seconds
+[2026-05-02T13:17:26.012+0000] {processor.py:161} INFO - Started process (PID=988) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:17:26.015+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:17:26.022+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:17:26.021+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:17:26.090+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:17:26.165+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:17:26.165+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:17:26.260+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:17:26.258+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:17:26.343+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.349 seconds
+[2026-05-02T13:17:57.224+0000] {processor.py:161} INFO - Started process (PID=991) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:17:57.226+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:17:57.232+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:17:57.231+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:17:57.300+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:17:57.383+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:17:57.382+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:17:57.461+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:17:57.460+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:17:57.527+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.319 seconds
+[2026-05-02T13:18:27.942+0000] {processor.py:161} INFO - Started process (PID=994) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:18:27.946+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:18:27.954+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:18:27.952+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:18:28.037+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:18:28.113+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:18:28.112+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:18:28.195+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:18:28.194+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:18:28.279+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.354 seconds
+[2026-05-02T13:18:58.525+0000] {processor.py:161} INFO - Started process (PID=997) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:18:58.531+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:18:58.538+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:18:58.537+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:18:58.620+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:18:58.686+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:18:58.686+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:18:58.759+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:18:58.758+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:18:58.837+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.329 seconds
+[2026-05-02T13:19:29.203+0000] {processor.py:161} INFO - Started process (PID=1000) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:19:29.206+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:19:29.212+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:19:29.211+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:19:29.290+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:19:29.362+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:19:29.362+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:19:29.423+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:19:29.423+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:19:29.487+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.298 seconds
+[2026-05-02T13:20:00.062+0000] {processor.py:161} INFO - Started process (PID=1003) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:20:00.067+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:20:00.076+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:20:00.075+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:20:00.160+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:20:00.248+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:20:00.247+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:20:00.349+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:20:00.348+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:20:00.455+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.417 seconds
+[2026-05-02T13:20:32.031+0000] {processor.py:161} INFO - Started process (PID=1006) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:20:32.034+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:20:32.053+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:20:32.052+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:20:33.540+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:20:33.673+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:20:33.672+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:20:33.770+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:20:33.769+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:20:33.850+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 1.838 seconds
+[2026-05-02T13:21:04.216+0000] {processor.py:161} INFO - Started process (PID=1009) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:21:04.219+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:21:04.231+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:21:04.229+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:21:04.362+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:21:04.558+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:21:04.558+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:21:04.669+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:21:04.668+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:21:04.796+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.603 seconds
+[2026-05-02T13:21:35.146+0000] {processor.py:161} INFO - Started process (PID=1012) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:21:35.158+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:21:35.171+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:21:35.170+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:21:35.252+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:21:35.330+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:21:35.330+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:21:35.394+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:21:35.394+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:21:35.468+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.344 seconds
+[2026-05-02T13:22:05.766+0000] {processor.py:161} INFO - Started process (PID=1015) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:22:05.770+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:22:05.777+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:22:05.776+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:22:05.857+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:22:05.941+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:22:05.941+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:22:06.018+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:22:06.017+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:22:06.093+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.347 seconds
+[2026-05-02T13:22:36.431+0000] {processor.py:161} INFO - Started process (PID=1018) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:22:36.435+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:22:36.441+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:22:36.440+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:22:36.510+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:22:36.577+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:22:36.576+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:22:36.642+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:22:36.642+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:22:36.712+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.300 seconds
+[2026-05-02T13:23:07.045+0000] {processor.py:161} INFO - Started process (PID=1021) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:23:07.050+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:23:07.056+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:23:07.055+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:23:07.142+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:23:07.231+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:23:07.230+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:23:07.307+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:23:07.306+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:23:07.407+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.378 seconds
+[2026-05-02T13:23:37.740+0000] {processor.py:161} INFO - Started process (PID=1024) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:23:37.743+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:23:37.751+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:23:37.749+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:23:37.828+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:23:37.903+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:23:37.903+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:23:37.974+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:23:37.973+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:23:38.054+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.329 seconds
+[2026-05-02T13:24:08.351+0000] {processor.py:161} INFO - Started process (PID=1027) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:24:08.356+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:24:08.361+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:24:08.360+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:24:08.446+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:24:08.519+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:24:08.518+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:24:08.588+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:24:08.587+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:24:08.650+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.314 seconds
+[2026-05-02T13:24:38.905+0000] {processor.py:161} INFO - Started process (PID=1030) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:24:38.909+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:24:38.916+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:24:38.915+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:24:39.005+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:24:39.081+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:24:39.080+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:24:39.140+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:24:39.139+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:24:39.208+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.324 seconds
+[2026-05-02T13:47:21.935+0000] {processor.py:161} INFO - Started process (PID=1034) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:47:21.944+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:47:21.952+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:47:21.951+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:47:22.653+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:47:22.896+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:47:22.885+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:47:23.143+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:47:23.142+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:47:23.429+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 1.510 seconds
+[2026-05-02T13:47:53.838+0000] {processor.py:161} INFO - Started process (PID=1037) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:47:53.846+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:47:53.853+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:47:53.851+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:47:53.944+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:47:54.038+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:47:54.038+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:47:54.124+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:47:54.123+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:47:54.225+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.410 seconds
+[2026-05-02T13:48:26.987+0000] {processor.py:161} INFO - Started process (PID=1040) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:48:26.993+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:48:27.004+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:48:27.003+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:48:27.119+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:48:27.185+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:48:27.184+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:48:27.313+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:48:27.312+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:48:27.408+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.441 seconds
+[2026-05-02T13:48:57.825+0000] {processor.py:161} INFO - Started process (PID=1043) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:48:57.830+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:48:57.835+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:48:57.834+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:48:57.904+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:48:57.971+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:48:57.971+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:48:58.035+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:48:58.034+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:48:58.107+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.299 seconds
+[2026-05-02T13:49:28.409+0000] {processor.py:161} INFO - Started process (PID=1046) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:49:28.412+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:49:28.417+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:49:28.416+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:49:28.494+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:49:28.585+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:49:28.585+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:49:28.657+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:49:28.655+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:49:28.747+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.355 seconds
+[2026-05-02T13:49:59.030+0000] {processor.py:161} INFO - Started process (PID=1049) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:49:59.034+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:49:59.041+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:49:59.040+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:49:59.175+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:49:59.265+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:49:59.264+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:49:59.323+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:49:59.323+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:49:59.394+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.392 seconds
+[2026-05-02T13:50:29.895+0000] {processor.py:161} INFO - Started process (PID=1052) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:50:29.899+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:50:29.911+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:50:29.909+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:50:30.003+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:50:30.089+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:50:30.088+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:50:30.160+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:50:30.160+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:50:30.229+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.358 seconds
+[2026-05-02T13:51:00.546+0000] {processor.py:161} INFO - Started process (PID=1055) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:51:00.549+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:51:00.555+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:51:00.554+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:51:00.639+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:51:00.714+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:51:00.713+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:51:00.770+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:51:00.769+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:51:00.849+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.324 seconds
+[2026-05-02T13:51:31.264+0000] {processor.py:161} INFO - Started process (PID=1058) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:51:31.267+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:51:31.274+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:51:31.273+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:51:31.390+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:51:31.479+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:51:31.478+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:51:31.555+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:51:31.554+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:51:31.628+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.382 seconds
+[2026-05-02T13:52:01.922+0000] {processor.py:161} INFO - Started process (PID=1061) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:52:01.925+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:52:01.931+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:52:01.930+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:52:01.996+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:52:02.069+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:52:02.068+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:52:02.133+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:52:02.132+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:52:02.201+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.296 seconds
+[2026-05-02T13:52:32.912+0000] {processor.py:161} INFO - Started process (PID=1064) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:52:32.915+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:52:32.921+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:52:32.920+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:52:32.997+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:52:33.078+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:52:33.077+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:52:33.137+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:52:33.137+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:52:33.208+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.310 seconds
+[2026-05-02T13:53:03.530+0000] {processor.py:161} INFO - Started process (PID=1067) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:53:03.535+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:53:03.541+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:53:03.539+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:53:03.602+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:53:03.674+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:53:03.673+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:53:03.739+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:53:03.735+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:53:03.824+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.308 seconds
+[2026-05-02T13:53:34.158+0000] {processor.py:161} INFO - Started process (PID=1070) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:53:34.166+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:53:34.172+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:53:34.170+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:53:34.254+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:53:34.353+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:53:34.352+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:53:34.437+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:53:34.437+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:53:34.509+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.374 seconds
+[2026-05-02T13:54:15.279+0000] {processor.py:161} INFO - Started process (PID=1073) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:54:15.319+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:54:15.358+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:54:15.357+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:54:15.476+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:54:15.592+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:54:15.591+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:54:15.722+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:54:15.721+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:54:15.798+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.540 seconds
+[2026-05-02T13:54:46.786+0000] {processor.py:161} INFO - Started process (PID=1076) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:54:46.790+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:54:46.797+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:54:46.795+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:54:46.864+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:54:46.943+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:54:46.943+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:54:47.006+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:54:47.005+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:54:47.067+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.298 seconds
+[2026-05-02T13:55:17.602+0000] {processor.py:161} INFO - Started process (PID=1079) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:55:17.606+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:55:17.612+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:55:17.611+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:55:17.684+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:55:17.754+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:55:17.754+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:55:17.828+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:55:17.827+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:55:17.894+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.306 seconds
+[2026-05-02T13:55:48.489+0000] {processor.py:161} INFO - Started process (PID=1082) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:55:48.494+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:55:48.507+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:55:48.505+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:55:48.592+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:55:48.657+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:55:48.656+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:55:48.722+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:55:48.721+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:55:48.802+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.331 seconds
+[2026-05-02T13:56:19.416+0000] {processor.py:161} INFO - Started process (PID=1085) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:56:19.419+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:56:19.425+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:56:19.424+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:56:19.512+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:56:19.589+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:56:19.588+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:56:19.659+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:56:19.658+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:56:19.733+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.334 seconds
+[2026-05-02T13:56:50.108+0000] {processor.py:161} INFO - Started process (PID=1088) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:56:50.112+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:56:50.118+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:56:50.117+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:56:50.187+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:56:50.274+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:56:50.273+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:56:50.373+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:56:50.372+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:56:50.463+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.371 seconds
+[2026-05-02T13:57:22.209+0000] {processor.py:161} INFO - Started process (PID=1091) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:57:22.224+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:57:22.238+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:57:22.236+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:57:22.877+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:57:23.104+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:57:23.103+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:57:23.317+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:57:23.316+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:57:23.663+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 1.479 seconds
+[2026-05-02T13:57:54.223+0000] {processor.py:161} INFO - Started process (PID=1094) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:57:54.226+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:57:54.233+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:57:54.232+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:57:54.298+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:57:54.367+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:57:54.366+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:57:54.431+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:57:54.430+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:57:54.495+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.290 seconds
+[2026-05-02T13:58:25.331+0000] {processor.py:161} INFO - Started process (PID=1097) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:58:25.335+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:58:25.340+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:58:25.339+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:58:25.413+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:58:25.499+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:58:25.498+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:58:25.593+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:58:25.592+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:58:25.665+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.350 seconds
+[2026-05-02T13:58:56.495+0000] {processor.py:161} INFO - Started process (PID=1100) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:58:56.498+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:58:56.504+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:58:56.503+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:58:56.583+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:58:56.651+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:58:56.650+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:58:56.712+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:58:56.712+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:58:56.783+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.304 seconds
+[2026-05-02T13:59:27.724+0000] {processor.py:161} INFO - Started process (PID=1103) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:59:27.728+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:59:27.733+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:59:27.732+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:59:27.794+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:59:27.878+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:59:27.878+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:59:27.962+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:59:27.961+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:59:28.065+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.358 seconds
+[2026-05-02T13:59:58.661+0000] {processor.py:161} INFO - Started process (PID=1106) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:59:58.665+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T13:59:58.670+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:59:58.669+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:59:58.813+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T13:59:58.889+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:59:58.889+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T13:59:58.965+0000] {logging_mixin.py:188} INFO - [2026-05-02T13:59:58.965+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T13:59:59.035+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.394 seconds
+[2026-05-02T14:00:29.405+0000] {processor.py:161} INFO - Started process (PID=1109) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:00:29.409+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:00:29.417+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:00:29.415+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:00:29.497+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:00:29.596+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:00:29.595+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:00:29.693+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:00:29.692+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:00:29.802+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.413 seconds
+[2026-05-02T14:01:00.159+0000] {processor.py:161} INFO - Started process (PID=1112) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:01:00.164+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:01:00.171+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:01:00.169+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:01:00.243+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:01:00.326+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:01:00.325+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:01:00.394+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:01:00.392+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:01:00.460+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.321 seconds
+[2026-05-02T14:01:30.845+0000] {processor.py:161} INFO - Started process (PID=1115) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:01:30.848+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:01:30.853+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:01:30.852+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:01:30.931+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:01:31.041+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:01:31.039+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:01:31.118+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:01:31.117+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:01:31.183+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.358 seconds
+[2026-05-02T14:02:01.626+0000] {processor.py:161} INFO - Started process (PID=1118) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:02:01.629+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:02:01.637+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:02:01.636+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:02:01.710+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:02:01.788+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:02:01.787+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:02:01.852+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:02:01.852+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:02:01.927+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.322 seconds
+[2026-05-02T14:02:32.143+0000] {processor.py:161} INFO - Started process (PID=1121) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:02:32.146+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:02:32.152+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:02:32.151+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:02:32.261+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:02:32.379+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:02:32.379+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:02:32.435+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:02:32.435+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:02:32.501+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.376 seconds
+[2026-05-02T14:03:02.814+0000] {processor.py:161} INFO - Started process (PID=1124) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:03:02.817+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:03:02.823+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:03:02.822+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:03:02.904+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:03:02.996+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:03:02.996+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:03:03.102+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:03:03.101+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:03:03.217+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.421 seconds
+[2026-05-02T14:03:33.684+0000] {processor.py:161} INFO - Started process (PID=1127) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:03:33.689+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:03:33.695+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:03:33.694+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:03:33.766+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:03:33.866+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:03:33.866+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:03:33.960+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:03:33.959+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:03:34.064+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.395 seconds
+[2026-05-02T14:04:04.503+0000] {processor.py:161} INFO - Started process (PID=1130) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:04:04.507+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:04:04.517+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:04:04.515+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:04:04.625+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:04:04.794+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:04:04.793+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:04:04.894+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:04:04.893+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:04:05.028+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.547 seconds
+[2026-05-02T14:04:36.844+0000] {processor.py:161} INFO - Started process (PID=1133) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:04:36.847+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:04:36.856+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:04:36.855+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:04:36.946+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:04:37.024+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:04:37.024+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:04:37.087+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:04:37.086+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:04:37.195+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.373 seconds
+[2026-05-02T14:05:07.784+0000] {processor.py:161} INFO - Started process (PID=1136) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:05:07.795+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:05:07.802+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:05:07.801+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:05:07.897+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:05:07.984+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:05:07.984+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:05:08.047+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:05:08.046+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:05:08.130+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.365 seconds
+[2026-05-02T14:05:38.446+0000] {processor.py:161} INFO - Started process (PID=1139) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:05:38.448+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:05:38.453+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:05:38.452+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:05:38.517+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:05:38.600+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:05:38.599+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:05:38.663+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:05:38.662+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:05:38.730+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.300 seconds
+[2026-05-02T14:06:09.235+0000] {processor.py:161} INFO - Started process (PID=1142) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:06:09.238+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:06:09.243+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:06:09.242+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:06:09.309+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:06:09.396+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:06:09.396+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:06:09.489+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:06:09.489+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:06:09.574+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.356 seconds
+[2026-05-02T14:06:40.473+0000] {processor.py:161} INFO - Started process (PID=1145) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:06:40.482+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:06:40.488+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:06:40.487+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:06:40.593+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:06:40.712+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:06:40.711+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:06:40.789+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:06:40.788+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:06:40.855+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.404 seconds
+[2026-05-02T14:07:10.998+0000] {processor.py:161} INFO - Started process (PID=1148) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:07:11.001+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:07:11.010+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:07:11.009+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:07:11.073+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:07:11.164+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:07:11.163+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:07:11.225+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:07:11.224+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:07:11.294+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.314 seconds
+[2026-05-02T14:07:41.878+0000] {processor.py:161} INFO - Started process (PID=1151) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:07:41.880+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:07:41.885+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:07:41.884+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:07:41.944+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:07:42.018+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:07:42.017+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:07:42.081+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:07:42.081+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:07:42.155+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.291 seconds
+[2026-05-02T14:08:13.181+0000] {processor.py:161} INFO - Started process (PID=1154) to work on /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:08:13.196+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/engagement_sync_dag.py for tasks to queue
+[2026-05-02T14:08:13.206+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:08:13.205+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:08:13.336+0000] {processor.py:840} INFO - DAG(s) 'engagement_sync' retrieved from /opt/airflow/dags/engagement_sync_dag.py
+[2026-05-02T14:08:13.455+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:08:13.454+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-02T14:08:13.567+0000] {logging_mixin.py:188} INFO - [2026-05-02T14:08:13.564+0000] {dag.py:3947} INFO - Setting next_dagrun for engagement_sync to 2026-05-01 21:30:00+00:00, run_after=2026-05-02 21:30:00+00:00
+[2026-05-02T14:08:13.645+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/engagement_sync_dag.py took 0.484 seconds

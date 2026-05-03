@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useUser } from "@clerk/tanstack-react-start";
-import { Check, Plus, Loader2, Zap } from "lucide-react";
-import { useCreateSubscription, useSubscriptionStatus } from "@/hooks/useApiHooks";
+import {
+  Check, Plus, Loader2, Zap, Activity, Database, Wind, Server, Cpu, AlertCircle,
+} from "lucide-react";
+import { useCreateSubscription, useSubscriptionStatus, useSystemHealth } from "@/hooks/useApiHooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { GlassCard } from "@/components/ap/glass-card";
 import { PlatformIcon } from "@/components/ap/platform-icon";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/settings")({
   head: () => ({ meta: [{ title: "Settings — AdPulse" }] }),
@@ -51,6 +54,142 @@ function openRazorpayCheckout(
     new (window as any).Razorpay(options).open();
   };
   document.body.appendChild(script);
+}
+
+function statusColor(s: string) {
+  if (s === "ok" || s === "enabled") return { dot: "bg-emerald-400 animate-pulse", text: "text-emerald-400" };
+  if (s === "mocked")               return { dot: "bg-amber-400",                  text: "text-amber-400"  };
+  if (s === "down")                  return { dot: "bg-rose-400",                   text: "text-rose-400"  };
+  return                                    { dot: "bg-amber-400 animate-pulse",    text: "text-amber-400" };
+}
+
+function StatusDot({ status }: { status: string }) {
+  const { dot } = statusColor(status);
+  return <span className={cn("inline-block h-2 w-2 rounded-full", dot)} />;
+}
+
+function InfraStatusCard() {
+  const { data: health, isLoading } = useSystemHealth();
+
+  const services = [
+    { key: "redis",   label: "Redis",   Icon: Database, note: "cache & queue broker" },
+    { key: "kafka",   label: "Kafka",   Icon: Activity, note: "event streaming" },
+    { key: "airflow", label: "Airflow", Icon: Wind,     note: "pipeline orchestration" },
+    { key: "celery",  label: "Celery",  Icon: Cpu,      note: "async task worker" },
+  ];
+
+  return (
+    <GlassCard className="p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="rounded-lg bg-emerald-500/15 p-1.5"><Server className="h-3.5 w-3.5 text-emerald-300" /></div>
+          <h3 className="text-sm font-semibold">Infrastructure Status</h3>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {health?.mock_mode && (
+            <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/20">
+              MOCK MODE ON
+            </span>
+          )}
+          <span className="text-[10px] text-gray-500 uppercase tracking-wider">{health?.env ?? "—"}</span>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center gap-2 text-sm text-gray-400">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking services…
+        </div>
+      ) : !health ? (
+        <div className="flex items-center gap-2 text-sm text-rose-400">
+          <AlertCircle className="h-3.5 w-3.5" /> Backend unreachable — start the FastAPI server.
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {services.map(({ key, label, Icon, note }) => {
+            const status: string = health.services?.[key] ?? "down";
+            return (
+              <div key={key} className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
+                <div className="rounded-lg bg-white/[0.04] p-2">
+                  <Icon className="h-3.5 w-3.5 text-gray-400" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium">{label}</p>
+                  <p className="text-[10px] text-gray-500">{note}</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <StatusDot status={status} />
+                  <span className={cn("text-[10px] font-medium capitalize", statusColor(status).text)}>
+                    {status}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </GlassCard>
+  );
+}
+
+function ProfileTab() {
+  const { user, isLoaded } = useUser();
+
+  const firstName = user?.firstName ?? "";
+  const lastName = user?.lastName ?? "";
+  const fullName = user?.fullName || `${firstName} ${lastName}`.trim() || "AdPulse User";
+  const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const initials = (`${firstName[0] ?? ""}${lastName[0] ?? ""}`).toUpperCase() || "AP";
+  const avatarUrl = user?.imageUrl;
+
+  return (
+    <GlassCard className="p-6">
+      <div className="flex items-center gap-4">
+        <div className="relative h-16 w-16 shrink-0">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={fullName}
+              className="h-16 w-16 rounded-full object-cover ring-2 ring-emerald-400/25 ring-offset-2 ring-offset-background"
+            />
+          ) : (
+            <Avatar className="h-16 w-16 ring-2 ring-emerald-400/25 ring-offset-2 ring-offset-background">
+              <AvatarFallback className="bg-emerald-gradient text-lg font-bold text-black">{initials}</AvatarFallback>
+            </Avatar>
+          )}
+          <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-emerald-400 ring-2 ring-background" />
+        </div>
+        <div>
+          <p className="font-semibold">{isLoaded ? fullName : "Loading…"}</p>
+          <p className="text-sm text-gray-400">{email}</p>
+          <p className="mt-0.5 text-[10px] text-gray-600 uppercase tracking-wider">Clerk ID: {user?.id?.slice(0, 16) ?? "—"}…</p>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div>
+          <Label>First name</Label>
+          <Input className="mt-1.5 glass border-white/10" defaultValue={firstName} key={`fn-${firstName}`} />
+        </div>
+        <div>
+          <Label>Last name</Label>
+          <Input className="mt-1.5 glass border-white/10" defaultValue={lastName} key={`ln-${lastName}`} />
+        </div>
+        <div>
+          <Label>Email</Label>
+          <Input className="mt-1.5 glass border-white/10" defaultValue={email} disabled key={`em-${email}`} />
+        </div>
+        <div>
+          <Label>Store / Brand name</Label>
+          <Input className="mt-1.5 glass border-white/10" defaultValue="AdPulse" />
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-center gap-3">
+        <Button className="bg-emerald-gradient text-black hover:opacity-90">Save changes</Button>
+        <p className="text-xs text-gray-500">Profile data is managed via Clerk — avatar changes apply in your Clerk account.</p>
+      </div>
+    </GlassCard>
+  );
 }
 
 function BillingTab() {
@@ -153,7 +292,11 @@ function BillingTab() {
 }
 
 function SettingsPage() {
+  const { user } = useUser();
   const [conn, setConn] = useState(integrations.map((i) => i.connected));
+
+  const firstName = user?.firstName ?? "";
+  const lastName = user?.lastName ?? "";
 
   return (
     <div className="space-y-6">
@@ -168,26 +311,11 @@ function SettingsPage() {
           <TabsTrigger value="integrations">Integrations</TabsTrigger>
           <TabsTrigger value="billing">Billing</TabsTrigger>
           <TabsTrigger value="team">Team</TabsTrigger>
+          <TabsTrigger value="system">System</TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="space-y-4">
-          <GlassCard className="p-6">
-            <div className="flex items-center gap-4">
-              <Avatar className="h-16 w-16"><AvatarFallback className="bg-emerald-gradient text-lg font-bold text-black">PR</AvatarFallback></Avatar>
-              <div>
-                <p className="font-semibold">Priya Rao</p>
-                <p className="text-sm text-gray-400">priya@aurora.studios</p>
-                <Button size="sm" variant="outline" className="mt-2 glass border-white/10">Change avatar</Button>
-              </div>
-            </div>
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
-              <div><Label>Full name</Label><Input className="mt-1.5 glass border-white/10" defaultValue="Priya Rao" /></div>
-              <div><Label>Email</Label><Input className="mt-1.5 glass border-white/10" defaultValue="priya@aurora.studios" /></div>
-              <div><Label>Store name</Label><Input className="mt-1.5 glass border-white/10" defaultValue="Aurora Studios" /></div>
-              <div><Label>Website</Label><Input className="mt-1.5 glass border-white/10" defaultValue="aurora.studios" /></div>
-            </div>
-            <Button className="mt-6 bg-emerald-gradient text-black hover:opacity-90">Save changes</Button>
-          </GlassCard>
+          <ProfileTab />
         </TabsContent>
 
         <TabsContent value="integrations" className="grid gap-4 md:grid-cols-2">
@@ -228,17 +356,27 @@ function SettingsPage() {
           </GlassCard>
           <GlassCard hover={false} className="p-0">
             {[
-              { n: "Priya Rao", e: "priya@aurora.studios", r: "Owner" },
-              { n: "Karan Mehta", e: "karan@aurora.studios", r: "Admin" },
-              { n: "Lina Park", e: "lina@aurora.studios", r: "Editor" },
+              { n: `${firstName} ${lastName}`.trim() || "You", e: user?.primaryEmailAddress?.emailAddress || "—", r: "Owner" },
+              { n: "Karan Mehta", e: "karan@team.adpulse.dev", r: "Admin" },
+              { n: "Lina Park", e: "lina@team.adpulse.dev", r: "Editor" },
             ].map((m, i) => (
               <div key={i} className="flex items-center gap-3 border-b border-white/[0.04] px-5 py-3 last:border-0">
-                <Avatar className="h-9 w-9"><AvatarFallback className="bg-white/10 text-xs">{m.n.split(" ").map((p) => p[0]).join("")}</AvatarFallback></Avatar>
+                <Avatar className="h-9 w-9">
+                  {i === 0 && user?.imageUrl ? (
+                    <img src={user.imageUrl} alt={m.n} className="h-9 w-9 rounded-full object-cover" />
+                  ) : (
+                    <AvatarFallback className="bg-white/10 text-xs">{m.n.split(" ").map((p) => p[0]).join("")}</AvatarFallback>
+                  )}
+                </Avatar>
                 <div className="flex-1"><p className="text-sm font-medium">{m.n}</p><p className="text-xs text-gray-500">{m.e}</p></div>
                 <span className="rounded-full bg-white/[0.05] px-2.5 py-0.5 text-xs text-gray-300 ring-1 ring-white/10">{m.r}</span>
               </div>
             ))}
           </GlassCard>
+        </TabsContent>
+
+        <TabsContent value="system" className="space-y-4">
+          <InfraStatusCard />
         </TabsContent>
       </Tabs>
     </div>

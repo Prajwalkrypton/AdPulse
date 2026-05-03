@@ -8,7 +8,7 @@ from app.config import settings
 import structlog
 
 logger = structlog.get_logger()
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 @lru_cache(maxsize=1)
@@ -16,10 +16,12 @@ def _get_jwks_client() -> PyJWKClient:
     return PyJWKClient(settings.clerk_jwks_url)
 
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
+async def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(security)) -> str:
     """
     Verify Clerk JWT signature/claims and return the user id.
     """
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Missing authorization header")
     token = credentials.credentials
     if not token:
         raise HTTPException(status_code=401, detail="Missing token")

@@ -50,10 +50,31 @@
 - All use `kafka-python` (`from kafka import KafkaConsumer`)
 
 ### Frontend
-- TanStack Router with file-based routes
-- `adpulse-webapp/.env` → `VITE_API_URL`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_RAZORPAY_KEY_ID`
-- React Query hooks in `useApiHooks.ts` for all API endpoints
-- Typed API client in `src/lib/api.ts`
+- TanStack Router with file-based routes (NOT Next.js — uses Vinxi/Vite)
+- `adpulse-webapp/.env.local` → `VITE_API_URL=http://localhost:8000`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_RAZORPAY_KEY_ID`
+- React Query hooks in `useApiHooks.ts` — all queries gated on `isSignedIn === true` to prevent race conditions
+- Typed API client in `src/lib/api.ts` with token passed as third parameter to all calls
+- `useAuth().getToken()` from Clerk used inside all `queryFn` callbacks
+
+### Landing Page (`src/routes/index.tsx`)
+- Full scroll-animation rewrite using Framer Motion `useInView`, `useScroll`, `useTransform`
+- Animated stats counters (`useCountUp` hook) — numbers count up when scrolled into view
+- Parallax hero fade-out on scroll
+- Nav blur on scroll (activates after 32px)
+- 3D neural sphere with 120 nodes, floating rings, pulsing core, ambient disk
+- Sections: Hero, Stats, TrustedBy (marquee), Features, Pipeline (6 steps), Pricing, CTA, Footer
+
+### Dashboard Pages
+- **Overview** (`dashboard/index.tsx`): greeting uses real Clerk first name; 4 KPI cards from analytics API; performance chart, active campaign cards, AI recommendations, activity feed — all from API hooks
+- **Billing** (`dashboard/billing.tsx`): plan cards (Free / Pro / Enterprise), Razorpay checkout wired, mock mode shows informational message, payment history table, security badges
+- **Settings** (`dashboard/settings.tsx`): real Clerk profile data (avatar, name, email, ID); System tab with `InfraStatusCard` showing live service health; Billing sub-tab with Razorpay; Team tab with real logged-in user as Owner
+- All other dashboard pages (Campaigns, Analytics, Products, CRM, Pipeline, Ad Studio) wired to API hooks
+
+### CORS Fix (Critical)
+- Starlette's `HTTPBearer(auto_error=False)` prevents 403 on OPTIONS preflight
+- `allow_origin_regex = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"` in `CORSMiddleware` matches any localhost port
+- Exception handlers also set `Access-Control-Allow-Origin` header using the same regex pattern
+- `VITE_API_URL=http://localhost:8000` (explicit, not empty — TanStack Start uses Vinxi server which ignores `vite.config.ts` proxy)
 
 ---
 
@@ -84,7 +105,19 @@
 | Kafka consumers running | Workers need to be started manually or added to Docker Compose |
 | ML models (Phase 9) | `scikit-learn` + `xgboost` stubs in place, models not trained |
 | Social API keys | Twitter/X and Facebook tokens needed for live posting |
-| Supabase SQL schema | Already run (`USE_MOCK_DATA=false` active) |
+| Supabase SQL schema | Run when switching to `USE_MOCK_DATA=false` |
+| Groq API key | Replace `gsk_REPLACE_ME` in `backend/.env` |
+
+---
+
+## Mock Mode Behavior
+
+When `USE_MOCK_DATA=true` in `backend/.env`:
+- API returns rich demo data (6 campaigns, 335K reach, 2.67% CTR, ₹313,984 revenue impact)
+- Store ID `00000000-0000-0000-0000-000000000000` is the dummy store used by all hooks — intentional, defined in `mock_data.py` as `DUMMY_STORE_ID`
+- `/api/v1/health/detailed` returns services as `"mocked"` — displayed in amber on Settings → System tab
+- No Redis, Kafka, or Airflow needed — backend starts standalone with `uvicorn` only
+- Razorpay returns `sub_mock_xxxxx` subscription ID — UI shows informational message instead of opening checkout
 
 ---
 

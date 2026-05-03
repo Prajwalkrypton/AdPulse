@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowUpRight, Check, X, Sparkles, TrendingUp, Eye, MousePointerClick, IndianRupee, Activity } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Line, LineChart } from "recharts";
+import { useUser } from "@clerk/tanstack-react-start";
 import { GlassCard } from "@/components/ap/glass-card";
 import { StatusBadge } from "@/components/ap/status-badge";
 import { PlatformIcon } from "@/components/ap/platform-icon";
@@ -200,10 +201,13 @@ function ActivityFeed({ events }: { events: Array<{ id: string; type?: string; m
 }
 
 function Overview() {
+  const { user } = useUser();
   const { data: campaignData } = useCampaigns();
   const { data: analyticsData } = useAnalytics();
   const { data: recommendationsData } = useRecommendations();
   const { data: pipelineData } = usePipelines();
+
+  const firstName = user?.firstName || user?.fullName?.split(" ")[0] || "there";
 
   const campaigns = campaignData?.items ?? [];
   const performanceData = analyticsData?.performance ?? [];
@@ -224,9 +228,12 @@ function Overview() {
         <div className="pointer-events-none absolute -bottom-12 right-1/3 h-40 w-40 rounded-full bg-amber-500/10 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-2 md:flex-row md:items-end">
           <div>
-            <p className="text-xs uppercase tracking-wider text-emerald-300">Good morning, Priya</p>
+            <p className="text-xs uppercase tracking-wider text-emerald-300">Welcome back, {firstName}</p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">Here's your <span className="text-gradient-emerald">marketing pulse</span>.</h1>
-            <p className="mt-2 text-sm text-gray-400">3 active campaigns, 2 awaiting approval, 1 model retrain queued.</p>
+            <p className="mt-2 text-sm text-gray-400">
+              {campaigns.filter(c => String(c.status).toLowerCase() === "active").length} active campaigns.{" "}
+              AI pipeline ready.
+            </p>
           </div>
           <Button className="bg-emerald-gradient text-black hover:opacity-90 glow-emerald"><TrendingUp className="mr-1.5 h-4 w-4" /> Launch campaign</Button>
         </div>

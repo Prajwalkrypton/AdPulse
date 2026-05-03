@@ -14,5 +14,14 @@ export default defineConfig({
   server: {
     port: 5173,
     host: "0.0.0.0",
+    proxy: {
+      // All /api calls from the browser are proxied to FastAPI.
+      // Browser sees same-origin → no CORS preflight ever fires.
+      "/api": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
 });
