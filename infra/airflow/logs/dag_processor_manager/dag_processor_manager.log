@@ -6143,3 +6143,39 @@ File Path                                 PID    Runtime      # DAGs    # Errors
 /opt/airflow/dags/engagement_sync_dag.py                           1           0  0.42s           2026-05-03T10:09:40
 /opt/airflow/dags/model_retrain_dag.py                             1           0  0.42s           2026-05-03T10:09:38
 ================================================================================
+[2026-05-03T10:10:26.547+0000] {manager.py:878} INFO - 
+================================================================================
+DAG File Processing Stats
+
+File Path                                 PID    Runtime      # DAGs    # Errors  Last Runtime    Last Run
+----------------------------------------  -----  ---------  --------  ----------  --------------  -------------------
+/opt/airflow/dags/engagement_sync_dag.py                           1           0  0.62s           2026-05-03T10:10:11
+/opt/airflow/dags/hubspot_sync_dag.py                              1           0  0.52s           2026-05-03T10:10:26
+/opt/airflow/dags/model_retrain_dag.py                             1           0  0.51s           2026-05-03T10:10:09
+================================================================================
+[2026-05-03T10:10:31.754+0000] {manager.py:452} INFO - Exiting gracefully upon receiving signal 15
+[2026-05-03T10:11:43.789+0000] {manager.py:470} INFO - Processing files using up to 1 processes at a time 
+[2026-05-03T10:11:43.826+0000] {manager.py:471} INFO - Process each file at most once every 30 seconds
+[2026-05-03T10:11:43.843+0000] {manager.py:472} INFO - Checking for new files in /opt/airflow/dags every 300 seconds
+[2026-05-03T10:11:43.860+0000] {manager.py:737} INFO - Searching for files in /opt/airflow/dags
+[2026-05-03T10:11:45.721+0000] {manager.py:740} INFO - There are 3 files in /opt/airflow/dags
+[2026-05-03T10:11:46.830+0000] {manager.py:878} INFO - 
+================================================================================
+DAG File Processing Stats
+
+File Path                                 PID    Runtime      # DAGs    # Errors  Last Runtime    Last Run
+----------------------------------------  -----  ---------  --------  ----------  --------------  -------------------
+/opt/airflow/dags/hubspot_sync_dag.py                              1           0  0.82s           2026-05-03T10:11:46
+/opt/airflow/dags/engagement_sync_dag.py                           0           0
+/opt/airflow/dags/model_retrain_dag.py                             0           0
+================================================================================
+[2026-05-03T10:12:17.428+0000] {manager.py:878} INFO - 
+================================================================================
+DAG File Processing Stats
+
+File Path                                 PID    Runtime      # DAGs    # Errors  Last Runtime    Last Run
+----------------------------------------  -----  ---------  --------  ----------  --------------  -------------------
+/opt/airflow/dags/model_retrain_dag.py                             1           0  0.82s           2026-05-03T10:11:48
+/opt/airflow/dags/engagement_sync_dag.py                           1           0  0.81s           2026-05-03T10:11:50
+/opt/airflow/dags/hubspot_sync_dag.py                              1           0  0.51s           2026-05-03T10:12:17
+================================================================================

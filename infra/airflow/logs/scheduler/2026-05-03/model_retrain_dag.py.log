@@ -2238,3 +2238,17 @@
 [2026-05-03T10:10:09.304+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:10:09.304+0000] {dag.py:3089} INFO - Sync 1 DAGs
 [2026-05-03T10:10:09.376+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:10:09.375+0000] {dag.py:3947} INFO - Setting next_dagrun for model_retrain to 2026-05-02 22:30:00+00:00, run_after=2026-05-03 22:30:00+00:00
 [2026-05-03T10:10:09.451+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/model_retrain_dag.py took 0.375 seconds
+[2026-05-03T10:11:48.358+0000] {processor.py:161} INFO - Started process (PID=38) to work on /opt/airflow/dags/model_retrain_dag.py
+[2026-05-03T10:11:48.361+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/model_retrain_dag.py for tasks to queue
+[2026-05-03T10:11:48.371+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:11:48.370+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/model_retrain_dag.py
+[2026-05-03T10:11:48.447+0000] {processor.py:840} INFO - DAG(s) 'model_retrain' retrieved from /opt/airflow/dags/model_retrain_dag.py
+[2026-05-03T10:11:48.751+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:11:48.751+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-03T10:11:48.799+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:11:48.798+0000] {dag.py:3947} INFO - Setting next_dagrun for model_retrain to 2026-05-02 22:30:00+00:00, run_after=2026-05-03 22:30:00+00:00
+[2026-05-03T10:11:48.864+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/model_retrain_dag.py took 0.519 seconds
+[2026-05-03T10:12:19.677+0000] {processor.py:161} INFO - Started process (PID=41) to work on /opt/airflow/dags/model_retrain_dag.py
+[2026-05-03T10:12:19.681+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/model_retrain_dag.py for tasks to queue
+[2026-05-03T10:12:19.687+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:12:19.686+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/model_retrain_dag.py
+[2026-05-03T10:12:19.763+0000] {processor.py:840} INFO - DAG(s) 'model_retrain' retrieved from /opt/airflow/dags/model_retrain_dag.py
+[2026-05-03T10:12:19.843+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:12:19.842+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-03T10:12:19.902+0000] {logging_mixin.py:188} INFO - [2026-05-03T10:12:19.901+0000] {dag.py:3947} INFO - Setting next_dagrun for model_retrain to 2026-05-02 22:30:00+00:00, run_after=2026-05-03 22:30:00+00:00
+[2026-05-03T10:12:19.972+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/model_retrain_dag.py took 0.313 seconds
