@@ -99,22 +99,21 @@ class TwitterConnector(BaseSocialConnector):
             "refresh_token": tokens.get("refresh_token", ""),
         }
 
-    async def publish_post(
-        self, account: dict, content: str, media_url: Optional[str] = None
-    ) -> str:
-        """Create a tweet. Returns the tweet ID."""
-        from app.utils.encryption import decrypt_token
-        access_token = decrypt_token(account["access_token_encrypted"])
+    async def publish_post(self, text: str, image_url: str, access_token: str) -> str:
+        """Post a tweet (Text-only for Free tier compatibility)."""
+        import httpx
 
-        payload: dict = {"text": content[:280]}
+        # We are skipping the image upload (media_id) for now to avoid the 402 Payment Required error
         async with httpx.AsyncClient() as client:
-            resp = await client.post(
+            tweet_resp = await client.post(
                 f"{TWITTER_API_BASE}/tweets",
-                json=payload,
                 headers={"Authorization": f"Bearer {access_token}"},
+                json={
+                    "text": text
+                }
             )
-            resp.raise_for_status()
-            return resp.json()["data"]["id"]
+            tweet_resp.raise_for_status()
+            return tweet_resp.json()["data"]["id"]
 
     async def fetch_metrics(self, account: dict, post_id: str) -> dict:
         """Fetch tweet engagement metrics."""

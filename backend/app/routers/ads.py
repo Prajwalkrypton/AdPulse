@@ -234,25 +234,28 @@ async def publish_to_social(payload: SocialPublishRequest):
     
     account = account_res.data
 
-    # 3. Decrypt Token (Testing the security part)
+    # 3. Decrypt Token
     token = decrypt_token(account["access_token_encrypted"])
 
-    # 4. PRINT EVERYTHING TO CONSOLE
-    print("\n" + "="*50)
-    print("🚀 SOCIAL PUBLISH DRY-RUN")
-    print("="*50)
-    print(f"AD ID:      {ad['id']}")
-    print(f"PRODUCT:    {ad.get('product_name')}")
-    print(f"CAPTION:    {ad['caption']}")
-    print(f"IMAGE URL:  {ad['image_url']}")
-    print("-" * 30)
-    print(f"TWITTER ID: {account['platform_username']}")
-    print(f"TOKEN (Decrypted): {token[:10]}...{token[-10:]}")
-    print("="*50 + "\n")
+    # 4. ACTUAL PUBLISH
+    from app.services.social.twitter import TwitterConnector
+    connector = TwitterConnector()
+    
+    try:
+        tweet_id = await connector.publish_post(
+            text=ad["caption"],
+            image_url=ad["image_url"],
+            access_token=token
+        )
+    except Exception as e:
+        print(f"❌ Twitter Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Twitter API Error: {str(e)}")
 
     return {
         "success": True, 
-        "message": "Dry-run successful. Check backend console!",
+        "message": "Ad successfully posted to Twitter!",
         "ad_title": ad.get('product_name'),
-        "platform_username": account['platform_username']
+        "platform_username": account['platform_username'],
+        "tweet_id": tweet_id,
+        "tweet_url": f"https://twitter.com/{account['platform_username']}/status/{tweet_id}"
     }
