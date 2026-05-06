@@ -8,6 +8,7 @@ from app.models.ads import (
     VoiceoverResponse,
     AdPreviewRequest,
     AdPreviewResponse,
+    SocialPublishRequest,
 )
 from app.db.supabase_client import supabase
 from app.config import settings
@@ -188,12 +189,70 @@ async def get_ad_gallery():
         }
 
     assert supabase is not None
-    # We will fetch from the campaign_variants table for now as discussed
-    # In a real scenario, you'd filter by the user's store_ids
+    # Use the generated_ads table where your dummy ads are stored
     result = (
-        supabase.table("campaign_variants")
+        supabase.table("generated_ads")
         .select("*")
         .order("created_at", desc=True)
         .execute()
     )
     return {"items": result.data}
+
+
+@router.post("/publish")
+async def publish_to_social(payload: SocialPublishRequest):
+    """
+    Dry-run for social publishing. 
+    Fetches data and prints to console instead of posting.
+    """
+    from app.utils.encryption import decrypt_token
+
+    # 1. Fetch Ad Details
+    ad_res = (
+        supabase.table("generated_ads")
+        .select("*")
+        .eq("id", payload.ad_id)
+        .single()
+        .execute()
+    )
+    if not ad_res.data:
+        raise HTTPException(status_code=404, detail="Ad not found in generated_ads")
+    
+    ad = ad_res.data
+
+    # 2. Fetch Social Account (Twitter)
+    account_res = (
+        supabase.table("social_accounts")
+        .select("*")
+        .eq("user_id", str(ad["user_id"]))
+        .eq("platform", "twitter")
+        .single()
+        .execute()
+    )
+    if not account_res.data:
+        raise HTTPException(status_code=404, detail="No linked Twitter account found for this user")
+    
+    account = account_res.data
+
+    # 3. Decrypt Token (Testing the security part)
+    token = decrypt_token(account["access_token_encrypted"])
+
+    # 4. PRINT EVERYTHING TO CONSOLE
+    print("\n" + "="*50)
+    print("🚀 SOCIAL PUBLISH DRY-RUN")
+    print("="*50)
+    print(f"AD ID:      {ad['id']}")
+    print(f"PRODUCT:    {ad.get('product_name')}")
+    print(f"CAPTION:    {ad['caption']}")
+    print(f"IMAGE URL:  {ad['image_url']}")
+    print("-" * 30)
+    print(f"TWITTER ID: {account['platform_username']}")
+    print(f"TOKEN (Decrypted): {token[:10]}...{token[-10:]}")
+    print("="*50 + "\n")
+
+    return {
+        "success": True, 
+        "message": "Dry-run successful. Check backend console!",
+        "ad_title": ad.get('product_name'),
+        "platform_username": account['platform_username']
+    }

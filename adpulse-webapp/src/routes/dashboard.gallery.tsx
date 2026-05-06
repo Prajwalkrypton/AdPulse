@@ -4,6 +4,8 @@ import { Image as ImageIcon, Twitter, ExternalLink, Loader2 } from "lucide-react
 import { GlassCard } from "@/components/ap/glass-card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { api } from "@/lib/api";
+import { useAuth } from "@clerk/tanstack-react-start";
 
 import { useGalleryAds } from "@/hooks/useApiHooks";
 
@@ -14,16 +16,25 @@ export const Route = createFileRoute("/dashboard/gallery")({
 
 function GalleryPage() {
   const { data, isLoading } = useGalleryAds();
+  const { getToken } = useAuth();
   const [publishingId, setPublishingId] = useState<string | null>(null);
 
   const ads = data?.items ?? [];
 
   const handlePostToTwitter = async (adId: string) => {
     setPublishingId(adId);
-    // Simulating API call
-    await new Promise(r => setTimeout(r, 2000));
-    alert("This will post to Twitter in the next step!");
-    setPublishingId(null);
+    try {
+      const res = await api.publishAd(adId, await getToken());
+      if (res.success) {
+        alert(`Success! [DRY-RUN]\n\nAccount: @${res.platform_username}\nAd: ${res.ad_title}\n\nCheck your backend terminal for full details.`);
+      } else {
+        alert("Publishing failed. Check console.");
+      }
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    } finally {
+      setPublishingId(null);
+    }
   };
 
   if (isLoading) {

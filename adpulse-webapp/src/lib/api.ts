@@ -39,6 +39,7 @@ export const api = {
   getCrmContacts:     (storeId: string, token?: string | null) => fetchApi<any>(`/crm/leads?store_id=${storeId}`, {}, token),
   getPipelines:       (storeId: string, token?: string | null) => fetchApi<any>(`/pipeline?store_id=${storeId}`, {}, token),
   getGalleryAds:      (token?: string | null) => fetchApi<any>("/ads/gallery", {}, token),
+  publishAd:          (adId: string, token?: string | null) => fetchApi<any>("/ads/publish", { method: "POST", body: JSON.stringify({ ad_id: adId }) }, token),
 
   createSubscription: (data: { plan: string; user_id: string }, token?: string | null) =>
     fetchApi<{ razorpay_subscription_id: string; plan: string; key_id: string }>(
