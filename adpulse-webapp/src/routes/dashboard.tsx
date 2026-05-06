@@ -3,7 +3,7 @@ import { Link, Outlet, useRouterState, createFileRoute } from "@tanstack/react-r
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth, useUser, useClerk, RedirectToSignIn } from "@clerk/tanstack-react-start";
 import {
-  Home, Megaphone, Sparkles, Package, BarChart3, Users, GitBranch, Settings, Search, Bell, ChevronDown, Menu, X, CreditCard,
+  Home, Megaphone, Sparkles, Package, BarChart3, Users, GitBranch, Settings, Search, Bell, ChevronDown, Menu, X, CreditCard, Image as ImageIcon,
 } from "lucide-react";
 import { Logo } from "@/components/ap/logo";
 import { ThemeToggle } from "@/components/ap/theme-toggle";
@@ -21,6 +21,7 @@ const navItems: NavItem[] = [
   { to: "/dashboard", label: "Overview", Icon: Home, exact: true },
   { to: "/dashboard/campaigns", label: "Campaigns", Icon: Megaphone },
   { to: "/dashboard/ads", label: "Ad Studio", Icon: Sparkles },
+  { to: "/dashboard/gallery", label: "Gallery", Icon: ImageIcon },
   { to: "/dashboard/products", label: "Products", Icon: Package },
   { to: "/dashboard/analytics", label: "Analytics", Icon: BarChart3 },
   { to: "/dashboard/crm", label: "CRM / Leads", Icon: Users },

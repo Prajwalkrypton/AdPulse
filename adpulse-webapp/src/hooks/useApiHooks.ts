@@ -84,6 +84,16 @@ export function usePipelines(storeId = STORE_ID) {
   });
 }
 
+export function useGalleryAds() {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["gallery-ads"],
+    queryFn: async () => api.getGalleryAds(await getToken()),
+    enabled: isSignedIn === true,
+    staleTime: 30_000,
+  });
+}
+
 export function useCreateSubscription() {
   const { getToken } = useAuth();
   const qc = useQueryClient();

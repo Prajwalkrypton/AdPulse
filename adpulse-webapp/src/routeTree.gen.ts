@@ -19,6 +19,7 @@ import { Route as SignInSsoCallbackRouteImport } from './routes/sign-in.sso-call
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard.settings'
 import { Route as DashboardProductsRouteImport } from './routes/dashboard.products'
 import { Route as DashboardPipelineRouteImport } from './routes/dashboard.pipeline'
+import { Route as DashboardGalleryRouteImport } from './routes/dashboard.gallery'
 import { Route as DashboardCrmRouteImport } from './routes/dashboard.crm'
 import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campaigns'
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
@@ -76,6 +77,11 @@ const DashboardPipelineRoute = DashboardPipelineRouteImport.update({
   path: '/pipeline',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardGalleryRoute = DashboardGalleryRouteImport.update({
+  id: '/gallery',
+  path: '/gallery',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardCrmRoute = DashboardCrmRouteImport.update({
   id: '/crm',
   path: '/crm',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/crm': typeof DashboardCrmRoute
+  '/dashboard/gallery': typeof DashboardGalleryRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/crm': typeof DashboardCrmRoute
+  '/dashboard/gallery': typeof DashboardGalleryRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/crm': typeof DashboardCrmRoute
+  '/dashboard/gallery': typeof DashboardGalleryRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing'
     | '/dashboard/campaigns'
     | '/dashboard/crm'
+    | '/dashboard/gallery'
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing'
     | '/dashboard/campaigns'
     | '/dashboard/crm'
+    | '/dashboard/gallery'
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/dashboard/billing'
     | '/dashboard/campaigns'
     | '/dashboard/crm'
+    | '/dashboard/gallery'
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPipelineRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/gallery': {
+      id: '/dashboard/gallery'
+      path: '/gallery'
+      fullPath: '/dashboard/gallery'
+      preLoaderRoute: typeof DashboardGalleryRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/crm': {
       id: '/dashboard/crm'
       path: '/crm'
@@ -349,6 +368,7 @@ interface DashboardRouteChildren {
   DashboardBillingRoute: typeof DashboardBillingRoute
   DashboardCampaignsRoute: typeof DashboardCampaignsRoute
   DashboardCrmRoute: typeof DashboardCrmRoute
+  DashboardGalleryRoute: typeof DashboardGalleryRoute
   DashboardPipelineRoute: typeof DashboardPipelineRoute
   DashboardProductsRoute: typeof DashboardProductsRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
@@ -362,6 +382,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardBillingRoute: DashboardBillingRoute,
   DashboardCampaignsRoute: DashboardCampaignsRoute,
   DashboardCrmRoute: DashboardCrmRoute,
+  DashboardGalleryRoute: DashboardGalleryRoute,
   DashboardPipelineRoute: DashboardPipelineRoute,
   DashboardProductsRoute: DashboardProductsRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,

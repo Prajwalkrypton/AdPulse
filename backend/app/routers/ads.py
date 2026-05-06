@@ -155,3 +155,45 @@ async def preview_ad(payload: AdPreviewRequest):
             })
 
     return {"previews": previews}
+
+
+@router.get("/gallery")
+async def get_ad_gallery():
+    """Fetch all generated ads for the gallery."""
+    if settings.use_mock_data:
+        return {
+            "items": [
+                {
+                    "id": "1",
+                    "image_url": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1000",
+                    "caption": "Elevate your daily routine with the all-new Aurora Minimalist Watch. Elegance meets precision. ✨",
+                    "product_name": "Aurora Watch",
+                    "created_at": "2024-05-01T10:00:00Z"
+                },
+                {
+                    "id": "2",
+                    "image_url": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=1000",
+                    "caption": "Sound that moves you. Experience studio-quality audio anywhere with Aurora Wireless Headphones. 🎧",
+                    "product_name": "Aurora Headphones",
+                    "created_at": "2024-05-02T14:30:00Z"
+                },
+                {
+                    "id": "3",
+                    "image_url": "https://images.unsplash.com/photo-1572635196237-14b3f281503f?q=80&w=1000",
+                    "caption": "The future of vision. Lightweight, stylish, and built for the modern explorer. Discover Aurora Sun-Gazers.",
+                    "product_name": "Aurora Sunglasses",
+                    "created_at": "2024-05-03T09:15:00Z"
+                }
+            ]
+        }
+
+    assert supabase is not None
+    # We will fetch from the campaign_variants table for now as discussed
+    # In a real scenario, you'd filter by the user's store_ids
+    result = (
+        supabase.table("campaign_variants")
+        .select("*")
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return {"items": result.data}
