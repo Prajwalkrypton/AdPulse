@@ -77,8 +77,15 @@ async def twitter_callback(code: str, state: str):
     account_data["access_token_encrypted"] = encrypt_token(
         account_data.pop("access_token", "")
     )
+    if account_data.get("refresh_token"):
+        account_data["refresh_token_encrypted"] = encrypt_token(
+            account_data.pop("refresh_token", "")
+        )
+    
     supabase.table("social_accounts").upsert(account_data).execute()
-    return {"success": True, "platform": "twitter"}
+    
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="http://localhost:5173/dashboard/settings?status=success&platform=twitter")
 
 
 # -------------------------------------------------------------------------

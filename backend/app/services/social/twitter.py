@@ -16,10 +16,15 @@ TWITTER_API_BASE = "https://api.twitter.com/2"
 SCOPES = "tweet.read tweet.write users.read offline.access"
 
 
+# Temporary in-memory store for PKCE code_verifiers. 
+# In production, use Redis with a TTL.
+pkce_store = {}
+
+
 class TwitterConnector(BaseSocialConnector):
     def get_auth_url(self, store_id: str, user_id: str) -> tuple[str, str, str]:
         """Generate PKCE OAuth 2.0 authorization URL."""
-        state = f"{store_id}:{user_id}:{secrets.token_urlsafe(16)}"
+        state = secrets.token_urlsafe(16)
         code_verifier = secrets.token_urlsafe(32)
         code_challenge = (
             base64.urlsafe_b64encode(
@@ -28,6 +33,13 @@ class TwitterConnector(BaseSocialConnector):
             .rstrip(b"=")
             .decode()
         )
+
+        # Store these for the callback
+        pkce_store[state] = {
+            "code_verifier": code_verifier,
+            "store_id": store_id,
+            "user_id": user_id
+        }
 
         params = {
             "response_type": "code",
@@ -44,13 +56,14 @@ class TwitterConnector(BaseSocialConnector):
 
     async def handle_callback(self, code: str, state: str) -> dict:
         """Exchange authorization code for access + refresh tokens."""
-        # code_verifier should be retrieved from Redis using state key
-        # For now, placeholder — full implementation in Phase 5
-        parts = state.split(":")
-        store_id, user_id = parts[0], parts[1]
+        # Retrieve stored PKCE data
+        stored = pkce_store.pop(state, None)
+        if not stored:
+            raise ValueError("Invalid OAuth state or expired session")
 
-        # TODO (Phase 5): retrieve code_verifier from Redis
-        code_verifier = "placeholder"
+        code_verifier = stored["code_verifier"]
+        store_id = stored["store_id"]
+        user_id = stored["user_id"]
 
         async with httpx.AsyncClient() as client:
             response = await client.post(
@@ -64,6 +77,7 @@ class TwitterConnector(BaseSocialConnector):
                 },
                 auth=(settings.twitter_client_id, settings.twitter_client_secret),
             )
+            response.raise_for_status()
             tokens = response.json()
 
         # Fetch user info
@@ -72,6 +86,7 @@ class TwitterConnector(BaseSocialConnector):
                 f"{TWITTER_API_BASE}/users/me",
                 headers={"Authorization": f"Bearer {tokens['access_token']}"},
             )
+            user_resp.raise_for_status()
             user_data = user_resp.json().get("data", {})
 
         return {

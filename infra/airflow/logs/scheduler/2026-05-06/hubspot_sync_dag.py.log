@@ -306,3 +306,192 @@
 [2026-05-06T11:40:44.626+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:40:44.625+0000] {dag.py:3089} INFO - Sync 1 DAGs
 [2026-05-06T11:40:44.673+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:40:44.672+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
 [2026-05-06T11:40:44.723+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.240 seconds
+[2026-05-06T11:41:14.991+0000] {processor.py:161} INFO - Started process (PID=157) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:41:14.994+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:41:15.001+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:41:15.000+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:41:15.088+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:41:15.134+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:41:15.134+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:41:15.163+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:41:15.163+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:41:15.212+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.240 seconds
+[2026-05-06T11:41:45.644+0000] {processor.py:161} INFO - Started process (PID=160) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:41:45.647+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:41:45.651+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:41:45.650+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:41:45.736+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:41:45.816+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:41:45.816+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:41:45.843+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:41:45.843+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:41:45.887+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.260 seconds
+[2026-05-06T11:42:16.182+0000] {processor.py:161} INFO - Started process (PID=163) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:42:16.185+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:42:16.191+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:42:16.190+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:42:16.294+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:42:16.397+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:42:16.396+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:42:16.472+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:42:16.471+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:42:16.598+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.425 seconds
+[2026-05-06T11:42:46.884+0000] {processor.py:161} INFO - Started process (PID=166) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:42:46.889+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:42:46.897+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:42:46.895+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:42:47.005+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:42:47.043+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:42:47.043+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:42:47.071+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:42:47.070+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:42:47.118+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.250 seconds
+[2026-05-06T11:43:17.439+0000] {processor.py:161} INFO - Started process (PID=169) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:43:17.442+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:43:17.446+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:43:17.446+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:43:17.499+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:43:17.532+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:43:17.532+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:43:17.559+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:43:17.559+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:43:17.612+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.183 seconds
+[2026-05-06T11:43:48.296+0000] {processor.py:161} INFO - Started process (PID=172) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:43:48.298+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:43:48.303+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:43:48.302+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:43:48.348+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:43:48.385+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:43:48.385+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:43:48.412+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:43:48.412+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:43:48.462+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.178 seconds
+[2026-05-06T11:44:18.778+0000] {processor.py:161} INFO - Started process (PID=175) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:44:18.781+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:44:18.790+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:44:18.789+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:44:18.865+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:44:18.941+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:44:18.939+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:44:19.062+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:44:19.061+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:44:19.126+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.363 seconds
+[2026-05-06T11:44:49.421+0000] {processor.py:161} INFO - Started process (PID=178) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:44:49.426+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:44:49.431+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:44:49.430+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:44:49.504+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:44:49.548+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:44:49.548+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:44:49.587+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:44:49.587+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:44:49.643+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.236 seconds
+[2026-05-06T11:45:19.867+0000] {processor.py:161} INFO - Started process (PID=181) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:45:19.872+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:45:19.877+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:45:19.876+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:45:19.947+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:45:19.984+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:45:19.983+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:45:20.014+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:45:20.014+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:45:20.068+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.211 seconds
+[2026-05-06T11:45:50.507+0000] {processor.py:161} INFO - Started process (PID=184) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:45:50.512+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:45:50.529+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:45:50.526+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:45:50.817+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:45:50.902+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:45:50.901+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:45:50.975+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:45:50.974+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:45:51.073+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.586 seconds
+[2026-05-06T11:46:21.465+0000] {processor.py:161} INFO - Started process (PID=187) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:46:21.473+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:46:21.480+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:46:21.479+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:46:21.606+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:46:21.673+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:46:21.672+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:46:21.726+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:46:21.725+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:46:21.806+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.359 seconds
+[2026-05-06T11:46:52.328+0000] {processor.py:161} INFO - Started process (PID=190) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:46:52.330+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:46:52.334+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:46:52.333+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:46:52.492+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:46:52.561+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:46:52.561+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:46:52.607+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:46:52.606+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:46:52.673+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.359 seconds
+[2026-05-06T11:47:22.851+0000] {processor.py:161} INFO - Started process (PID=193) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:47:22.856+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:47:22.860+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:47:22.860+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:47:22.945+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:47:23.000+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:47:22.999+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:47:23.057+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:47:23.057+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:47:23.131+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.290 seconds
+[2026-05-06T11:47:53.448+0000] {processor.py:161} INFO - Started process (PID=196) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:47:53.451+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:47:53.457+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:47:53.456+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:47:53.553+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:47:53.654+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:47:53.653+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:47:53.695+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:47:53.695+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:47:53.796+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.357 seconds
+[2026-05-06T11:48:24.275+0000] {processor.py:161} INFO - Started process (PID=199) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:48:24.300+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:48:24.307+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:48:24.305+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:48:24.427+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:48:24.506+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:48:24.506+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:48:24.567+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:48:24.567+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:48:24.673+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.417 seconds
+[2026-05-06T11:48:55.003+0000] {processor.py:161} INFO - Started process (PID=202) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:48:55.027+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:48:55.032+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:48:55.031+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:48:55.137+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:48:55.178+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:48:55.178+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:48:55.210+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:48:55.210+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:48:55.297+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.304 seconds
+[2026-05-06T11:49:25.521+0000] {processor.py:161} INFO - Started process (PID=205) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:49:25.525+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:49:25.529+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:49:25.528+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:49:25.596+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:49:25.630+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:49:25.630+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:49:25.664+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:49:25.664+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:49:25.717+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.205 seconds
+[2026-05-06T11:49:57.077+0000] {processor.py:161} INFO - Started process (PID=208) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:49:57.080+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:49:57.084+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:49:57.083+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:49:57.229+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:49:57.267+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:49:57.267+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:49:57.301+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:49:57.300+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:49:57.343+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.282 seconds
+[2026-05-06T11:50:27.652+0000] {processor.py:161} INFO - Started process (PID=211) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:50:27.655+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:50:27.662+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:50:27.662+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:50:27.748+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:50:27.782+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:50:27.782+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:50:27.811+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:50:27.811+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:50:27.861+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.219 seconds
+[2026-05-06T11:50:59.137+0000] {processor.py:161} INFO - Started process (PID=214) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:50:59.141+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:50:59.147+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:50:59.145+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:50:59.241+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:50:59.342+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:50:59.341+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:50:59.410+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:50:59.410+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:50:59.500+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.377 seconds
+[2026-05-06T11:51:30.787+0000] {processor.py:161} INFO - Started process (PID=217) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:51:30.789+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:51:30.793+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:51:30.793+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:51:30.856+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:51:30.888+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:51:30.888+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:51:30.918+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:51:30.917+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:51:30.969+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.201 seconds
+[2026-05-06T11:52:01.460+0000] {processor.py:161} INFO - Started process (PID=220) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:52:01.464+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:52:01.468+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:52:01.467+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:52:01.553+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:52:01.607+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:52:01.607+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:52:01.642+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:52:01.642+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:52:01.703+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.253 seconds
+[2026-05-06T11:52:32.157+0000] {processor.py:161} INFO - Started process (PID=223) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:52:32.162+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:52:32.169+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:52:32.167+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:52:32.271+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:52:32.316+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:52:32.316+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:52:32.350+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:52:32.349+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:52:32.401+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.258 seconds
+[2026-05-06T11:53:02.737+0000] {processor.py:161} INFO - Started process (PID=226) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:53:02.742+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:53:02.748+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:53:02.747+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:53:02.871+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:53:02.925+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:53:02.925+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:53:02.963+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:53:02.963+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:53:03.028+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.302 seconds
+[2026-05-06T11:53:34.117+0000] {processor.py:161} INFO - Started process (PID=229) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:53:34.123+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:53:34.130+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:53:34.129+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:53:34.239+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:53:34.302+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:53:34.301+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:53:34.353+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:53:34.353+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:53:34.418+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.320 seconds
+[2026-05-06T11:54:05.487+0000] {processor.py:161} INFO - Started process (PID=232) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:54:05.490+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:54:05.497+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:54:05.496+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:54:05.566+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:54:05.625+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:54:05.625+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:54:05.677+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:54:05.676+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:54:05.751+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.273 seconds
+[2026-05-06T11:54:36.624+0000] {processor.py:161} INFO - Started process (PID=235) to work on /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:54:36.635+0000] {processor.py:830} INFO - Processing file /opt/airflow/dags/hubspot_sync_dag.py for tasks to queue
+[2026-05-06T11:54:36.640+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:54:36.639+0000] {dagbag.py:545} INFO - Filling up the DagBag from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:54:36.734+0000] {processor.py:840} INFO - DAG(s) 'hubspot_sync' retrieved from /opt/airflow/dags/hubspot_sync_dag.py
+[2026-05-06T11:54:36.974+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:54:36.973+0000] {dag.py:3089} INFO - Sync 1 DAGs
+[2026-05-06T11:54:37.135+0000] {logging_mixin.py:188} INFO - [2026-05-06T11:54:37.134+0000] {dag.py:3947} INFO - Setting next_dagrun for hubspot_sync to 2026-05-06 00:00:00+00:00, run_after=2026-05-06 06:00:00+00:00
+[2026-05-06T11:54:37.256+0000] {processor.py:183} INFO - Processing /opt/airflow/dags/hubspot_sync_dag.py took 0.646 seconds
