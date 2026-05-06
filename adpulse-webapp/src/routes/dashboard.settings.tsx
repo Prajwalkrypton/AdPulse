@@ -364,7 +364,7 @@ function SettingsPage() {
                 const res = await fetch(`http://localhost:8000/api/v1/auth/twitter/authorize?store_id=${storeId}&user_id=${userId}`);
                 const data = await res.json();
                 if (data.auth_url) {
-                  window.location.href = data.auth_url;
+                  window.open(data.auth_url, "_blank");
                 }
               }
             };
