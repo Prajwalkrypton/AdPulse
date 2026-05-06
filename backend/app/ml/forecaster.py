@@ -4,9 +4,12 @@ Demand forecasting model.
 MVP: Simple moving average over sales history.
 Phase 3: Replace with Facebook Prophet for seasonal decomposition + trend detection.
 """
+
 from datetime import date, timedelta
-from app.db.supabase_client import supabase
+
 import structlog
+
+from app.db.supabase_client import supabase
 
 logger = structlog.get_logger()
 
@@ -20,6 +23,9 @@ async def forecast_demand(
     Forecast daily demand for a product.
     Returns a list of {date, predicted_quantity} dicts.
     """
+    if supabase is None:
+        return _flat_forecast(0.0, days_ahead)
+
     # Fetch historical sales
     sales_result = (
         supabase.table("sales")
@@ -48,17 +54,22 @@ def _moving_average_forecast(sales: list[dict], days_ahead: int) -> list[dict]:
     result = []
     base_date = date.today()
     for i in range(days_ahead):
-        result.append({
-            "date": str(base_date + timedelta(days=i + 1)),
-            "predicted_quantity": round(recent_avg * (1 + 0.02 * (i // 7)), 1),
-        })
+        result.append(
+            {
+                "date": str(base_date + timedelta(days=i + 1)),
+                "predicted_quantity": round(recent_avg * (1 + 0.02 * (i // 7)), 1),
+            }
+        )
     return result
 
 
 def _flat_forecast(avg: float, days_ahead: int) -> list[dict]:
     base_date = date.today()
     return [
-        {"date": str(base_date + timedelta(days=i + 1)), "predicted_quantity": round(avg, 1)}
+        {
+            "date": str(base_date + timedelta(days=i + 1)),
+            "predicted_quantity": round(avg, 1),
+        }
         for i in range(days_ahead)
     ]
 

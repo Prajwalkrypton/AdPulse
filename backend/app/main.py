@@ -160,7 +160,7 @@ async def health_detailed():
 PREFIX = "/api/v1"
 app.include_router(auth.router,            prefix=PREFIX)
 app.include_router(campaigns.router,       prefix=PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(ads.router,             prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(ads.router,             prefix=PREFIX)
 app.include_router(analytics.router,       prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(products.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(recommendations.router, prefix=PREFIX, dependencies=[Depends(get_current_user)])

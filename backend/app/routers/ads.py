@@ -1,80 +1,323 @@
 """Ad generation endpoints — Gemini-powered copy, image, and voiceover."""
-from fastapi import APIRouter, HTTPException
+
 from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel
+
+from app.config import settings
+from app.db.supabase_client import supabase
+from app.ml.ctr_model import predict_ctr
 from app.models.ads import (
+    AdGenerateMvpResponse,
     AdGenerateRequest,
     AdGenerateResponse,
+    AdPreviewRequest,
+    AdVariant,
     VoiceoverRequest,
     VoiceoverResponse,
-    AdPreviewRequest,
-    AdPreviewResponse,
 )
-from app.db.supabase_client import supabase
-from app.config import settings
+
+from app.services.clerk_auth import get_current_user
 
 router = APIRouter(prefix="/ads", tags=["Ad Studio"])
 
 
+_DEMO_STORE_ID = "00000000-0000-0000-0000-000000000000"
+_DEMO_PRODUCT_ID = "00000000-0000-0000-0000-000000000001"
+_DEMO_CAMPAIGN_ID = "00000000-0000-0000-0000-000000000001"
+
+
+def _fallback_variants(num_variants: int = 3) -> list[AdVariant]:
+    labels = ["A", "B", "C", "D", "E"]
+    seed = [
+        {
+            "headline": "Glow Brighter This Season",
+            "ad_copy": "Aurora Glow Serum delivers radiant skin in days — limited stock. Your glow-up starts now.",
+            "cta_text": "Shop Now",
+            "predicted_ctr": 4.2,
+        },
+        {
+            "headline": "Your Skin Deserves Aurora",
+            "ad_copy": "Lightweight, fast-absorbing, and loved by skincare fans. Make Aurora your daily ritual.",
+            "cta_text": "Try It Today",
+            "predicted_ctr": 3.8,
+        },
+        {
+            "headline": "Limited Stock — Act Fast",
+            "ad_copy": "Selling out fast. Grab Aurora Glow Serum before it’s gone and glow all season long.",
+            "cta_text": "Grab Yours",
+            "predicted_ctr": 5.1,
+        },
+    ]
+    out: list[AdVariant] = []
+    for i, item in enumerate(seed[: max(1, min(num_variants, len(seed)))]):
+        out.append(
+            AdVariant(
+                variant_label=labels[i],
+                headline=item["headline"],
+                ad_copy=item["ad_copy"],
+                cta_text=item["cta_text"],
+                predicted_ctr=item.get("predicted_ctr"),
+            )
+        )
+    return out
+
+
+def _demo_variants_from_db(limit: int = 3) -> list[AdVariant]:
+    """Fetch pre-seeded demo variants from Supabase for the demo campaign."""
+    if supabase is None:
+        return []
+    try:
+        result = (
+            supabase.table("campaign_variants")
+            .select("variant_label, headline, ad_copy, cta_text, predicted_ctr, image_url")
+            .eq("campaign_id", _DEMO_CAMPAIGN_ID)
+            .order("variant_label")
+            .limit(limit)
+            .execute()
+        )
+        rows = result.data or []
+        variants: list[AdVariant] = []
+        for row in rows:
+            variants.append(
+                AdVariant(
+                    variant_label=row.get("variant_label") or "A",
+                    headline=row.get("headline") or "",
+                    ad_copy=row.get("ad_copy") or "",
+                    cta_text=row.get("cta_text") or "Learn More",
+                    predicted_ctr=float(row.get("predicted_ctr") or 0) or None,
+                )
+            )
+        return variants
+    except Exception:
+        return []
+
+
+class ImageGenerateRequest(BaseModel):
+    product_id: UUID
+    style: str = "product_showcase"
+
+
 @router.post("/generate", response_model=AdGenerateResponse)
-async def generate_ad(payload: AdGenerateRequest):
+async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_current_user)):
     """
     Generate AI ad copy variants for a product using Gemini.
     Stores variants in campaign_variants table.
     """
     if settings.use_mock_data:
+        mock_ctrs = {"A": 3.6, "B": 4.2, "C": 5.1}
         variants = [
-            {"variant_label": "A", "headline": "Glow brighter with Aurora", "ad_copy": "A clean, conversion-ready ad variant for your next launch.", "cta_text": "Shop Now", "platform": platform}
-            for platform in payload.platforms
+            AdVariant(
+                variant_label=label,
+                headline="Glow brighter with Aurora",
+                ad_copy="A clean, conversion-ready ad variant for your next launch.",
+                cta_text="Shop Now",
+                predicted_ctr=mock_ctrs[label],
+            )
+            for label in ["A", "B", "C"]
         ]
-        return AdGenerateResponse(product_id=payload.product_id, variants=variants, image_url=None)
+        return AdGenerateResponse(
+            product_id=payload.product_id, variants=variants, image_url=None
+        )
 
     assert supabase is not None
     # Fetch product details
-    product_result = (
-        supabase.table("products")
-        .select("*")
-        .eq("id", str(payload.product_id))
-        .single()
-        .execute()
-    )
-    if not product_result.data:
+    try:
+        product_result = (
+            supabase.table("products")
+            .select("*")
+            .eq("id", str(payload.product_id))
+            .single()
+            .execute()
+        )
+    except Exception as exc:
+        # Supabase PostgREST returns PGRST116 when .single() yields 0 rows
+        msg = str(exc)
+        if "PGRST116" in msg and "0 rows" in msg:
+            raise HTTPException(status_code=404, detail="Product not found")
+        raise
+    if not getattr(product_result, "data", None):
         raise HTTPException(status_code=404, detail="Product not found")
 
     product = product_result.data
 
-    # Call Gemini service
     from app.services.gemini_service import GeminiService
+
     gemini = GeminiService()
-    variants = await gemini.generate_ad_copy(
-        product=product,
-        brand_voice=payload.brand_voice or "",
-        platforms=payload.platforms,
-        tone=payload.tone,
-        num_variants=payload.num_variants,
+    pipeline = gemini.generate_full_ad(
+        product_name=product.get("title") or "",
+        description=product.get("description", "") or "",
     )
 
-    # Optionally generate image for the first variant
-    image_url = None
-    try:
-        image_url = await gemini.generate_ad_image(
-            product_title=product["title"],
-            description=product.get("description", ""),
-            style="product_showcase",
+    data = (pipeline or {}).get("data") or {}
+    meta = (pipeline or {}).get("meta") or {}
+
+    copy = data.get("copy") or {}
+    sentiment = data.get("sentiment")
+    image_url = data.get("image_url")
+    status = data.get("status")
+    source = meta.get("source")
+
+    variants = [
+        AdVariant(
+            variant_label="A",
+            headline=str(copy.get("headline") or ""),
+            ad_copy=str(copy.get("body") or ""),
+            cta_text=str(copy.get("cta") or "Learn More"),
+            image_url=image_url,
         )
-    except Exception:
-        pass  # Image generation is optional
+    ]
+
+    # Predict CTR for each variant
+    for variant in variants:
+        try:
+            score = await predict_ctr(
+                product=product,
+                campaign={"objective": "conversion"},
+                platform=payload.platforms[0] if payload.platforms else "instagram",
+                tone=payload.tone,
+            )
+            variant.predicted_ctr = round(score * 100, 2)
+        except Exception:
+            pass  # CTR prediction is optional
+
+    # Save variants to campaign_variants if a campaign_id was provided
+    if payload.campaign_id is not None:
+        try:
+            for v in variants:
+                supabase.table("campaign_variants").insert(
+                    {
+                        "campaign_id": str(payload.campaign_id),
+                        "variant_label": v.variant_label,
+                        "ad_copy": v.ad_copy,
+                        "headline": v.headline,
+                        "cta_text": v.cta_text,
+                        "predicted_ctr": v.predicted_ctr,
+                        "image_url": image_url,
+                        "impressions": 0,
+                        "clicks": 0,
+                        "conversions": 0,
+                        "is_winner": False,
+                    }
+                ).execute()
+        except Exception:
+            pass  # DB insert failure is non-fatal; response is still returned
 
     return AdGenerateResponse(
         product_id=payload.product_id,
         variants=variants,
         image_url=image_url,
+        sentiment=sentiment,
+        source=source,
+        status=status,
     )
+
+
+@router.post("/generate-mvp", response_model=AdGenerateMvpResponse)
+async def generate_ad_mvp(payload: AdGenerateRequest, _user_id: str = Depends(get_current_user)):
+    """Generate a full ad payload using the MVP wrapper response (success/data/meta)."""
+    if settings.use_mock_data:
+        raise HTTPException(status_code=400, detail="MVP pipeline requires USE_MOCK_DATA=false")
+
+    assert supabase is not None
+    try:
+        product_result = (
+            supabase.table("products")
+            .select("*")
+            .eq("id", str(payload.product_id))
+            .single()
+            .execute()
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if "PGRST116" in msg and "0 rows" in msg:
+            raise HTTPException(status_code=404, detail="Product not found")
+        raise
+    if not getattr(product_result, "data", None):
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    product = product_result.data
+
+    from app.services.gemini_service import GeminiService
+
+    gemini = GeminiService()
+    pipeline = gemini.generate_full_ad(
+        product_name=product.get("title") or "",
+        description=product.get("description", "") or "",
+    )
+
+    # Ensure variants field is present with AdVariant objects as expected by the model
+    data = pipeline.get("data") or {}
+    copy = data.get("copy") or {}
+    image_url = data.get("image_url")
+    variants_payload = data.get("variants") or []
+    variants: list[AdVariant] = []
+    for i, v in enumerate(variants_payload[: max(1, payload.num_variants)]):
+        variants.append(
+            AdVariant(
+                variant_label=chr(ord("A") + i),
+                headline=str(v.get("headline") or copy.get("headline") or ""),
+                ad_copy=str(v.get("body") or copy.get("body") or ""),
+                cta_text=str(v.get("cta") or copy.get("cta") or "Learn More"),
+                image_url=image_url,
+            )
+        )
+
+    data["variants"] = variants
+    pipeline["data"] = data
+    return AdGenerateMvpResponse(**pipeline)
+
+
+@router.post("/generate-image")
+async def generate_image(payload: ImageGenerateRequest, _user_id: str = Depends(get_current_user)):
+    """Generate an ad image for a product using Gemini Imagen."""
+    if settings.use_mock_data:
+        return {"image_url": None, "product_id": str(payload.product_id)}
+
+    assert supabase is not None
+    try:
+        product_result = (
+            supabase.table("products")
+            .select("*")
+            .eq("id", str(payload.product_id))
+            .single()
+            .execute()
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if "PGRST116" in msg and "0 rows" in msg:
+            raise HTTPException(status_code=404, detail="Product not found")
+        raise
+    if not product_result.data:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    product = product_result.data
+
+    from app.services.gemini_service import GeminiService
+
+    gemini = GeminiService()
+    try:
+        url = await gemini.generate_ad_image(
+            product_title=product["title"],
+            description=product.get("description", ""),
+            style=payload.style,
+        )
+    except Exception as exc:
+        if settings.require_real_ai:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Image generation failed: {exc}",
+            )
+        url = None
+    return {"image_url": url, "product_id": str(payload.product_id)}
 
 
 @router.post("/generate-voiceover", response_model=VoiceoverResponse)
 async def generate_voiceover(payload: VoiceoverRequest):
     """Generate a voiceover audio file from ad copy text."""
     from app.services.gemini_service import GeminiService
+
     gemini = GeminiService()
     audio_url = await gemini.generate_voiceover(
         script=payload.script,
@@ -106,7 +349,14 @@ async def preview_ad(payload: AdPreviewRequest):
     if settings.use_mock_data:
         return {
             "previews": [
-                {"platform": platform, "preview_data": {"headline": "Mock preview", "body": "Connect live data to preview saved variants.", "cta": "Learn More"}}
+                {
+                    "platform": platform,
+                    "preview_data": {
+                        "headline": "Mock preview",
+                        "body": "Connect live data to preview saved variants.",
+                        "cta": "Learn More",
+                    },
+                }
                 for platform in payload.platforms
             ]
         }
@@ -126,32 +376,38 @@ async def preview_ad(payload: AdPreviewRequest):
     previews = []
     for platform in payload.platforms:
         if platform == "instagram":
-            previews.append({
-                "platform": "instagram",
-                "preview_data": {
-                    "caption": v["ad_copy"],
-                    "image_url": v.get("image_url"),
-                    "format": "square_1080x1080",
-                },
-            })
+            previews.append(
+                {
+                    "platform": "instagram",
+                    "preview_data": {
+                        "caption": v["ad_copy"],
+                        "image_url": v.get("image_url"),
+                        "format": "square_1080x1080",
+                    },
+                }
+            )
         elif platform == "facebook":
-            previews.append({
-                "platform": "facebook",
-                "preview_data": {
-                    "headline": v.get("headline", ""),
-                    "body": v["ad_copy"],
-                    "cta": v.get("cta_text", "Learn More"),
-                    "image_url": v.get("image_url"),
-                },
-            })
+            previews.append(
+                {
+                    "platform": "facebook",
+                    "preview_data": {
+                        "headline": v.get("headline", ""),
+                        "body": v["ad_copy"],
+                        "cta": v.get("cta_text", "Learn More"),
+                        "image_url": v.get("image_url"),
+                    },
+                }
+            )
         elif platform == "twitter":
             tweet_text = f"{v.get('headline', '')} {v['ad_copy'][:200]}"
-            previews.append({
-                "platform": "twitter",
-                "preview_data": {
-                    "tweet": tweet_text[:280],
-                    "image_url": v.get("image_url"),
-                },
-            })
+            previews.append(
+                {
+                    "platform": "twitter",
+                    "preview_data": {
+                        "tweet": tweet_text[:280],
+                        "image_url": v.get("image_url"),
+                    },
+                }
+            )
 
     return {"previews": previews}

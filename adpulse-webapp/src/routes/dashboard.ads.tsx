@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Pause, Play, RefreshCw, Wand2, Image as ImageIcon, Check, Loader2 } from "lucide-react";
+import {
+  Sparkles,
+  Pause,
+  Play,
+  RefreshCw,
+  Wand2,
+  Image as ImageIcon,
+  Check,
+  Loader2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,13 +27,28 @@ export const Route = createFileRoute("/dashboard/ads")({
   component: AdStudio,
 });
 
-function PreviewMock({ platform, headline, body }: { platform: Platform; headline?: string; body?: string }) {
-  const labels: Record<Platform, string> = { instagram: "Instagram", facebook: "Facebook", x: "X (Twitter)" };
+function PreviewMock({
+  platform,
+  headline,
+  body,
+}: {
+  platform: Platform;
+  headline?: string;
+  body?: string;
+}) {
+  const labels: Record<Platform, string> = {
+    instagram: "Instagram",
+    facebook: "Facebook",
+    x: "X (Twitter)",
+  };
   return (
     <GlassCard className="overflow-hidden p-0">
       <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5">
-        <PlatformIcon platform={platform} /> <span className="text-sm font-medium">{labels[platform]}</span>
-        <span className="ml-auto text-[10px] uppercase tracking-wider text-emerald-300">Preview</span>
+        <PlatformIcon platform={platform} />{" "}
+        <span className="text-sm font-medium">{labels[platform]}</span>
+        <span className="ml-auto text-[10px] uppercase tracking-wider text-emerald-300">
+          Preview
+        </span>
       </div>
       <div className="p-4">
         <div className="flex items-center gap-2">
@@ -36,11 +60,14 @@ function PreviewMock({ platform, headline, body }: { platform: Platform; headlin
         </div>
         <div className="relative mt-3 h-44 overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20">
           <div className="absolute inset-0 flex items-end p-4">
-            <p className="text-lg font-bold text-white drop-shadow">{headline || "Glow into summer ✨"}</p>
+            <p className="text-lg font-bold text-white drop-shadow">
+              {headline || "Glow into summer ✨"}
+            </p>
           </div>
         </div>
         <p className="mt-3 text-sm text-gray-300">
-          <span className="font-semibold">aurora.studios</span> {body || "Soft skin, brighter days. Discover the Aurora summer drop — limited release."}{" "}
+          <span className="font-semibold">aurora.studios</span>{" "}
+          {body || "Soft skin, brighter days. Discover the Aurora summer drop — limited release."}{" "}
           <span className="text-emerald-300">#auroraglow</span>
         </p>
       </div>
@@ -64,7 +91,10 @@ function Waveform() {
           {bars.map((h, i) => (
             <div
               key={i}
-              className={cn("flex-1 rounded-full transition-colors", playing && i < 14 ? "bg-emerald-400" : "bg-white/15")}
+              className={cn(
+                "flex-1 rounded-full transition-colors",
+                playing && i < 14 ? "bg-emerald-400" : "bg-white/15",
+              )}
               style={{ height: `${h * 100}%` }}
             />
           ))}
@@ -91,7 +121,12 @@ function AdStudio() {
 
   const [selectedProductIdx, setSelectedProductIdx] = useState(0);
 
-  const { mutate: generate, data: generatedData, isPending: isGenerating, reset } = useGenerateAds();
+  const {
+    mutate: generate,
+    data: generatedData,
+    isPending: isGenerating,
+    reset,
+  } = useGenerateAds();
 
   const togglePlatform = (p: Platform) =>
     setPlatforms((arr) => (arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]));
@@ -108,12 +143,31 @@ function AdStudio() {
     });
   };
 
-  const variants: Array<{ variant_label: string; headline: string; ad_copy: string; predicted_ctr?: number }> =
-    generatedData?.variants ?? [
-      { variant_label: "A", headline: "Glow brighter", ad_copy: "Click Generate to create AI-powered variants.", predicted_ctr: undefined },
-      { variant_label: "B", headline: "Shine different", ad_copy: "Powered by Gemini AI.", predicted_ctr: undefined },
-      { variant_label: "C", headline: "Aurora awaits", ad_copy: "Platform-optimized copy generated in seconds.", predicted_ctr: undefined },
-    ];
+  const variants: Array<{
+    variant_label: string;
+    headline: string;
+    ad_copy: string;
+    predicted_ctr?: number;
+  }> = generatedData?.variants ?? [
+    {
+      variant_label: "A",
+      headline: "Glow brighter",
+      ad_copy: "Click Generate to create AI-powered variants.",
+      predicted_ctr: undefined,
+    },
+    {
+      variant_label: "B",
+      headline: "Shine different",
+      ad_copy: "Powered by Gemini AI.",
+      predicted_ctr: undefined,
+    },
+    {
+      variant_label: "C",
+      headline: "Aurora awaits",
+      ad_copy: "Platform-optimized copy generated in seconds.",
+      predicted_ctr: undefined,
+    },
+  ];
 
   const previewHeadline = variants[0]?.headline;
   const previewBody = variants[0]?.ad_copy;
@@ -122,7 +176,9 @@ function AdStudio() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Ad Studio</h1>
-        <p className="text-sm text-gray-400">Generate platform-perfect ads from your product catalog.</p>
+        <p className="text-sm text-gray-400">
+          Generate platform-perfect ads from your product catalog.
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -136,17 +192,24 @@ function AdStudio() {
                 <select
                   className="mt-1.5 w-full rounded-lg glass border border-white/10 bg-transparent px-3 py-2 text-sm"
                   value={selectedProductIdx}
-                  onChange={(e) => { setSelectedProductIdx(Number(e.target.value)); reset(); }}
+                  onChange={(e) => {
+                    setSelectedProductIdx(Number(e.target.value));
+                    reset();
+                  }}
                 >
-                  {products.length > 0
-                    ? products.map((p, i) => <option key={p.id} value={i}>{p.name ?? p.title}</option>)
-                    : (
-                      <>
-                        <option value={0}>Aurora Glow Serum</option>
-                        <option value={1}>Aurora Sleep Tea</option>
-                        <option value={2}>Aurora Linen Set</option>
-                      </>
-                    )}
+                  {products.length > 0 ? (
+                    products.map((p: any, i: number) => (
+                      <option key={p.id} value={i}>
+                        {p.name ?? p.title}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value={0}>Aurora Glow Serum</option>
+                      <option value={1}>Aurora Sleep Tea</option>
+                      <option value={2}>Aurora Linen Set</option>
+                    </>
+                  )}
                 </select>
               </div>
               <div>
@@ -179,7 +242,9 @@ function AdStudio() {
                         onClick={() => togglePlatform(p)}
                         className={cn(
                           "flex flex-col items-center gap-1 rounded-xl py-3 text-[11px] capitalize ring-1 transition",
-                          active ? "bg-emerald-500/10 ring-emerald-400/30 text-emerald-300" : "bg-white/[0.03] ring-white/10 text-gray-400",
+                          active
+                            ? "bg-emerald-500/10 ring-emerald-400/30 text-emerald-300"
+                            : "bg-white/[0.03] ring-white/10 text-gray-400",
                         )}
                       >
                         <PlatformIcon platform={p} /> {p === "x" ? "X" : p}
@@ -211,9 +276,13 @@ function AdStudio() {
                 disabled={isGenerating || platforms.length === 0}
               >
                 {isGenerating ? (
-                  <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…</>
+                  <>
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…
+                  </>
                 ) : (
-                  <><Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI</>
+                  <>
+                    <Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI
+                  </>
                 )}
               </Button>
             </div>
@@ -258,16 +327,25 @@ function AdStudio() {
                       <p className="text-sm font-semibold">Variant {v.variant_label}</p>
                       {v.predicted_ctr != null ? (
                         <p className="mt-1 text-xs text-gray-400">
-                          Predicted CTR <span className="text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
+                          Predicted CTR{" "}
+                          <span className="text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
                         </p>
                       ) : (
                         <p className="mt-1 text-xs text-gray-500 line-clamp-2">{v.ad_copy}</p>
                       )}
                       <div className="mt-3 flex gap-2">
-                        <Button size="sm" className="flex-1 bg-emerald-gradient text-black hover:opacity-90">
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-emerald-gradient text-black hover:opacity-90"
+                        >
                           <Check className="mr-1 h-3 w-3" /> Use
                         </Button>
-                        <Button size="sm" variant="outline" className="glass border-white/10" onClick={handleGenerate}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="glass border-white/10"
+                          onClick={handleGenerate}
+                        >
                           <RefreshCw className="h-3 w-3" />
                         </Button>
                       </div>

@@ -11,6 +11,7 @@ Inference pattern:
 """
 import hashlib
 import json
+from datetime import datetime, timezone
 from typing import Optional
 from app.db.redis_client import redis_client
 
@@ -28,11 +29,21 @@ async def predict_ctr(
     Returns a score between 0.0 and 1.0.
     """
     # Cache key based on inputs
-    cache_input = json.dumps({
-        "product_id": product.get("id"),
-        "platform": platform,
-        "tone": tone,
-    }, sort_keys=True)
+    cache_input = json.dumps(
+        {
+            "product_id": product.get("id"),
+            "platform": platform,
+            "tone": tone,
+            "price": product.get("price"),
+            "inventory_count": product.get("inventory_count"),
+            "impressions": product.get("impressions"),
+            "clicks": product.get("clicks"),
+            "engagement_rate": product.get("engagement_rate"),
+            "updated_at": product.get("updated_at"),
+            "created_at": product.get("created_at"),
+        },
+        sort_keys=True,
+    )
     cache_key = f"ctr:{hashlib.md5(cache_input.encode()).hexdigest()}"
 
     cached = await redis_client.get(cache_key)
@@ -52,37 +63,91 @@ def _rule_based_ctr(
 ) -> float:
     """
     MVP rule-based CTR estimation.
-    Factors: price tier, platform, tone, campaign objective.
+    Factors (MVP): engagement_rate × recency × price_factor.
     Phase 3 replaces this with XGBoost inference.
     """
-    base = 0.03  # 3% baseline CTR
+    engagement_rate = _extract_engagement_rate(product)
+    recency = _recency_factor(product)
+    price_factor = _price_factor(product)
 
-    # Platform multipliers (based on industry benchmarks)
+    # Small multipliers retained for UX variety, but CTR core is the requested formula.
     platform_mult = {
-        "instagram": 1.2,
+        "instagram": 1.05,
         "facebook": 1.0,
-        "twitter": 0.8,
-    }.get(platform, 1.0)
-
-    # Tone multipliers
+        "twitter": 0.95,
+        "linkedin": 0.9,
+    }.get((platform or "").lower(), 1.0)
     tone_mult = {
-        "urgent": 1.3,
+        "urgent": 1.05,
         "professional": 1.0,
-        "casual": 1.1,
-        "playful": 1.15,
-    }.get(tone, 1.0)
+        "casual": 1.02,
+        "playful": 1.03,
+    }.get((tone or "").lower(), 1.0)
 
-    # Objective multiplier
-    objective = campaign.get("objective", "awareness")
-    obj_mult = {
-        "conversion": 1.4,
-        "traffic": 1.2,
-        "engagement": 1.1,
-        "awareness": 0.9,
-    }.get(objective, 1.0)
+    raw = engagement_rate * recency * price_factor * platform_mult * tone_mult
+    score = max(0.0001, min(raw, 0.30))
+    return round(score, 4)
 
-    score = base * platform_mult * tone_mult * obj_mult
-    return round(min(score, 0.99), 4)
+
+def _extract_engagement_rate(product: dict) -> float:
+    """Derive engagement rate (0–1). Defaults safely if signals are missing."""
+    try:
+        if product.get("engagement_rate") is not None:
+            val = float(product.get("engagement_rate") or 0)
+            return max(0.0001, min(val, 0.25))
+
+        impressions = float(product.get("impressions") or 0)
+        clicks = float(product.get("clicks") or 0)
+        if impressions > 0:
+            return max(0.0001, min(clicks / impressions, 0.25))
+    except Exception:
+        pass
+    return 0.035
+
+
+def _recency_factor(product: dict) -> float:
+    """Recent products/campaigns get higher factor. Returns ~0.6–1.2."""
+    now = datetime.now(timezone.utc)
+    ts = product.get("updated_at") or product.get("created_at")
+    if not ts:
+        return 1.0
+
+    try:
+        if isinstance(ts, str):
+            ts_dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        elif isinstance(ts, datetime):
+            ts_dt = ts
+        else:
+            return 1.0
+
+        if ts_dt.tzinfo is None:
+            ts_dt = ts_dt.replace(tzinfo=timezone.utc)
+
+        days = max(0.0, (now - ts_dt).total_seconds() / 86400.0)
+        if days <= 7:
+            return 1.2 - (days / 7.0) * 0.2
+        if days <= 30:
+            return 1.0 - ((days - 7.0) / 23.0) * 0.3
+        return 0.7
+    except Exception:
+        return 1.0
+
+
+def _price_factor(product: dict) -> float:
+    """MVP price factor. Returns ~0.75–1.15."""
+    try:
+        price = float(product.get("price") or 0)
+        if price <= 0:
+            return 0.9
+        if price < 500:
+            return 0.85
+        if price <= 5000:
+            return 1.15
+        if price <= 15000:
+            return 1.0
+        return 0.85
+    except Exception:
+        return 0.9
 
 
 # -------------------------------------------------------------------------

@@ -87,7 +87,7 @@ async def _probe_airflow_connection() -> dict:
 async def get_pipeline():
     """Frontend-friendly pipeline payload for TanStack Query hooks."""
     status = await get_pipeline_status()
-    events = await get_pipeline_events()
+    events = await _get_pipeline_events()
     return {
         "health": status["health"],
         "events": events["items"],
@@ -154,6 +154,21 @@ async def get_pipeline_events(
     page_size: int = Query(50, ge=1, le=200),
 ):
     """Paginated pipeline event log."""
+    return await _get_pipeline_events(
+        event_type=event_type,
+        status=status,
+        page=page,
+        page_size=page_size,
+    )
+
+
+async def _get_pipeline_events(
+    event_type: Optional[str] = None,
+    status: Optional[str] = None,
+    page: int = 1,
+    page_size: int = 50,
+):
+    """Internal helper used by both /pipeline and /pipeline/events."""
     if settings.use_mock_data:
         items = PIPELINE_EVENTS
         if event_type:
