@@ -17,6 +17,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as SignUpSsoCallbackRouteImport } from './routes/sign-up.sso-callback'
 import { Route as SignInSsoCallbackRouteImport } from './routes/sign-in.sso-callback'
+import { Route as DashboardTwitter_analyticsRouteImport } from './routes/dashboard.twitter_analytics'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard.settings'
 import { Route as DashboardProductsRouteImport } from './routes/dashboard.products'
 import { Route as DashboardPipelineRouteImport } from './routes/dashboard.pipeline'
@@ -68,6 +69,12 @@ const SignInSsoCallbackRoute = SignInSsoCallbackRouteImport.update({
   path: '/sso-callback',
   getParentRoute: () => SignInRoute,
 } as any)
+const DashboardTwitter_analyticsRoute =
+  DashboardTwitter_analyticsRouteImport.update({
+    id: '/twitter_analytics',
+    path: '/twitter_analytics',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -154,6 +162,7 @@ export interface FileRoutesByTo {
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -175,6 +184,7 @@ export interface FileRoutesById {
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
+    | '/dashboard/twitter_analytics'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard/'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
+    | '/dashboard/twitter_analytics'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard'
@@ -236,6 +248,7 @@ export interface FileRouteTypes {
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
+    | '/dashboard/twitter_analytics'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard/'
@@ -306,6 +319,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-in/sso-callback'
       preLoaderRoute: typeof SignInSsoCallbackRouteImport
       parentRoute: typeof SignInRoute
+    }
+    '/dashboard/twitter_analytics': {
+      id: '/dashboard/twitter_analytics'
+      path: '/twitter_analytics'
+      fullPath: '/dashboard/twitter_analytics'
+      preLoaderRoute: typeof DashboardTwitter_analyticsRouteImport
+      parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings': {
       id: '/dashboard/settings'
@@ -391,6 +411,7 @@ interface DashboardRouteChildren {
   DashboardPipelineRoute: typeof DashboardPipelineRoute
   DashboardProductsRoute: typeof DashboardProductsRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
+  DashboardTwitter_analyticsRoute: typeof DashboardTwitter_analyticsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
@@ -405,6 +426,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardPipelineRoute: DashboardPipelineRoute,
   DashboardProductsRoute: DashboardProductsRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,
+  DashboardTwitter_analyticsRoute: DashboardTwitter_analyticsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 
