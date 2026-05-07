@@ -9,8 +9,36 @@ node_modules/
 # Ignore environment files
 .env
 .env.local
-.env.*.local    
+.env.*.local   
+env 
 
 # Include example environment files
 !.env.example
 !.env.*.example
+
+# Playwright session
+playwright_session/
+backend/playwright_session/
+
+# Python
+__pycache__/
+*.pyc
+
+
+# Logs
+logs/
+*.log
+
+# Airflow
+airflow/logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Misc
+*.sqlite3

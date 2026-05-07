@@ -2,10 +2,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
 import json
 
+from dotenv import load_dotenv
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -16,7 +23,6 @@ class Settings(BaseSettings):
     debug: bool = True
     api_service_key: str = ""
     use_mock_data: bool = True
-    require_real_ai: bool = False
 
     # CORS — stored as JSON string in .env, parsed here
     cors_origins_raw: str = '["http://localhost:5173"]'
@@ -49,7 +55,7 @@ class Settings(BaseSettings):
     # AI/ML
     gemini_api_key: str = ""
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-70b-versatile"
+    groq_model: str = "llama-3.3-70b-versatile"
     gemini_model: str = "gemini-2.5-flash"
     anthropic_api_key: str = ""
 
@@ -90,6 +96,10 @@ class Settings(BaseSettings):
 
     # Encryption
     encryption_key: str = ""
-
+print("ENV PATH:", BASE_DIR / ".env")
+print("ENV EXISTS:", (BASE_DIR / ".env").exists())
 
 settings = Settings()
+
+print("Gemini loaded:", bool(settings.gemini_api_key))
+print("Groq loaded:", bool(settings.groq_api_key))

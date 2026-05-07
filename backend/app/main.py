@@ -1,3 +1,10 @@
+import asyncio
+import sys
+
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(
+        asyncio.WindowsSelectorEventLoopPolicy()
+    )
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -22,9 +29,11 @@ from app.routers import (
     pipeline,
     chat,
     images,
+    twitter_analytics
 )
 from app.services.clerk_auth import get_current_user
 from fastapi import Depends
+
 
 logger = structlog.get_logger()
 
@@ -160,7 +169,7 @@ async def health_detailed():
 PREFIX = "/api/v1"
 app.include_router(auth.router,            prefix=PREFIX)
 app.include_router(campaigns.router,       prefix=PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(ads.router,             prefix=PREFIX)
+app.include_router(ads.router,             prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(analytics.router,       prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(products.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(recommendations.router, prefix=PREFIX, dependencies=[Depends(get_current_user)])
@@ -169,3 +178,4 @@ app.include_router(payments.router,        prefix=PREFIX)
 app.include_router(pipeline.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(chat.router,            prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(images.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(twitter_analytics.router, prefix=PREFIX)

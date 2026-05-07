@@ -86,3 +86,10 @@ tenacity                 # Retry logic with exponential backoff
 slowapi                  # Rate limiting for FastAPI
 prometheus-fastapi-instrumentator  # Metrics
 structlog               # Structured logging
+
+# -------------------------------------------------------------
+# Twitter Scraping 
+# -------------------------------------------------------------
+playwright
+beautifulsoup4
+lxml
