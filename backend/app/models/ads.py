@@ -1,15 +1,17 @@
-from pydantic import BaseModel
 from typing import Optional
 from uuid import UUID
 
+from pydantic import BaseModel
+
 
 class AdGenerateRequest(BaseModel):
-    store_id: UUID
+    store_id: Optional[UUID] = None
     product_id: UUID
-    platforms: list[str]
-    tone: str = "professional"       # professional, casual, urgent, playful
+    platforms: list[str] = ["instagram"]
+    tone: str = "professional"  # professional, casual, urgent, playful
     brand_voice: Optional[str] = None
     num_variants: int = 3
+    campaign_id: Optional[UUID] = None
 
 
 class AdVariant(BaseModel):
@@ -18,12 +20,37 @@ class AdVariant(BaseModel):
     headline: str
     cta_text: str
     predicted_ctr: Optional[float] = None
+    image_url: Optional[str] = None
 
 
 class AdGenerateResponse(BaseModel):
     product_id: UUID
     variants: list[AdVariant]
     image_url: Optional[str] = None
+    sentiment: Optional[dict] = None
+    source: Optional[str] = None
+    status: Optional[dict] = None
+
+
+class AdGenerateData(BaseModel):
+    copy: dict
+    sentiment: dict
+    creative_score: int
+    image_url: str
+    variants: list[AdVariant]
+    status: dict
+
+
+class AdGenerateMeta(BaseModel):
+    source: str
+    timestamp: str
+    latency: str
+
+
+class AdGenerateMvpResponse(BaseModel):
+    success: bool
+    data: AdGenerateData
+    meta: AdGenerateMeta
 
 
 class VoiceoverRequest(BaseModel):

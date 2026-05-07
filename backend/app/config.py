@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     debug: bool = True
     api_service_key: str = ""
     use_mock_data: bool = True
+    require_real_ai: bool = False
 
     # CORS — stored as JSON string in .env, parsed here
     cors_origins_raw: str = '["http://localhost:5173"]'
@@ -48,7 +49,7 @@ class Settings(BaseSettings):
     # AI/ML
     gemini_api_key: str = ""
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "llama-3.1-70b-versatile"
     gemini_model: str = "gemini-2.5-flash"
     anthropic_api_key: str = ""
 

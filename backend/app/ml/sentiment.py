@@ -2,29 +2,37 @@
 Sentiment analysis for engagement comments.
 
 MVP: Uses Groq LLM for fast inference.
+Returns: {"sentiment": "positive"|"neutral"|"negative", "confidence": float}
 Phase 3: Replace with fine-tuned BERT model via HuggingFace Transformers.
 """
-from app.services.groq_service import GroqService
+
 import structlog
+
+from app.services.groq_service import GroqService
 
 logger = structlog.get_logger()
 
 _groq = GroqService()
 
+_NEUTRAL_DEFAULT = {"sentiment": "neutral", "confidence": 0.5}
 
-def analyze_sentiment(text: str) -> float:
+
+def analyze_sentiment(text: str) -> dict:
     """
     Analyze sentiment of a text string.
-    Returns score from -1.0 (very negative) to 1.0 (very positive).
-    MVP uses Groq for inference; Phase 3 replaces with BERT.
+    Returns {"sentiment": "positive"|"neutral"|"negative", "confidence": float}
+    MVP uses Groq LLM; Phase 3 replaces with BERT.
     """
     if not text or len(text.strip()) < 3:
-        return 0.0
-    return _groq.analyze_sentiment(text)
+        return _NEUTRAL_DEFAULT
+    try:
+        return _groq.analyze_sentiment(text)
+    except Exception:
+        return _NEUTRAL_DEFAULT
 
 
-def batch_analyze(texts: list[str]) -> list[float]:
-    """Analyze sentiment for a batch of texts."""
+def batch_analyze(texts: list[str]) -> list[dict]:
+    """Analyze sentiment for a batch of texts. Returns list of sentiment dicts."""
     return [analyze_sentiment(t) for t in texts]
 
 
@@ -43,10 +51,12 @@ class BERTSentimentModel:
         # )
         pass
 
-    def predict(self, text: str) -> float:
+    def predict(self, text: str) -> dict:
+        """Returns {"sentiment": str, "confidence": float}"""
         if self.pipeline is None:
             return analyze_sentiment(text)  # fallback to Groq
         result = self.pipeline(text[:512])[0]
-        label = result["label"]
-        score = result["score"]
-        return score if label == "POSITIVE" else -score
+        label: str = result["label"]
+        score: float = result["score"]
+        sentiment = "positive" if label == "POSITIVE" else "negative"
+        return {"sentiment": sentiment, "confidence": round(score, 3)}

@@ -1,13 +1,31 @@
 """Campaign CRUD, scheduling, and publishing endpoints."""
-from fastapi import APIRouter, HTTPException, Query
-from uuid import UUID
+
 from typing import Optional
-from app.models.campaigns import CampaignCreate, CampaignUpdate, CampaignResponse
-from app.db.supabase_client import supabase
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
+
 from app.config import settings
+from app.db.supabase_client import supabase
 from app.mock_data import CAMPAIGNS, paginated
+from app.models.campaigns import CampaignCreate, CampaignUpdate
 
 router = APIRouter(prefix="/campaigns", tags=["Campaigns"])
+
+
+class VariantUpdate(BaseModel):
+    headline: Optional[str] = None
+    ad_copy: Optional[str] = None
+    cta_text: Optional[str] = None
+    image_url: Optional[str] = None
+    voiceover_url: Optional[str] = None
+    predicted_ctr: Optional[float] = None
+    actual_ctr: Optional[float] = None
+    impressions: Optional[int] = None
+    clicks: Optional[int] = None
+    conversions: Optional[int] = None
+    is_winner: Optional[bool] = None
 
 
 @router.post("", response_model=dict)
@@ -16,6 +34,9 @@ async def create_campaign(payload: CampaignCreate):
     data = payload.model_dump(mode="json", exclude_none=True)
     if settings.use_mock_data:
         return {"id": f"mock-{len(CAMPAIGNS) + 1}", "status": "Draft", **data}
+    # Ensure safe DB defaults for schemas that require these fields.
+    data.setdefault("status", "draft")
+    data.setdefault("spent", 0)
     assert supabase is not None
     result = supabase.table("campaigns").insert(data).execute()
     if not result.data:
@@ -44,7 +65,7 @@ async def list_campaigns(
     offset = (page - 1) * page_size
     query = (
         supabase.table("campaigns")
-        .select("*, campaign_variants(*)", count="exact")
+        .select("*, campaign_variants(*)", count="exact")  # type: ignore[call-overload]
         .eq("store_id", str(store_id))
         .order("created_at", desc=True)
         .range(offset, offset + page_size - 1)
@@ -72,13 +93,19 @@ async def get_campaign(campaign_id: UUID):
         return match
 
     assert supabase is not None
-    result = (
-        supabase.table("campaigns")
-        .select("*, campaign_variants(*)")
-        .eq("id", str(campaign_id))
-        .single()
-        .execute()
-    )
+    try:
+        result = (
+            supabase.table("campaigns")
+            .select("*, campaign_variants(*)")
+            .eq("id", str(campaign_id))
+            .single()
+            .execute()
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if "PGRST116" in msg and "0 rows" in msg:
+            raise HTTPException(status_code=404, detail="Campaign not found")
+        raise
     if not result.data:
         raise HTTPException(status_code=404, detail="Campaign not found")
     return result.data
@@ -94,15 +121,23 @@ async def update_campaign(campaign_id: UUID, payload: CampaignUpdate):
         return {"id": str(campaign_id), **data}
 
     assert supabase is not None
-    result = (
-        supabase.table("campaigns")
-        .update(data)
-        .eq("id", str(campaign_id))
-        .execute()
-    )
+    result = supabase.table("campaigns").update(data).eq("id", str(campaign_id)).execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="Campaign not found")
     return result.data[0]
+
+
+@router.delete("/{campaign_id}")
+async def delete_campaign(campaign_id: UUID):
+    """Delete a campaign and its variants (FK cascade recommended)."""
+    if settings.use_mock_data:
+        return {"success": True, "campaign_id": str(campaign_id)}
+
+    assert supabase is not None
+    result = supabase.table("campaigns").delete().eq("id", str(campaign_id)).execute()
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    return {"success": True, "campaign_id": str(campaign_id)}
 
 
 @router.post("/{campaign_id}/publish")
@@ -112,23 +147,33 @@ async def publish_campaign(campaign_id: UUID):
     Creates Celery tasks for async publishing.
     """
     if settings.use_mock_data:
-        return {"success": True, "message": "Mock campaign publishing queued", "campaign_id": str(campaign_id)}
+        return {
+            "success": True,
+            "message": "Mock campaign publishing queued",
+            "campaign_id": str(campaign_id),
+        }
 
     assert supabase is not None
-    campaign = (
-        supabase.table("campaigns")
-        .select("*, campaign_variants(*)")
-        .eq("id", str(campaign_id))
-        .single()
-        .execute()
-    )
+    try:
+        campaign = (
+            supabase.table("campaigns")
+            .select("*, campaign_variants(*)")
+            .eq("id", str(campaign_id))
+            .single()
+            .execute()
+        )
+    except Exception as exc:
+        msg = str(exc)
+        if "PGRST116" in msg and "0 rows" in msg:
+            raise HTTPException(status_code=404, detail="Campaign not found")
+        raise
     if not campaign.data:
         raise HTTPException(status_code=404, detail="Campaign not found")
 
     if campaign.data["status"] not in ("draft", "scheduled"):
         raise HTTPException(
             status_code=400,
-            detail=f"Cannot publish campaign with status '{campaign.data['status']}'"
+            detail=f"Cannot publish campaign with status '{campaign.data['status']}'",
         )
 
     # Update status to active
@@ -140,7 +185,11 @@ async def publish_campaign(campaign_id: UUID):
     # from app.tasks.publishing import publish_to_platforms
     # publish_to_platforms.delay(str(campaign_id))
 
-    return {"success": True, "message": "Campaign publishing queued", "campaign_id": str(campaign_id)}
+    return {
+        "success": True,
+        "message": "Campaign publishing queued",
+        "campaign_id": str(campaign_id),
+    }
 
 
 @router.post("/{campaign_id}/pause")
@@ -160,3 +209,63 @@ async def pause_campaign(campaign_id: UUID):
     if not result.data:
         raise HTTPException(status_code=400, detail="Campaign not found or not active")
     return {"success": True, "campaign_id": str(campaign_id)}
+
+
+@router.get("/{campaign_id}/variants")
+async def list_variants(campaign_id: UUID):
+    if settings.use_mock_data:
+        return {"variants": []}
+
+    assert supabase is not None
+    result = (
+        supabase.table("campaign_variants")
+        .select("*")
+        .eq("campaign_id", str(campaign_id))
+        .order("variant_label")
+        .execute()
+    )
+    return {"variants": result.data or []}
+
+
+@router.put("/{campaign_id}/variants/{variant_id}")
+async def update_variant(campaign_id: UUID, variant_id: UUID, payload: VariantUpdate):
+    data = payload.model_dump(mode="json", exclude_none=True)
+    if not data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    if settings.use_mock_data:
+        return {"id": str(variant_id), "campaign_id": str(campaign_id), **data}
+
+    assert supabase is not None
+    if data.get("is_winner") is True:
+        supabase.table("campaign_variants").update({"is_winner": False}).eq(
+            "campaign_id", str(campaign_id)
+        ).execute()
+
+    result = (
+        supabase.table("campaign_variants")
+        .update(data)
+        .eq("id", str(variant_id))
+        .eq("campaign_id", str(campaign_id))
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Variant not found")
+    return result.data[0]
+
+
+@router.delete("/{campaign_id}/variants/{variant_id}")
+async def delete_variant(campaign_id: UUID, variant_id: UUID):
+    if settings.use_mock_data:
+        return {"success": True, "variant_id": str(variant_id)}
+
+    assert supabase is not None
+    result = (
+        supabase.table("campaign_variants")
+        .delete()
+        .eq("id", str(variant_id))
+        .eq("campaign_id", str(campaign_id))
+        .execute()
+    )
+    if not result.data:
+        raise HTTPException(status_code=404, detail="Variant not found")
+    return {"success": True, "variant_id": str(variant_id)}

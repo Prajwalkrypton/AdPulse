@@ -39,28 +39,34 @@ class RedisClient:
     # -------------------------------------------------------------------------
 
     async def get(self, key: str) -> str | None:
-        if self._client is None and settings.use_mock_data:
+        if self._client is None:
             return None
-        return await self.client.get(key)
+        return await self._client.get(key)
 
     async def set(self, key: str, value: str, ttl: int | None = None):
-        if self._client is None and settings.use_mock_data:
+        if self._client is None:
             return
         if ttl:
-            await self.client.setex(key, ttl, value)
+            await self._client.setex(key, ttl, value)
         else:
-            await self.client.set(key, value)
+            await self._client.set(key, value)
 
     async def delete(self, key: str):
-        await self.client.delete(key)
+        if self._client is None:
+            return
+        await self._client.delete(key)
 
     async def exists(self, key: str) -> bool:
-        return bool(await self.client.exists(key))
+        if self._client is None:
+            return False
+        return bool(await self._client.exists(key))
 
     async def incr(self, key: str, ttl: int | None = None) -> int:
-        val = await self.client.incr(key)
+        if self._client is None:
+            return 0
+        val = await self._client.incr(key)
         if ttl and val == 1:
-            await self.client.expire(key, ttl)
+            await self._client.expire(key, ttl)
         return val
 
 

@@ -1,9 +1,11 @@
 """HubSpot CRM integration service."""
+
 import hubspot
-from hubspot.crm.contacts import SimplePublicObjectInput, ApiException
+import structlog
+from hubspot.crm.contacts import ApiException, SimplePublicObjectInput
+
 from app.config import settings
 from app.db.supabase_client import supabase
-import structlog
 
 logger = structlog.get_logger()
 
@@ -14,6 +16,8 @@ class HubSpotService:
 
     async def sync_contacts(self, store_id: str) -> dict:
         """Push all leads for a store to HubSpot as contacts."""
+        if supabase is None:
+            return {"synced": 0, "failed": 0}
         leads_result = (
             supabase.table("leads")
             .select("*")
@@ -28,15 +32,19 @@ class HubSpotService:
         for lead in leads:
             try:
                 contact_id = await self.create_contact(lead)
-                supabase.table("leads").update(
-                    {"hubspot_contact_id": contact_id}
-                ).eq("id", lead["id"]).execute()
+                supabase.table("leads").update({"hubspot_contact_id": contact_id}).eq(
+                    "id", lead["id"]
+                ).execute()
                 synced += 1
             except Exception as e:
-                logger.error("HubSpot contact sync failed", lead_id=lead["id"], error=str(e))
+                logger.error(
+                    "HubSpot contact sync failed", lead_id=lead["id"], error=str(e)
+                )
                 failed += 1
 
-        logger.info("HubSpot sync complete", store_id=store_id, synced=synced, failed=failed)
+        logger.info(
+            "HubSpot sync complete", store_id=store_id, synced=synced, failed=failed
+        )
         return {"synced": synced, "failed": failed}
 
     async def create_contact(self, lead_data: dict) -> str:
@@ -55,7 +63,7 @@ class HubSpotService:
                     properties=properties
                 )
             )
-            return response.id
+            return response.id  # type: ignore[union-attr]
         except ApiException as e:
             logger.error("HubSpot API error", error=str(e))
             raise
@@ -76,6 +84,8 @@ class HubSpotService:
 
     async def fetch_pipeline(self, store_id: str) -> list:
         """Fetch HubSpot contacts that match AdPulse leads for this store."""
+        if supabase is None:
+            return []
         leads_result = (
             supabase.table("leads")
             .select("hubspot_contact_id")
@@ -83,16 +93,13 @@ class HubSpotService:
             .not_.is_("hubspot_contact_id", None)
             .execute()
         )
-        contact_ids = [
-            l["hubspot_contact_id"]
-            for l in (leads_result.data or [])
-        ]
+        contact_ids = [lead["hubspot_contact_id"] for lead in (leads_result.data or [])]
 
         contacts = []
         for cid in contact_ids[:100]:  # HubSpot rate limit safety
             try:
                 contact = self.client.crm.contacts.basic_api.get_by_id(cid)
-                contacts.append({"id": cid, "properties": contact.properties})
+                contacts.append({"id": cid, "properties": contact.properties})  # type: ignore[union-attr]
             except ApiException:
                 continue
 

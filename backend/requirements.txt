@@ -38,7 +38,11 @@ kafka-python
 # AI / ML APIs
 # -------------------------------------------------------------
 google-generativeai      # Gemini API
+google-genai             # New Gemini/Imagen SDK (needed for real image generation)
+Pillow>=10.0.0
+google-cloud-texttospeech>=2.16.0
 groq                    # Groq LLM API
+gtts                    # Google Text-to-Speech for voiceover generation
 anthropic               # Anthropic Claude API
 
 # -------------------------------------------------------------

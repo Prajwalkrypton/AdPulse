@@ -1,13 +1,17 @@
 """Product catalog CRUD and CSV import."""
-from fastapi import APIRouter, HTTPException, UploadFile, File, Query
-from uuid import UUID
-from typing import Optional
+
 import csv
 import io
-from app.models.products import ProductCreate, ProductUpdate, ProductResponse
-from app.db.supabase_client import supabase
+from typing import Optional
+from uuid import uuid4
+from uuid import UUID
+
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+
 from app.config import settings
+from app.db.supabase_client import supabase
 from app.mock_data import PRODUCTS, paginated
+from app.models.products import ProductCreate, ProductUpdate
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
@@ -16,7 +20,14 @@ router = APIRouter(prefix="/products", tags=["Products"])
 async def create_product(payload: ProductCreate):
     data = payload.model_dump(mode="json", exclude_none=True)
     if settings.use_mock_data:
-        return {"id": f"mock-product-{len(PRODUCTS) + 1}", **data}
+        new_id = str(uuid4())
+        record = {
+            "id": new_id,
+            **data,
+            "is_active": True,
+        }
+        PRODUCTS.append(record)
+        return record
     assert supabase is not None
     result = supabase.table("products").insert(data).execute()
     if not result.data:
@@ -33,7 +44,7 @@ async def list_products(
     page_size: int = Query(20, ge=1, le=100),
 ):
     if settings.use_mock_data:
-        items = PRODUCTS
+        items = [p for p in PRODUCTS if p.get("store_id") == str(store_id)]
         if category:
             items = [p for p in items if p["category"] == category]
         if is_active is not None:
@@ -44,7 +55,7 @@ async def list_products(
     offset = (page - 1) * page_size
     query = (
         supabase.table("products")
-        .select("*", count="exact")
+        .select("*", count="exact")  # type: ignore[call-overload]
         .eq("store_id", str(store_id))
         .order("created_at", desc=True)
         .range(offset, offset + page_size - 1)
@@ -93,12 +104,7 @@ async def update_product(product_id: UUID, payload: ProductUpdate):
         return {"id": str(product_id), **data}
 
     assert supabase is not None
-    result = (
-        supabase.table("products")
-        .update(data)
-        .eq("id", str(product_id))
-        .execute()
-    )
+    result = supabase.table("products").update(data).eq("id", str(product_id)).execute()
     if not result.data:
         raise HTTPException(status_code=404, detail="Product not found")
     return result.data[0]
@@ -130,15 +136,17 @@ async def import_products_csv(store_id: UUID, file: UploadFile = File(...)):
 
     products = []
     for row in reader:
-        products.append({
-            "store_id": str(store_id),
-            "title": row.get("title", "").strip(),
-            "description": row.get("description", "").strip() or None,
-            "category": row.get("category", "").strip() or None,
-            "price": float(row["price"]) if row.get("price") else None,
-            "sku": row.get("sku", "").strip() or None,
-            "inventory_count": int(row.get("inventory_count", 0) or 0),
-        })
+        products.append(
+            {
+                "store_id": str(store_id),
+                "title": row.get("title", "").strip(),
+                "description": row.get("description", "").strip() or None,
+                "category": row.get("category", "").strip() or None,
+                "price": float(row["price"]) if row.get("price") else None,
+                "sku": row.get("sku", "").strip() or None,
+                "inventory_count": int(row.get("inventory_count", 0) or 0),
+            }
+        )
 
     if not products:
         raise HTTPException(status_code=400, detail="CSV is empty or has no valid rows")

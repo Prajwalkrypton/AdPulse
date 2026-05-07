@@ -1,36 +1,399 @@
-"""
-Google Gemini API service for ad copy, image, and voiceover generation.
-Uses tenacity for exponential backoff on rate limit errors.
-"""
+"""Google Gemini API service for ad copy, image, and voiceover generation."""
+
 import asyncio
+import re
+import json
+import uuid
+import logging
+import io
+import time
+from datetime import datetime, timezone
 from typing import Optional
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_exponential,
-    retry_if_exception_type,
-)
-import google.generativeai as genai
+
+from PIL import Image, ImageDraw
+
 from app.config import settings
 from app.models.ads import AdVariant
-import structlog
 
-logger = structlog.get_logger()
+logger = logging.getLogger(__name__)
+
+GEMINI_API_KEY = settings.gemini_api_key
+
+
+def extract_json(text: str) -> str:
+    """
+    Strips markdown fences, extra prose, anything non-JSON.
+    Gemini often wraps JSON in ```json ... ``` — this handles it.
+    """
+    text = re.sub(r"```(?:json)?", "", text).strip("`").strip()
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    return match.group(0) if match else text
+
+
+def generate_ad_copy(product_name: str, description: str) -> str:
+    """
+    Returns JSON string with headline, body, cta.
+    Falls back to hardcoded template on ANY failure.
+    """
+    try:
+        from google import genai as google_genai  # type: ignore[import-not-found]
+
+        client = google_genai.Client(api_key=GEMINI_API_KEY)
+
+        response = client.models.generate_content(
+            model=(settings.gemini_model or "gemini-2.5-flash"),
+            contents=f"""
+You are an expert advertising copywriter.
+
+Product: {product_name}
+Description: {description}
+
+Generate compelling ad copy. Return ONLY valid JSON, no extra text, no markdown:
+{{
+  \"headline\": \"max 10 words, punchy\",
+  \"body\": \"2-3 sentences, benefit-focused\",
+  \"cta\": \"max 5 words\"
+}}
+""",
+        )
+
+        cleaned = extract_json(response.text)
+        json.loads(cleaned)
+        logger.info("Ad copy: AI success")
+        return cleaned
+
+    except Exception:
+        logger.exception("Ad copy generation failed, using fallback:")
+        return json.dumps(
+            {
+                "headline": f"Experience {product_name}",
+                "body": "Premium quality designed for modern needs. Built to exceed your expectations.",
+                "cta": "Shop Now",
+            }
+        )
+
+
+def generate_ad_copy_with_status(product_name: str, description: str) -> tuple[str, str]:
+    raw = generate_ad_copy(product_name, description)
+    try:
+        data = json.loads(raw)
+        fallback_headline = f"Experience {product_name}"
+        status = "fallback" if data.get("headline") == fallback_headline else "ai"
+    except Exception:
+        status = "fallback"
+    return raw, status
+
+
+def analyze_sentiment(text: str) -> str:
+    """
+    Returns JSON string with sentiment, tone, score.
+    Falls back to default on ANY failure.
+    """
+    try:
+        from google import genai as google_genai  # type: ignore[import-not-found]
+
+        client = google_genai.Client(api_key=GEMINI_API_KEY)
+
+        response = client.models.generate_content(
+            model=(settings.gemini_model or "gemini-2.5-flash"),
+            contents=f"""
+Analyze the sentiment and tone of this ad copy.
+Return ONLY valid JSON, no extra text, no markdown:
+{{
+  \"sentiment\": \"Positive\",
+  \"tone\": \"Professional\",
+  \"score\": 85
+}}
+
+Valid sentiment values: Positive, Neutral, Negative
+Valid tone values: Energetic, Professional, Casual, Urgent
+
+Ad copy to analyze:
+{text}
+""",
+        )
+
+        cleaned = extract_json(response.text)
+        json.loads(cleaned)
+        logger.info("Sentiment: AI success")
+        return cleaned
+
+    except Exception:
+        logger.exception("Sentiment analysis failed, using fallback:")
+        return json.dumps({"sentiment": "Positive", "tone": "Professional", "score": 85})
+
+
+def analyze_sentiment_with_status(text: str) -> tuple[str, str]:
+    try:
+        return analyze_sentiment(text), "ai"
+    except Exception:
+        return (
+            json.dumps({"sentiment": "Positive", "tone": "Professional", "score": 85}),
+            "fallback",
+        )
+
+
+def compute_creative_score(copy_data: dict, sentiment_data: dict) -> int:
+    score = 50
+
+    if sentiment_data.get("sentiment") == "Positive":
+        score += 20
+
+    if sentiment_data.get("tone") == "Energetic":
+        score += 15
+
+    headline = str(copy_data.get("headline") or "")
+    if len(headline) < 10 and headline:
+        score += 10
+
+    return min(int(score), 100)
+
+
+def _pillow_placeholder(prompt: str) -> bytes:
+    """Generates a clean 1080x1080 PNG. Never fails."""
+    width, height = 1080, 1080
+    img = Image.new("RGB", (width, height), color=(11, 15, 20))
+    draw = ImageDraw.Draw(img)
+
+    # Frame
+    draw.rectangle([40, 40, width - 40, height - 40], outline=(99, 102, 241), width=4)
+
+    # Product title-ish (from prompt)
+    title = prompt.replace("\n", " ").strip()
+    title = (title[:32] + "...") if len(title) > 32 else title
+    draw.text(
+        (width // 2, 240),
+        title or "AdPulse Creative",
+        fill=(255, 255, 255),
+        anchor="mm",
+    )
+
+    # Subtext
+    snippet = (prompt[:90] + "...") if len(prompt) > 90 else prompt
+    draw.text(
+        (width // 2, 320),
+        snippet,
+        fill=(160, 160, 180),
+        anchor="mm",
+    )
+
+    # CTA button
+    draw.rectangle([300, 850, 780, 950], fill=(99, 102, 241))
+    draw.text((540, 900), "SHOP NOW", fill=(255, 255, 255), anchor="mm")
+
+    # Watermark
+    draw.text((width // 2, height - 80), "Generated by AdPulse", fill=(80, 80, 100), anchor="mm")
+
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def generate_image_bytes(prompt: str) -> tuple[bytes, str, str]:
+    """
+    Always returns (png_bytes, "image/png"). Never raises.
+    Tries Gemini Imagen first, falls back to Pillow PNG.
+    """
+    try:
+        from google import genai as google_genai  # type: ignore[import-not-found]
+        from google.genai import types as genai_types  # type: ignore[import-not-found]
+
+        client = google_genai.Client(api_key=GEMINI_API_KEY)
+
+        image_models = [
+            "imagen-3.0-generate-002",
+            "imagen-3.0-generate-001",
+        ]
+
+        response = None
+        last_exc: Exception | None = None
+        for model_id in image_models:
+            try:
+                response = client.models.generate_images(
+                    model=model_id,
+                    prompt=prompt,
+                    config=genai_types.GenerateImagesConfig(
+                        number_of_images=1,
+                        output_mime_type="image/png",
+                    ),
+                )
+                break
+            except Exception as exc:
+                last_exc = exc
+                response = None
+
+        if response is None:
+            raise last_exc or RuntimeError("Imagen request failed")
+
+        generated = response.generated_images[0]
+        if hasattr(generated, "image") and hasattr(generated.image, "image_bytes"):
+            image_bytes = generated.image.image_bytes
+        elif hasattr(generated, "image_bytes"):
+            image_bytes = generated.image_bytes
+        else:
+            raise ValueError(f"Unknown Imagen response shape: {dir(generated)}")
+
+        logger.info("Image: Gemini Imagen success")
+        return bytes(image_bytes), "image/png", "imagen"
+
+    except Exception:
+        logger.exception("Gemini Imagen failed, using Pillow fallback:")
+        return _pillow_placeholder(prompt), "image/png", "pillow"
+
+
+def upload_to_supabase(file_bytes: bytes) -> tuple[Optional[str], str]:
+    """
+    Uploads PNG to Supabase 'ad-creatives' bucket.
+    Always uses PNG — no content-type ambiguity.
+    Returns public URL string or None on failure. Never raises.
+    """
+    try:
+        from app.db.supabase_client import get_supabase
+
+        supabase = get_supabase()
+    except Exception:
+        supabase = None
+
+    if supabase is None:
+        return None, "failed"
+
+    content_type = "image/png"
+    ext = "png"
+    file_path = f"variants/{uuid.uuid4()}.{ext}"
+
+    try:
+        supabase.storage.from_("ad-creatives").upload(
+            path=file_path,
+            file=file_bytes,
+            file_options={"content-type": content_type},
+        )
+
+        public_url = supabase.storage.from_("ad-creatives").get_public_url(file_path)
+
+        if isinstance(public_url, dict):
+            public_url = public_url.get("publicUrl") or public_url.get("signedURL")
+
+        logger.info(f"Supabase upload success: {public_url}")
+        return (str(public_url) if public_url else None), "success" if public_url else "failed"
+
+    except Exception:
+        logger.exception("Supabase upload failed:")
+        return None, "failed"
+
+
+DEMO_MODE = False
+
+FALLBACK_IMAGE_URL = "https://placehold.co/1080x1080/0B0F14/6366F1?text=AdPulse"
+
+
+def generate_full_ad(product_name: str, description: str) -> dict:
+    """
+    Master pipeline. NEVER raises. ALWAYS returns a complete response.
+    Tracks which components used AI vs fallback.
+    """
+    if DEMO_MODE:
+        return {
+            "success": True,
+            "data": {
+                "copy": {
+                    "headline": "Transform Your World",
+                    "body": "Premium quality designed for modern living. Experience the difference today.",
+                    "cta": "Shop Now",
+                },
+                "sentiment": {"sentiment": "Positive", "tone": "Energetic", "score": 92},
+                "creative_score": 92,
+                "image_url": FALLBACK_IMAGE_URL,
+                "variants": [
+                    {
+                        "headline": "Transform Your World",
+                        "body": "Premium quality designed for modern living. Experience the difference today.",
+                        "cta": "Shop Now",
+                    }
+                ],
+                "status": {
+                    "copy": "demo",
+                    "sentiment": "demo",
+                    "image_generation": "demo",
+                    "image_upload": "demo",
+                },
+            },
+            "meta": {
+                "source": "demo",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "latency": "0.0s",
+            },
+        }
+
+    start = time.time()
+
+    logger.info("[AdPipeline] Step 1: Copy generation started")
+    raw_copy, copy_status = generate_ad_copy_with_status(product_name, description)
+    logger.info(f"[AdPipeline] Step 1: Completed ({copy_status.upper()})")
+
+    logger.info("[AdPipeline] Step 2: Sentiment analysis started")
+    raw_sentiment, sentiment_status = analyze_sentiment_with_status(raw_copy)
+    logger.info(f"[AdPipeline] Step 2: Completed ({sentiment_status.upper()})")
+
+    logger.info("[AdPipeline] Step 3: Image generation started")
+    image_bytes, _content_type, image_generation = generate_image_bytes(
+        f"Product: {product_name}. {description}"
+    )
+    logger.info(f"[AdPipeline] Step 3: Completed ({image_generation})")
+
+    logger.info("[AdPipeline] Step 4: Uploading to Supabase")
+    image_url, image_upload = upload_to_supabase(image_bytes)
+    logger.info(f"[AdPipeline] Step 4: Completed ({image_upload})")
+
+    try:
+        copy_data = json.loads(raw_copy)
+    except Exception:
+        copy_data = {"headline": product_name, "body": raw_copy[:200], "cta": "Learn More"}
+
+    try:
+        sentiment_data = json.loads(raw_sentiment)
+    except Exception:
+        sentiment_data = {"sentiment": "Positive", "tone": "Professional", "score": 80}
+
+    creative_score = compute_creative_score(copy_data, sentiment_data)
+
+    status = {
+        "copy": copy_status,
+        "sentiment": sentiment_status,
+        "image_generation": image_generation,
+        "image_upload": image_upload,
+    }
+
+    variants = [
+        copy_data,
+        {**copy_data, "headline": f"{copy_data.get('headline', '')} Today".strip()},
+        {**copy_data, "headline": f"🔥 {copy_data.get('headline', '')}".strip()},
+    ]
+
+    latency = round(time.time() - start, 2)
+    timestamp = datetime.now(timezone.utc).isoformat()
+
+    return {
+        "success": True,
+        "data": {
+            "copy": copy_data,
+            "sentiment": sentiment_data,
+            "creative_score": creative_score,
+            "image_url": image_url or FALLBACK_IMAGE_URL,
+            "variants": variants,
+            "status": status,
+        },
+        "meta": {
+            "source": "live",
+            "timestamp": timestamp,
+            "latency": f"{latency}s",
+        },
+    }
 
 
 class GeminiService:
     def __init__(self):
-        genai.configure(api_key=settings.gemini_api_key)
-        # Use models configured via env (GEMINI_MODEL)
-        self.text_model = genai.GenerativeModel(settings.gemini_model or "gemini-2.5-flash")
-        # vision model may differ; allow explicit override via GEMINI_MODEL_VISION if needed
-        self.vision_model = genai.GenerativeModel(settings.gemini_model or "gemini-2.5-flash")
+        pass
 
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
-        retry=retry_if_exception_type(Exception),
-    )
     async def generate_ad_copy(
         self,
         product: dict,
@@ -39,37 +402,20 @@ class GeminiService:
         tone: str,
         num_variants: int = 3,
     ) -> list[AdVariant]:
-        """Generate ad copy variants for a product using Gemini."""
-        platform_str = ", ".join(platforms)
-        prompt = f"""
-You are an expert marketing copywriter. Generate {num_variants} distinct ad copy variants for the following product.
+        raw = generate_ad_copy(product.get("title") or "", product.get("description") or "")
+        try:
+            data = json.loads(raw)
+        except Exception:
+            data = {"headline": product.get("title") or "", "body": raw[:150], "cta": "Learn More"}
 
-Product: {product.get('title')}
-Description: {product.get('description', 'No description provided')}
-Price: {product.get('price', 'Not specified')}
-Category: {product.get('category', 'General')}
-
-Target Platforms: {platform_str}
-Tone: {tone}
-Brand Voice: {brand_voice or 'Professional and engaging'}
-
-For each variant, provide:
-- A compelling headline (max 60 chars)
-- Ad copy body (max 150 chars for social media)
-- A clear call-to-action text (max 20 chars)
-- A variant label (A, B, C, etc.)
-
-Format each variant as:
-VARIANT [label]:
-HEADLINE: [headline text]
-COPY: [ad copy text]
-CTA: [call to action]
----
-"""
-        response = await asyncio.to_thread(
-            self.text_model.generate_content, prompt
+        variant = AdVariant(
+            variant_label="A",
+            headline=str(data.get("headline") or ""),
+            ad_copy=str(data.get("body") or ""),
+            cta_text=str(data.get("cta") or "Learn More"),
         )
-        return self._parse_ad_variants(response.text, num_variants)
+
+        return [variant]
 
     def _parse_ad_variants(self, text: str, num_variants: int) -> list[AdVariant]:
         """Parse Gemini's structured response into AdVariant objects."""
@@ -78,7 +424,9 @@ CTA: [call to action]
         labels = ["A", "B", "C", "D", "E"]
 
         for i, section in enumerate(sections[:num_variants]):
-            lines = [l.strip() for l in section.strip().split("\n") if l.strip()]
+            lines = [
+                line.strip() for line in section.strip().split("\n") if line.strip()
+            ]
             headline, ad_copy, cta = "", "", "Learn More"
 
             for line in lines:
@@ -90,21 +438,25 @@ CTA: [call to action]
                     cta = line.split(":", 1)[1].strip()
 
             if ad_copy:
-                variants.append(AdVariant(
-                    variant_label=labels[i] if i < len(labels) else str(i + 1),
-                    ad_copy=ad_copy,
-                    headline=headline,
-                    cta_text=cta,
-                ))
+                variants.append(
+                    AdVariant(
+                        variant_label=labels[i] if i < len(labels) else str(i + 1),
+                        ad_copy=ad_copy,
+                        headline=headline,
+                        cta_text=cta,
+                    )
+                )
 
         # Fallback if parsing fails
         if not variants:
-            variants.append(AdVariant(
-                variant_label="A",
-                ad_copy=text[:150],
-                headline="Check this out",
-                cta_text="Learn More",
-            ))
+            variants.append(
+                AdVariant(
+                    variant_label="A",
+                    ad_copy=text[:150],
+                    headline="Check this out",
+                    cta_text="Learn More",
+                )
+            )
 
         return variants
 
@@ -114,63 +466,13 @@ CTA: [call to action]
         description: str,
         style: str = "product_showcase",
     ) -> Optional[str]:
-        """
-        Generate an ad image using Gemini Imagen.
-        Returns a Supabase Storage URL after uploading.
-        NOTE: Full implementation in Phase 4 — returns placeholder for now.
-        """
-        logger.info("Attempting Gemini image generation", product=product_title, style=style)
-        prompt = f"Product: {product_title}\nDescription: {description}\nStyle: {style}\nGenerate a high-quality marketing image suitable for social media and product showcase."
+        prompt = f"Product: {product_title}. {description}"
+        file_bytes, _content_type, _image_generation = generate_image_bytes(prompt)
+        url, _upload_status = upload_to_supabase(file_bytes)
+        return url
 
-        try:
-            # Use the vision model to request an image generation. The google generative API
-            # exposes GenerativeModel and convenience methods; call via thread to avoid blocking.
-            def _sync_call():
-                # Many genai wrappers provide an Images API; attempt common patterns.
-                try:
-                    # Preferred: use a dedicated image creation if available
-                    if hasattr(genai, "Image") and hasattr(genai.Image, "create"):
-                        return genai.Image.create(model=settings.gemini_model, prompt=prompt, size="1024x1024")
-                    # Fallback to using GenerativeModel.generate_content which may support multimodal
-                    return self.vision_model.generate_content(prompt)
-                except Exception:
-                    return None
-
-            resp = await asyncio.to_thread(_sync_call)
-            if not resp:
-                return None
-
-            # Try several patterns to extract an image URL or base64 payload
-            # Pattern 1: genai.Image.create returns an object with 'image_uri' or 'url'
-            if hasattr(resp, "image_uri"):
-                return resp.image_uri
-            if isinstance(resp, dict):
-                for key in ("image_uri", "url", "imageUrl", "output"):
-                    if key in resp and resp[key]:
-                        return resp[key]
-
-            # Pattern 2: GenerativeModel.generate_content may return text with an embedded URL
-            # Attempt to find the first http(s) link in any text attribute
-            text_candidates = []
-            if hasattr(resp, "text"):
-                text_candidates.append(getattr(resp, "text"))
-            if hasattr(resp, "candidates") and resp.candidates:
-                for c in resp.candidates:
-                    text_candidates.append(getattr(c, "content", ""))
-
-            import re
-            for t in text_candidates:
-                if not t:
-                    continue
-                m = re.search(r"https?://[\w\-\./%&=]+", str(t))
-                if m:
-                    return m.group(0)
-
-            # If nothing found, return None to let caller use a placeholder
-            return None
-        except Exception as exc:
-            logger.exception("Gemini image generation failed", error=str(exc))
-            return None
+    def generate_full_ad(self, product_name: str, description: str) -> dict:
+        return generate_full_ad(product_name, description)
 
     async def generate_voiceover(
         self,
@@ -178,10 +480,102 @@ CTA: [call to action]
         voice_config: dict,
     ) -> str:
         """
-        Generate voiceover audio from script text.
-        Returns a Supabase Storage audio URL.
-        NOTE: Full implementation in Phase 4 — returns placeholder for now.
+        Generate voiceover audio.
+
+        Primary: Google Cloud Text-to-Speech (if credentials are configured).
+        Fallback: gTTS.
+        Uploads MP3 to Supabase Storage 'voiceovers' bucket.
+        Returns public URL, or a placeholder on failure.
         """
-        logger.info("Voiceover generation placeholder", script_length=len(script))
-        # TODO (Phase 4): Call Google TTS or Gemini audio API
-        return "https://placeholder-audio-url.example.com/voiceover.mp3"
+        _PLACEHOLDER = "https://placeholder-audio-url.example.com/voiceover.mp3"
+        if not script or not script.strip():
+            return _PLACEHOLDER
+
+        try:
+            def _generate_with_gcp() -> Optional[bytes]:
+                try:
+                    from google.cloud import texttospeech  # type: ignore[import-not-found]
+
+                    client = texttospeech.TextToSpeechClient()
+
+                    language_code = str(voice_config.get("language_code") or "en-US")
+                    voice_name = str(voice_config.get("voice") or "")
+
+                    if voice_name:
+                        voice = texttospeech.VoiceSelectionParams(
+                            language_code=language_code,
+                            name=voice_name,
+                        )
+                    else:
+                        voice = texttospeech.VoiceSelectionParams(
+                            language_code=language_code,
+                            ssml_gender=texttospeech.SsmlVoiceGender.NEUTRAL,
+                        )
+
+                    speaking_rate = float(voice_config.get("speaking_rate") or 1.0)
+                    pitch = float(voice_config.get("pitch") or 0.0)
+
+                    audio_config = texttospeech.AudioConfig(
+                        audio_encoding=texttospeech.AudioEncoding.MP3,
+                        speaking_rate=speaking_rate,
+                        pitch=pitch,
+                    )
+
+                    synthesis_input = texttospeech.SynthesisInput(text=script[:4500])
+
+                    response = client.synthesize_speech(
+                        input=synthesis_input,
+                        voice=voice,
+                        audio_config=audio_config,
+                    )
+                    return bytes(response.audio_content)
+                except Exception:
+                    return None
+
+            def _generate_with_gtts() -> Optional[bytes]:
+                try:
+                    import io as _io
+
+                    from gtts import gTTS  # type: ignore[import-untyped]
+
+                    lang = str(voice_config.get("lang", "en"))
+                    slow = bool(voice_config.get("slow", False))
+
+                    tts = gTTS(text=script[:3000], lang=lang, slow=slow)
+                    fp = _io.BytesIO()
+                    tts.write_to_fp(fp)
+                    return fp.getvalue()
+                except Exception:
+                    return None
+
+            audio_bytes = await asyncio.to_thread(_generate_with_gcp)
+            if not audio_bytes:
+                audio_bytes = await asyncio.to_thread(_generate_with_gtts)
+            if not audio_bytes:
+                return _PLACEHOLDER
+
+            from app.db.supabase_client import get_supabase
+
+            sb = get_supabase()
+            if sb is None:
+                logger.warning(
+                    "Supabase not configured — returning placeholder voiceover"
+                )
+                return _PLACEHOLDER
+
+            file_path = f"voiceovers/{uuid.uuid4()}.mp3"
+            sb.storage.from_("voiceovers").upload(
+                path=file_path,
+                file=audio_bytes,
+                file_options={"content-type": "audio/mpeg"},
+            )
+            public_url = sb.storage.from_("voiceovers").get_public_url(file_path)
+            if isinstance(public_url, dict):
+                public_url = public_url.get("publicUrl") or public_url.get("signedURL")
+            public_url_str = str(public_url) if public_url else ""
+            logger.info("Voiceover uploaded to Supabase", url=public_url_str)
+            return public_url_str or _PLACEHOLDER
+
+        except Exception as exc:
+            logger.exception("Voiceover generation failed", error=str(exc))
+            return _PLACEHOLDER

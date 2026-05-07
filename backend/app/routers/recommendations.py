@@ -1,10 +1,14 @@
 """ML recommendation endpoints."""
-from fastapi import APIRouter, HTTPException
-from uuid import UUID
+
 import json
-from app.db.supabase_client import supabase
-from app.db.redis_client import redis_client
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException
+
 from app.config import settings
+from app.db.redis_client import redis_client
+from app.db.supabase_client import supabase
+from app.ml.recommender import generate_recommendations
 from app.mock_data import RECOMMENDATIONS
 
 router = APIRouter(prefix="/recommendations", tags=["Recommendations"])
@@ -16,7 +20,11 @@ CACHE_TTL = 900  # 15 minutes
 async def get_recommendations(store_id: UUID):
     """Fetch ML-generated recommendations for a store (cached)."""
     if settings.use_mock_data:
-        return {"store_id": str(store_id), "items": RECOMMENDATIONS, "recommendations": RECOMMENDATIONS}
+        return {
+            "store_id": str(store_id),
+            "items": RECOMMENDATIONS,
+            "recommendations": RECOMMENDATIONS,
+        }
 
     cache_key = f"cache:recommendations:{store_id}"
     cached = await redis_client.get(cache_key)
@@ -34,7 +42,17 @@ async def get_recommendations(store_id: UUID):
         .execute()
     )
 
-    data = {"store_id": str(store_id), "recommendations": result.data or []}
+    if not result.data:
+        # No recommendations in DB — generate fresh ones
+        try:
+            fresh = await generate_recommendations(str(store_id), limit=5)
+            items = fresh
+        except Exception:
+            items = []
+    else:
+        items = result.data
+
+    data = {"store_id": str(store_id), "recommendations": items}
     await redis_client.set(cache_key, json.dumps(data, default=str), ttl=CACHE_TTL)
     return data
 
