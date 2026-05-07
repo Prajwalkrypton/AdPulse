@@ -25,7 +25,7 @@ export const Route = createFileRoute("/dashboard/settings")({
 const integrations = [
   { key: "instagram", name: "Instagram", connected: true, account: "@aurora.studios" },
   { key: "facebook", name: "Facebook", connected: true, account: "Aurora Studios Page" },
-  { key: "x", name: "X", connected: false, account: null },
+  { key: "twitter", name: "X (Twitter)", connected: false, account: null },
   { key: "hubspot", name: "HubSpot", connected: true, account: "aurora-crm" },
 ] as const;
 
@@ -352,22 +352,51 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="integrations" className="grid gap-4 md:grid-cols-2">
-          {integrations.map((i, idx) => (
-            <GlassCard key={i.key} className="p-5">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/5">
-                    {i.key === "hubspot" ? <span className="block h-4 w-4 rounded-full bg-amber-gradient" /> : <PlatformIcon platform={i.key as any} />}
+          {integrations.map((i, idx) => {
+            const isConnected = conn[idx];
+            
+            const handleConnect = async () => {
+              if (i.key === "twitter") {
+                const storeId = "00000000-0000-0000-0000-000000000000"; // Dummy store for now
+                const userId = user?.id;
+                if (!userId) return;
+                
+                const res = await fetch(`http://localhost:8000/api/v1/auth/twitter/authorize?store_id=${storeId}&user_id=${userId}`);
+                const data = await res.json();
+                if (data.auth_url) {
+                  window.open(data.auth_url, "_blank");
+                }
+              }
+            };
+
+            return (
+              <GlassCard key={i.key} className="p-5">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/5">
+                      {i.key === "hubspot" ? <span className="block h-4 w-4 rounded-full bg-amber-gradient" /> : <PlatformIcon platform={i.key as any} />}
+                    </div>
+                    <div>
+                      <p className="font-semibold">{i.name}</p>
+                      <p className="text-xs text-gray-400">{isConnected ? i.account ?? "Connected" : "Not connected"}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-semibold">{i.name}</p>
-                    <p className="text-xs text-gray-500">{conn[idx] ? i.account ?? "Connected" : "Not connected"}</p>
-                  </div>
+                  {isConnected ? (
+                    <Switch checked={true} onCheckedChange={() => {}} />
+                  ) : (
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="glass border-white/10 text-xs h-8"
+                      onClick={handleConnect}
+                    >
+                      Connect
+                    </Button>
+                  )}
                 </div>
-                <Switch checked={conn[idx]} onCheckedChange={(v) => setConn((arr) => arr.map((x, k) => (k === idx ? v : x)))} />
-              </div>
-            </GlassCard>
-          ))}
+              </GlassCard>
+            );
+          })}
         </TabsContent>
 
         <TabsContent value="billing">

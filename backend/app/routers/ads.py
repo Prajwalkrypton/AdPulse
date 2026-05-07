@@ -8,6 +8,7 @@ from app.models.ads import (
     VoiceoverResponse,
     AdPreviewRequest,
     AdPreviewResponse,
+    SocialPublishRequest,
 )
 from app.db.supabase_client import supabase
 from app.config import settings
@@ -155,3 +156,106 @@ async def preview_ad(payload: AdPreviewRequest):
             })
 
     return {"previews": previews}
+
+
+@router.get("/gallery")
+async def get_ad_gallery():
+    """Fetch all generated ads for the gallery."""
+    if settings.use_mock_data:
+        return {
+            "items": [
+                {
+                    "id": "1",
+                    "image_url": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1000",
+                    "caption": "Elevate your daily routine with the all-new Aurora Minimalist Watch. Elegance meets precision. ✨",
+                    "product_name": "Aurora Watch",
+                    "created_at": "2024-05-01T10:00:00Z"
+                },
+                {
+                    "id": "2",
+                    "image_url": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=1000",
+                    "caption": "Sound that moves you. Experience studio-quality audio anywhere with Aurora Wireless Headphones. 🎧",
+                    "product_name": "Aurora Headphones",
+                    "created_at": "2024-05-02T14:30:00Z"
+                },
+                {
+                    "id": "3",
+                    "image_url": "https://images.unsplash.com/photo-1572635196237-14b3f281503f?q=80&w=1000",
+                    "caption": "The future of vision. Lightweight, stylish, and built for the modern explorer. Discover Aurora Sun-Gazers.",
+                    "product_name": "Aurora Sunglasses",
+                    "created_at": "2024-05-03T09:15:00Z"
+                }
+            ]
+        }
+
+    assert supabase is not None
+    # Use the generated_ads table where your dummy ads are stored
+    result = (
+        supabase.table("generated_ads")
+        .select("*")
+        .order("created_at", desc=True)
+        .execute()
+    )
+    return {"items": result.data}
+
+
+@router.post("/publish")
+async def publish_to_social(payload: SocialPublishRequest):
+    """
+    Dry-run for social publishing. 
+    Fetches data and prints to console instead of posting.
+    """
+    from app.utils.encryption import decrypt_token
+
+    # 1. Fetch Ad Details
+    ad_res = (
+        supabase.table("generated_ads")
+        .select("*")
+        .eq("id", payload.ad_id)
+        .single()
+        .execute()
+    )
+    if not ad_res.data:
+        raise HTTPException(status_code=404, detail="Ad not found in generated_ads")
+    
+    ad = ad_res.data
+
+    # 2. Fetch Social Account (Twitter)
+    account_res = (
+        supabase.table("social_accounts")
+        .select("*")
+        .eq("user_id", str(ad["user_id"]))
+        .eq("platform", "twitter")
+        .single()
+        .execute()
+    )
+    if not account_res.data:
+        raise HTTPException(status_code=404, detail="No linked Twitter account found for this user")
+    
+    account = account_res.data
+
+    # 3. Decrypt Token
+    token = decrypt_token(account["access_token_encrypted"])
+
+    # 4. ACTUAL PUBLISH
+    from app.services.social.twitter import TwitterConnector
+    connector = TwitterConnector()
+    
+    try:
+        tweet_id = await connector.publish_post(
+            text=ad["caption"],
+            image_url=ad["image_url"],
+            access_token=token
+        )
+    except Exception as e:
+        print(f"❌ Twitter Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Twitter API Error: {str(e)}")
+
+    return {
+        "success": True, 
+        "message": "Ad successfully posted to Twitter!",
+        "ad_title": ad.get('product_name'),
+        "platform_username": account['platform_username'],
+        "tweet_id": tweet_id,
+        "tweet_url": f"https://twitter.com/{account['platform_username']}/status/{tweet_id}"
+    }
