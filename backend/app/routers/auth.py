@@ -58,7 +58,7 @@ async def refresh_social_token(account_id: UUID):
 # -------------------------------------------------------------------------
 
 @router.get("/twitter/authorize")
-async def twitter_authorize(store_id: UUID, user_id: UUID):
+async def twitter_authorize(store_id: UUID, user_id: str):
     """Return the Twitter OAuth 2.0 authorization URL (PKCE flow)."""
     from app.services.social.twitter import TwitterConnector
     connector = TwitterConnector()
@@ -73,12 +73,35 @@ async def twitter_callback(code: str, state: str):
     from app.services.social.twitter import TwitterConnector
     connector = TwitterConnector()
     account_data = await connector.handle_callback(code, state)
+
+    # Map Clerk ID to internal UUID if necessary
+    if account_data["user_id"].startswith("user_"):
+        user_res = (
+            supabase.table("users")
+            .select("id")
+            .eq("clerk_id", account_data["user_id"])
+            .single()
+            .execute()
+        )
+        if user_res.data:
+            account_data["user_id"] = user_res.data["id"]
+
     # Encrypt tokens before storage
     account_data["access_token_encrypted"] = encrypt_token(
         account_data.pop("access_token", "")
     )
-    supabase.table("social_accounts").upsert(account_data).execute()
-    return {"success": True, "platform": "twitter"}
+    if account_data.get("refresh_token"):
+        account_data["refresh_token_encrypted"] = encrypt_token(
+            account_data.pop("refresh_token", "")
+        )
+    
+    supabase.table("social_accounts").upsert(
+        account_data, 
+        on_conflict="user_id,platform,platform_user_id"
+    ).execute()
+    
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="http://localhost:5173/dashboard/settings?status=success&platform=twitter")
 
 
 # -------------------------------------------------------------------------
@@ -101,5 +124,8 @@ async def facebook_callback(code: str, state: str):
     account_data["access_token_encrypted"] = encrypt_token(
         account_data.pop("access_token", "")
     )
-    supabase.table("social_accounts").upsert(account_data).execute()
+    supabase.table("social_accounts").upsert(
+        account_data, 
+        on_conflict="user_id,platform,platform_user_id"
+    ).execute()
     return {"success": True, "platform": "facebook"}

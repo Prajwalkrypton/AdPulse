@@ -45,3 +45,9 @@ class AdPreviewRequest(BaseModel):
 class AdPreviewResponse(BaseModel):
     platform: str
     preview_data: dict   # platform-specific preview structure
+
+
+class SocialPublishRequest(BaseModel):
+    ad_id: str
+    platform: str = "twitter"
+
