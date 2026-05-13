@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     twitter_access_token_secret: str = ""
     twitter_client_id: str = ""
     twitter_client_secret: str = ""
+    # Redirect URI for OAuth callback (configurable)
+    twitter_redirect_uri: str = "http://localhost:8000/api/v1/auth/twitter/callback"
 
     # Social APIs — Facebook / Instagram
     facebook_app_id: str = ""

@@ -7,6 +7,9 @@ from pydantic import BaseModel
 from uuid import UUID
 from app.db.supabase_client import supabase
 from app.utils.encryption import encrypt_token, decrypt_token
+from fastapi.responses import RedirectResponse
+from app.utils.user_identity import resolve_internal_user_id
+from typing import Optional
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -19,12 +22,14 @@ class SocialLinkRequest(BaseModel):
 
 
 @router.get("/social-accounts/{user_id}")
-async def list_social_accounts(user_id: UUID):
+async def list_social_accounts(user_id: str):
     """List all linked social accounts for a user."""
+    resolved_user_id = resolve_internal_user_id(user_id)
+
     result = (
         supabase.table("social_accounts")
         .select("id, platform, platform_username, is_active, last_sync_at")
-        .eq("user_id", str(user_id))
+        .eq("user_id", resolved_user_id)
         .execute()
     )
     return {"accounts": result.data}
@@ -58,70 +63,62 @@ async def refresh_social_token(account_id: UUID):
 # -------------------------------------------------------------------------
 
 @router.get("/twitter/authorize")
-async def twitter_authorize(store_id: UUID, user_id: str, return_to: str = "/dashboard/ads"):
-    """Return the Twitter OAuth 2.0 authorization URL (PKCE flow)."""
-    from app.services.social.twitter import TwitterConnector, pkce_store
+async def twitter_authorize(store_id: UUID, user_id: str):
+    """Redirect user directly to Twitter OAuth."""
+
+    from app.services.social.twitter import TwitterConnector
+
     connector = TwitterConnector()
     url, state, code_verifier = connector.get_auth_url(str(store_id), str(user_id))
-    # Stash return_to so callback can redirect back to the right page
-    pkce_store[state]["return_to"] = return_to
-    return {"auth_url": url, "state": state}
+    await connector.store_pkce_state(state, code_verifier, str(store_id), str(user_id))
+
+    return RedirectResponse(url=url)
 
 
 @router.get("/twitter/callback")
-async def twitter_callback(code: str, state: str):
+async def twitter_callback(
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+):
     """Handle Twitter OAuth callback and store encrypted tokens."""
-    from app.services.social.twitter import TwitterConnector, pkce_store
-    from fastapi.responses import RedirectResponse
 
-    stored = pkce_store.get(state, {})
-    return_to = stored.get("return_to", "/dashboard/ads")
-
-    connector = TwitterConnector()
-    try:
-        account_data = await connector.handle_callback(code, state)
-    except Exception as exc:
+    # User cancelled / denied access
+    if error:
         return RedirectResponse(
-            url=f"http://localhost:5173{return_to}?connected=error&platform=twitter&msg={str(exc)[:80]}"
+            url=f"http://localhost:5173/dashboard/settings?status=cancelled&platform=twitter&error={error}"
         )
 
-    # Map Clerk ID to internal UUID if necessary
-    if supabase and account_data["user_id"].startswith("user_"):
-        try:
-            user_res = (
-                supabase.table("users")
-                .select("id")
-                .eq("clerk_id", account_data["user_id"])
-                .single()
-                .execute()
-            )
-            if user_res.data:
-                account_data["user_id"] = user_res.data["id"]
-        except Exception:
-            pass
+    if not code or not state:
+        raise HTTPException(
+            status_code=400,
+            detail="Missing OAuth callback parameters"
+        )
 
-    # Encrypt tokens before storage
+    from app.services.social.twitter import TwitterConnector
+    connector = TwitterConnector()
+
+    account_data = await connector.handle_callback(code, state)
+
+    account_data["user_id"] = resolve_internal_user_id(account_data["user_id"])
+
     account_data["access_token_encrypted"] = encrypt_token(
         account_data.pop("access_token", "")
     )
+
     if account_data.get("refresh_token"):
         account_data["refresh_token_encrypted"] = encrypt_token(
             account_data.pop("refresh_token", "")
         )
 
-    if supabase:
-        try:
-            supabase.table("social_accounts").upsert(
-                account_data,
-                on_conflict="user_id,platform,platform_user_id",
-            ).execute()
-        except Exception:
-            pass
+    supabase.table("social_accounts").upsert(
+        account_data,
+        on_conflict="user_id,platform,platform_user_id"
+    ).execute()
 
     return RedirectResponse(
-        url=f"http://localhost:5173{return_to}?connected=twitter"
+        url="http://localhost:5173/dashboard/settings?status=success&platform=twitter"
     )
-
 
 # -------------------------------------------------------------------------
 # Facebook / Instagram OAuth

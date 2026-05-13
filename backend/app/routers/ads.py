@@ -22,6 +22,7 @@ from app.models.ads import (
     SocialPublishRequest,
 )
 from app.services.clerk_auth import get_current_user
+from app.utils.user_identity import resolve_internal_user_id
 
 logger = logging.getLogger(__name__)
 
@@ -522,8 +523,6 @@ async def publish_to_social(payload: SocialPublishRequest):
     Dry-run for social publishing. 
     Fetches data and prints to console instead of posting.
     """
-    from app.utils.encryption import decrypt_token
-
     # 1. Fetch Ad Details
     ad_res = (
         supabase.table("generated_ads")
@@ -537,11 +536,13 @@ async def publish_to_social(payload: SocialPublishRequest):
     
     ad = ad_res.data
 
+    resolved_user_id = resolve_internal_user_id(str(ad["user_id"]))
+
     # 2. Fetch Social Account (Twitter)
     account_res = (
         supabase.table("social_accounts")
         .select("*")
-        .eq("user_id", str(ad["user_id"]))
+        .eq("user_id", resolved_user_id)
         .eq("platform", "twitter")
         .single()
         .execute()
@@ -551,18 +552,15 @@ async def publish_to_social(payload: SocialPublishRequest):
     
     account = account_res.data
 
-    # 3. Decrypt Token
-    token = decrypt_token(account["access_token_encrypted"])
-
-    # 4. ACTUAL PUBLISH
+    # 3. ACTUAL PUBLISH
     from app.services.social.twitter import TwitterConnector
     connector = TwitterConnector()
     
     try:
         tweet_id = await connector.publish_post(
-            text=ad["caption"],
-            image_url=ad["image_url"],
-            access_token=token
+            account=account,
+            content=ad["caption"],
+            media_url=ad["image_url"]
         )
     except Exception as e:
         print(f"❌ Twitter Error: {str(e)}")

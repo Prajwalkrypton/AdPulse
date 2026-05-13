@@ -88,6 +88,91 @@ Return ONLY valid JSON.
 
             print(f"Groq error: {e}")
 
+            return {
+                "sentiment_overview": "analysis unavailable",
+                "key_themes": [],
+                "engagement_insights": "analysis unavailable",
+                "audience_sentiment": "unknown",
+                "content_gaps": "analysis unavailable",
+                "recommendations": [],
+                "best_posting_strategy": "analysis unavailable",
+                "trending_topics": [],
+            }
+
+    async def generate_tweet_caption(
+        self,
+        query: str,
+        analysis: Dict,
+        tweets: List[Dict],
+        tone: str = "professional",
+        max_length: int = 280,
+    ) -> Dict:
+
+        tweet_summary = "\n\n".join([
+            f"Tweet {i + 1}: {t.get('username', 'unknown')} — {t.get('text', '')[:220]}"
+            for i, t in enumerate(tweets[:5])
+        ])
+
+        prompt = f"""
+Write a ready-to-post Twitter/X caption based on the analytics below.
+
+Rules:
+- Return ONLY valid JSON.
+- Keep the caption under {max_length} characters.
+- Match this tone: {tone}.
+- Make it sound like a brand post, not a report.
+- Include 1-3 relevant hashtags only if they fit naturally.
+
+Query/topic: {query}
+
+Analytics:
+{json.dumps(analysis, indent=2, ensure_ascii=True)}
+
+Tweet samples:
+{tweet_summary}
+
+Return this JSON shape:
+{{
+  "caption": "",
+  "hashtags": ["#tag1", "#tag2"],
+  "cta": "",
+  "posting_note": ""
+}}
+"""
+
+        try:
+
+            response = self.groq.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                temperature=0.7,
+                max_tokens=500
+            )
+
+            content = response.choices[0].message.content
+
+            return self._clean_json_response(content)
+
+        except Exception as e:
+
+            print(f"Caption generation error: {e}")
+
+            fallback_caption = f"{query}: here’s what the latest Twitter activity is showing."
+            if len(fallback_caption) > max_length:
+                fallback_caption = fallback_caption[: max_length - 3].rstrip() + "..."
+
+            return {
+                "caption": fallback_caption,
+                "hashtags": [],
+                "cta": "",
+                "posting_note": "fallback caption",
+            }
+
     async def analyze_comments(
         self,
         comments: List[Dict]
