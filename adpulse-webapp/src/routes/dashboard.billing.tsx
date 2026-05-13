@@ -5,6 +5,7 @@ import { Zap, Building2, CheckCircle2, Loader2, CreditCard, Clock, ShieldCheck }
 import { useSubscriptionStatus, useCreateSubscription } from "@/hooks/useApiHooks";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
+import { FloatingCrystal } from "@/components/ap/three-scenes";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/billing")({
@@ -26,7 +27,7 @@ const PLANS = [
   {
     key: "pro_monthly",
     name: "Pro",
-    price: "₹2,999",
+    price: "₹100",
     period: "per month",
     color: "border-emerald-400/40 ring-1 ring-emerald-400/20",
     highlight: true,
@@ -44,7 +45,7 @@ const PLANS = [
     cta: "Contact sales",
     disabled: true,
   },
-] as const;
+] satisfies PlanDef[];
 
 function openRazorpay(
   subscriptionId: string,
@@ -74,13 +75,25 @@ function openRazorpay(
   document.body.appendChild(script);
 }
 
+type PlanDef = {
+  key: string;
+  name: string;
+  price: string;
+  period: string;
+  color: string;
+  features: readonly string[];
+  cta: string;
+  disabled: boolean;
+  highlight?: boolean;
+};
+
 function PlanCard({
   plan,
   currentPlan,
   onUpgrade,
   isLoading,
 }: {
-  plan: (typeof PLANS)[number];
+  plan: PlanDef;
   currentPlan: string;
   onUpgrade: (key: string) => void;
   isLoading: boolean;
@@ -95,10 +108,14 @@ function PlanCard({
         plan.highlight && "shadow-[0_0_40px_-10px] shadow-emerald-400/20",
       )}
     >
+      {/* 3D crystal for Pro plan */}
       {plan.highlight && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-gradient px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">
-          Most popular
-        </span>
+        <>
+          <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-gradient px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black z-10">
+            Most popular
+          </span>
+          <FloatingCrystal className="pointer-events-none absolute right-0 top-0 h-40 w-40 opacity-80" />
+        </>
       )}
 
       <div>
@@ -246,9 +263,9 @@ function BillingPage() {
           <span className="text-[10px] uppercase tracking-wider text-gray-500">Last 3 invoices</span>
         </div>
         {[
-          { date: "Apr 28, 2026", amount: "₹2,999", status: "Paid", id: "INV-2026-004" },
-          { date: "Mar 28, 2026", amount: "₹2,999", status: "Paid", id: "INV-2026-003" },
-          { date: "Feb 28, 2026", amount: "₹2,999", status: "Paid", id: "INV-2026-002" },
+          { date: "Apr 28, 2026", amount: "₹100", status: "Paid", id: "INV-2026-004" },
+          { date: "Mar 28, 2026", amount: "₹100", status: "Paid", id: "INV-2026-003" },
+          { date: "Feb 28, 2026", amount: "₹100", status: "Paid", id: "INV-2026-002" },
         ].map((r) => (
           <div key={r.id} className="flex items-center gap-4 border-b border-white/[0.04] px-5 py-3.5 text-sm last:border-0">
             <span className="flex-1 font-mono text-[11px] text-gray-500">{r.id}</span>

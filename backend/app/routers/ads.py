@@ -1,7 +1,8 @@
 """Ad generation endpoints — Gemini-powered copy, image, and voiceover."""
 
+import logging
+from typing import Optional
 from uuid import UUID
-
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
@@ -20,9 +21,10 @@ from app.models.ads import (
     AdPreviewResponse,
     SocialPublishRequest,
 )
-
 from app.services.clerk_auth import get_current_user
 from app.utils.user_identity import resolve_internal_user_id
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ads", tags=["Ad Studio"])
 
@@ -103,12 +105,34 @@ class ImageGenerateRequest(BaseModel):
     style: str = "product_showcase"
 
 
+async def _resolve_internal_user_id(clerk_id: str) -> Optional[str]:
+    """Resolve internal UUID from Clerk ID if possible."""
+    if settings.use_mock_data:
+        return None
+    try:
+        user_res = supabase.table("users").select("id").eq("clerk_id", clerk_id).single().execute()
+        if user_res.data:
+            internal_id = user_res.data["id"]
+            # Validate UUID
+            try:
+                UUID(str(internal_id))
+                return internal_id
+            except (ValueError, TypeError):
+                return None
+    except Exception as e:
+        logger.warning(f"Could not resolve internal UUID for clerk_id {clerk_id}: {e}")
+    return None
+
+
 @router.post("/generate", response_model=AdGenerateResponse)
-async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_current_user)):
+async def generate_ad(payload: AdGenerateRequest, _clerk_id: str = Depends(get_current_user)):
     """
-    Generate AI ad copy variants for a product using Gemini.
-    Stores variants in campaign_variants table.
+    Main ad generation endpoint. 
+    Returns multiple tonal variants with generated copy and images.
     """
+    # 0. Resolve internal user UUID from Clerk ID
+    db_user_id = await _resolve_internal_user_id(_clerk_id)
+
     if settings.use_mock_data:
         mock_ctrs = {"A": 3.6, "B": 4.2, "C": 5.1}
         variants = [
@@ -149,7 +173,7 @@ async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_cu
     from app.services.gemini_service import GeminiService
 
     gemini = GeminiService()
-    pipeline = gemini.generate_full_ad(
+    pipeline = await gemini.generate_full_ad(
         product_name=product.get("title") or "",
         description=product.get("description", "") or "",
     )
@@ -157,21 +181,37 @@ async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_cu
     data = (pipeline or {}).get("data") or {}
     meta = (pipeline or {}).get("meta") or {}
 
-    copy = data.get("copy") or {}
+    copy = data.get("ad_copy") or {}
     sentiment = data.get("sentiment")
     image_url = data.get("image_url")
     status = data.get("status")
     source = meta.get("source")
 
-    variants = [
-        AdVariant(
-            variant_label="A",
-            headline=str(copy.get("headline") or ""),
-            ad_copy=str(copy.get("body") or ""),
-            cta_text=str(copy.get("cta") or "Learn More"),
-            image_url=image_url,
+    variants_data = data.get("variants") or []
+    variants = []
+    for i, v in enumerate(variants_data):
+        variants.append(
+            AdVariant(
+                variant_label=chr(ord("A") + i),
+                headline=str(v.get("headline") or ""),
+                ad_copy=str(v.get("body") or ""),
+                cta_text=str(v.get("cta") or "Learn More"),
+                image_url=v.get("image_url") or image_url,
+                voiceover_url=v.get("voiceover_url"),
+            )
         )
-    ]
+    
+    # If no variants in data, fallback to the single one
+    if not variants:
+        variants = [
+            AdVariant(
+                variant_label="A",
+                headline=str(copy.get("headline") or ""),
+                ad_copy=str(copy.get("body") or ""),
+                cta_text=str(copy.get("cta") or "Learn More"),
+                image_url=image_url,
+            )
+        ]
 
     # Predict CTR for each variant
     for variant in variants:
@@ -186,6 +226,23 @@ async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_cu
         except Exception:
             pass  # CTR prediction is optional
 
+    # Save all variants to generated_ads for the Gallery
+    try:
+        for variant in variants:
+            payload_data = {
+                "product_name": product.get("title") or "Unknown Product",
+                "caption": variant.ad_copy,
+                "image_url": variant.image_url or image_url,
+                "voiceover_url": variant.voiceover_url,
+            }
+            if db_user_id:
+                payload_data["user_id"] = db_user_id
+                
+            supabase.table("generated_ads").insert(payload_data).execute()
+    except Exception as e:
+        logger.warning(f"Failed to save variants to gallery: {e}")
+        pass  # Non-fatal
+
     # Save variants to campaign_variants if a campaign_id was provided
     if payload.campaign_id is not None:
         try:
@@ -198,11 +255,12 @@ async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_cu
                         "headline": v.headline,
                         "cta_text": v.cta_text,
                         "predicted_ctr": v.predicted_ctr,
-                        "image_url": image_url,
+                        "image_url": v.image_url,
                         "impressions": 0,
                         "clicks": 0,
                         "conversions": 0,
                         "is_winner": False,
+                        "voiceover_url": v.voiceover_url,
                     }
                 ).execute()
         except Exception:
@@ -219,8 +277,9 @@ async def generate_ad(payload: AdGenerateRequest, _user_id: str = Depends(get_cu
 
 
 @router.post("/generate-mvp", response_model=AdGenerateMvpResponse)
-async def generate_ad_mvp(payload: AdGenerateRequest, _user_id: str = Depends(get_current_user)):
+async def generate_ad_mvp(payload: AdGenerateRequest, _clerk_id: str = Depends(get_current_user)):
     """Generate a full ad payload using the MVP wrapper response (success/data/meta)."""
+    db_user_id = await _resolve_internal_user_id(_clerk_id)
     if settings.use_mock_data:
         raise HTTPException(status_code=400, detail="MVP pipeline requires USE_MOCK_DATA=false")
 
@@ -246,14 +305,14 @@ async def generate_ad_mvp(payload: AdGenerateRequest, _user_id: str = Depends(ge
     from app.services.gemini_service import GeminiService
 
     gemini = GeminiService()
-    pipeline = gemini.generate_full_ad(
+    pipeline = await gemini.generate_full_ad(
         product_name=product.get("title") or "",
         description=product.get("description", "") or "",
     )
 
     # Ensure variants field is present with AdVariant objects as expected by the model
     data = pipeline.get("data") or {}
-    copy = data.get("copy") or {}
+    copy = data.get("ad_copy") or {}
     image_url = data.get("image_url")
     variants_payload = data.get("variants") or []
     variants: list[AdVariant] = []

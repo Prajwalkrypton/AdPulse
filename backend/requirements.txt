@@ -93,3 +93,16 @@ structlog               # Structured logging
 playwright
 beautifulsoup4
 lxml
+PIL
+
+# -------------------------------------------------------------
+# Object Storage
+# -------------------------------------------------------------
+minio                   # MinIO Python SDK for S3-compatible storage
+
+# -------------------------------------------------------------
+# Document parsing (Knowledge Base ingestion)
+# -------------------------------------------------------------
+pypdf                   # PDF text extraction
+python-docx             # DOCX text extraction
+

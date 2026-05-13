@@ -312,3 +312,139 @@ class CollaborativeFilteringRecommender:
 
     def predict(self, user_id: str, product_ids: list[str]) -> list[float]:
         return [0.5] * len(product_ids)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 2: Knowledge Graph Retrieval — build_product_context
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+async def build_product_context(
+    product_id: str,
+    store_id: str,
+    query: str,
+    top_k: int = 8,
+) -> dict:
+    """
+    Retrieve semantically similar knowledge chunks for a product and return
+    structured brand context for Gemini ad generation.
+
+    Steps:
+    1. Embed the query using text-embedding-004
+    2. Vector search knowledge_chunks via pgvector RPC
+    3. Parse entities from chunk metadata and de-duplicate
+    4. Return structured context dict
+
+    Falls back gracefully to empty context if Supabase/Gemini unavailable.
+    """
+    from app.config import settings as _settings
+
+    empty_context: dict = {
+        "brand_voice": "",
+        "key_features": [],
+        "target_audience": "",
+        "unique_selling_points": [],
+        "competitor_insights": [],
+        "suggested_tone": "professional",
+        "raw_chunks": [],
+    }
+
+    if supabase is None or not _settings.gemini_api_key:
+        return empty_context
+
+    try:
+        from app.services.ingestion_service import search_knowledge_chunks
+        import json as _json
+
+        chunks = await asyncio.to_thread(
+            search_knowledge_chunks,
+            query=query,
+            store_id=store_id,
+            product_id=product_id,
+            top_k=top_k,
+            supabase=supabase,
+            api_key=_settings.gemini_api_key,
+        )
+
+        if not chunks:
+            return empty_context
+
+        # Aggregate entities from all retrieved chunks
+        all_features: list[str] = []
+        all_usps: list[str] = []
+        all_competitors: list[str] = []
+        all_taglines: list[str] = []
+        all_bv_keywords: list[str] = []
+        audience_parts: list[str] = []
+        raw_texts: list[str] = []
+
+        for chunk in chunks:
+            raw_texts.append(chunk.get("chunk_text", ""))
+            try:
+                meta_raw = chunk.get("metadata") or "{}"
+                if isinstance(meta_raw, str):
+                    meta = _json.loads(meta_raw)
+                else:
+                    meta = meta_raw
+
+                entities: dict = meta.get("entities") or {}
+                all_features.extend(entities.get("features") or [])
+                all_usps.extend(entities.get("unique_selling_points") or [])
+                all_competitors.extend(entities.get("competitor_mentions") or [])
+                all_taglines.extend(entities.get("taglines") or [])
+                all_bv_keywords.extend(entities.get("brand_voice_keywords") or [])
+                audience = entities.get("target_audience") or ""
+                if audience:
+                    audience_parts.append(audience)
+            except Exception:
+                pass  # Chunk metadata is optional
+
+        def _dedup(lst: list[str]) -> list[str]:
+            seen: set[str] = set()
+            out: list[str] = []
+            for item in lst:
+                if item and item.lower() not in seen:
+                    seen.add(item.lower())
+                    out.append(item)
+            return out
+
+        features = _dedup(all_features)[:10]
+        usps = _dedup(all_usps)[:6]
+        competitors = _dedup(all_competitors)[:5]
+        bv_keywords = _dedup(all_bv_keywords)[:8]
+        audience = audience_parts[0] if audience_parts else ""
+
+        # Determine suggested tone from brand voice keywords
+        tone = "professional"
+        tone_map = {
+            "playful": "playful", "fun": "playful", "witty": "playful", "quirky": "playful",
+            "luxury": "luxury", "premium": "luxury", "elegant": "luxury", "sophisticated": "luxury",
+            "energetic": "energetic", "bold": "energetic", "dynamic": "energetic", "vibrant": "energetic",
+            "casual": "casual", "friendly": "casual", "warm": "casual", "approachable": "casual",
+        }
+        for kw in bv_keywords:
+            mapped = tone_map.get(kw.lower())
+            if mapped:
+                tone = mapped
+                break
+
+        # Compose brand voice string
+        brand_voice = ""
+        if bv_keywords:
+            brand_voice = f"Brand voice: {', '.join(bv_keywords)}."
+        if all_taglines:
+            brand_voice += f" Key taglines: {'; '.join(_dedup(all_taglines)[:3])}."
+
+        return {
+            "brand_voice": brand_voice,
+            "key_features": features,
+            "target_audience": audience,
+            "unique_selling_points": usps,
+            "competitor_insights": competitors,
+            "suggested_tone": tone,
+            "raw_chunks": raw_texts[:5],
+        }
+
+    except Exception as exc:
+        logger.warning("build_product_context failed: %s", exc)
+        return empty_context
