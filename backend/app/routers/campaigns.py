@@ -227,6 +227,25 @@ async def list_variants(campaign_id: UUID):
     return {"variants": result.data or []}
 
 
+@router.post("/{campaign_id}/variants")
+async def create_variant(campaign_id: UUID, payload: VariantUpdate):
+    """Save a generated ad as a variant of a campaign."""
+    data = payload.model_dump(mode="json", exclude_none=True)
+    data["campaign_id"] = str(campaign_id)
+    # Ensure a label if missing
+    if "variant_label" not in data:
+        data["variant_label"] = "AI Variant"
+
+    if settings.use_mock_data:
+        return {"id": "mock-variant", **data}
+
+    assert supabase is not None
+    result = supabase.table("campaign_variants").insert(data).execute()
+    if not result.data:
+        raise HTTPException(status_code=500, detail="Failed to save variant")
+    return result.data[0]
+
+
 @router.put("/{campaign_id}/variants/{variant_id}")
 async def update_variant(campaign_id: UUID, variant_id: UUID, payload: VariantUpdate):
     data = payload.model_dump(mode="json", exclude_none=True)

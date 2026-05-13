@@ -32,14 +32,29 @@ export const api = {
   getCampaigns:       (storeId: string, token?: string | null) => fetchApi<any>(`/campaigns?store_id=${storeId}`, {}, token),
   getCampaign:        (id: string,      token?: string | null) => fetchApi<any>(`/campaigns/${id}`, {}, token),
   createCampaign:     (data: any,       token?: string | null) => fetchApi<any>("/campaigns", { method: "POST", body: JSON.stringify(data) }, token),
+  createVariant:      (campaignId: string, data: any, token?: string | null) => fetchApi<any>(`/campaigns/${campaignId}/variants`, { method: "POST", body: JSON.stringify(data) }, token),
   generateAds:        (data: any,       token?: string | null) => fetchApi<any>("/ads/generate", { method: "POST", body: JSON.stringify(data) }, token),
+  generateVoiceover:  (data: any,       token?: string | null) => fetchApi<{ audio_url: string }>("/ads/generate-voiceover", { method: "POST", body: JSON.stringify(data) }, token),
   getAnalytics:       (storeId: string, token?: string | null) => fetchApi<any>(`/analytics?store_id=${storeId}`, {}, token),
   getProducts:        (storeId: string, token?: string | null) => fetchApi<any>(`/products?store_id=${storeId}`, {}, token),
+  createProduct:      (data: any,       token?: string | null) => fetchApi<any>("/products", { method: "POST", body: JSON.stringify(data) }, token),
   getRecommendations: (storeId: string, token?: string | null) => fetchApi<any>(`/recommendations/${storeId}`, {}, token),
   getCrmContacts:     (storeId: string, token?: string | null) => fetchApi<any>(`/crm/leads?store_id=${storeId}`, {}, token),
   getPipelines:       (storeId: string, token?: string | null) => fetchApi<any>(`/pipeline?store_id=${storeId}`, {}, token),
   getGalleryAds:      (token?: string | null) => fetchApi<any>("/ads/gallery", {}, token),
   publishAd:          (adId: string, token?: string | null) => fetchApi<any>("/ads/publish", { method: "POST", body: JSON.stringify({ ad_id: adId }) }, token),
+
+  // Boilerplate Engine
+  discoverTrends: (industry: string, niche: string, token?: string | null) => 
+    fetchApi<any>(`/boilerplates/discover?industry=${industry}&niche=${niche}`, {}, token),
+  getTemplates: (industry: string, token?: string | null) => 
+    fetchApi<any>(`/boilerplates/templates?industry=${industry}`, {}, token),
+
+  // AI Assistant
+  suggestStrategy: (data: any, token?: string | null) => 
+    fetchApi<any>("/assistant/suggest-strategy", { method: "POST", body: JSON.stringify(data) }, token),
+  refineVoice: (data: any, token?: string | null) => 
+    fetchApi<any>("/assistant/refine-voice", { method: "POST", body: JSON.stringify(data) }, token),
 
   createSubscription: (data: { plan: string; user_id: string }, token?: string | null) =>
     fetchApi<{ razorpay_subscription_id: string; plan: string; key_id: string }>(

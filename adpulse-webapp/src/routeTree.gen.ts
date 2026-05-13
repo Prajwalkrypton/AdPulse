@@ -28,6 +28,7 @@ import { Route as DashboardGalleryRouteImport } from './routes/dashboard.gallery
 import { Route as DashboardCrmRouteImport } from './routes/dashboard.crm'
 import { Route as DashboardCanvasRouteImport } from './routes/dashboard.canvas'
 import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campaigns'
+import { Route as DashboardBoilerplatesRouteImport } from './routes/dashboard.boilerplates'
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
 import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
 import { Route as DashboardAdsRouteImport } from './routes/dashboard.ads'
@@ -129,6 +130,11 @@ const DashboardCampaignsRoute = DashboardCampaignsRouteImport.update({
   path: '/campaigns',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardBoilerplatesRoute = DashboardBoilerplatesRouteImport.update({
+  id: '/boilerplates',
+  path: '/boilerplates',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardBillingRoute = DashboardBillingRouteImport.update({
   id: '/billing',
   path: '/billing',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
+  '/dashboard/boilerplates': typeof DashboardBoilerplatesRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/canvas': typeof DashboardCanvasRoute
   '/dashboard/crm': typeof DashboardCrmRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
+  '/dashboard/boilerplates': typeof DashboardBoilerplatesRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/canvas': typeof DashboardCanvasRoute
   '/dashboard/crm': typeof DashboardCrmRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/dashboard/ads': typeof DashboardAdsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
+  '/dashboard/boilerplates': typeof DashboardBoilerplatesRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/canvas': typeof DashboardCanvasRoute
   '/dashboard/crm': typeof DashboardCrmRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/dashboard/ads'
     | '/dashboard/analytics'
     | '/dashboard/billing'
+    | '/dashboard/boilerplates'
     | '/dashboard/campaigns'
     | '/dashboard/canvas'
     | '/dashboard/crm'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/dashboard/ads'
     | '/dashboard/analytics'
     | '/dashboard/billing'
+    | '/dashboard/boilerplates'
     | '/dashboard/campaigns'
     | '/dashboard/canvas'
     | '/dashboard/crm'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/dashboard/ads'
     | '/dashboard/analytics'
     | '/dashboard/billing'
+    | '/dashboard/boilerplates'
     | '/dashboard/campaigns'
     | '/dashboard/canvas'
     | '/dashboard/crm'
@@ -445,6 +457,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCampaignsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/boilerplates': {
+      id: '/dashboard/boilerplates'
+      path: '/boilerplates'
+      fullPath: '/dashboard/boilerplates'
+      preLoaderRoute: typeof DashboardBoilerplatesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/billing': {
       id: '/dashboard/billing'
       path: '/billing'
@@ -481,6 +500,7 @@ interface DashboardRouteChildren {
   DashboardAdsRoute: typeof DashboardAdsRoute
   DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
   DashboardBillingRoute: typeof DashboardBillingRoute
+  DashboardBoilerplatesRoute: typeof DashboardBoilerplatesRoute
   DashboardCampaignsRoute: typeof DashboardCampaignsRoute
   DashboardCanvasRoute: typeof DashboardCanvasRoute
   DashboardCrmRoute: typeof DashboardCrmRoute
@@ -500,6 +520,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAdsRoute: DashboardAdsRoute,
   DashboardAnalyticsRoute: DashboardAnalyticsRoute,
   DashboardBillingRoute: DashboardBillingRoute,
+  DashboardBoilerplatesRoute: DashboardBoilerplatesRoute,
   DashboardCampaignsRoute: DashboardCampaignsRoute,
   DashboardCanvasRoute: DashboardCanvasRoute,
   DashboardCrmRoute: DashboardCrmRoute,

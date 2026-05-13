@@ -1,12 +1,18 @@
-import { useState, useEffect, useCallback } from "react";
-import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
+import { useState, useEffect, useRef } from "react";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { HologramScreen } from "@/components/ap/three-scenes";
 import {
-  Wand2, Image as ImageIcon, Check, Loader2, Database,
-  ChevronDown, ChevronRight, Copy, Send, RefreshCw, ExternalLink,
-  Twitter, Instagram, Facebook, Unlink, Zap, BarChart3, Edit3,
-  CheckCircle2, AlertCircle, ImagePlus,
+  Sparkles,
+  Pause,
+  Play,
+  RefreshCw,
+  Wand2,
+  Image as ImageIcon,
+  Check,
+  Loader2,
+  FileText,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,13 +20,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
 import { PlatformIcon } from "@/components/ap/platform-icon";
-import {
-  useGenerateAds, useProducts, useProductContext,
-  useSocialAccounts, useTwitterAuthUrl, useUnlinkSocialAccount,
-  usePublishAdToSocial, useGalleryItems,
+import { 
+  useGenerateAds, 
+  useProducts, 
+  useVoiceover, 
+  useCampaigns, 
+  useCreateVariant 
 } from "@/hooks/useApiHooks";
-import { useAuth, useUser } from "@clerk/tanstack-react-start";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type Platform = "instagram" | "facebook" | "x";
 
@@ -53,11 +61,22 @@ export const Route = createFileRoute("/dashboard/ads")({
   component: AdStudio,
 });
 
-// ── Platform-specific ad previews ────────────────────────────────────────────
-
-function TwitterPreview({ headline, body, username = "aurorastudios" }: { headline?: string; body?: string; username?: string }) {
-  const text = [headline, body].filter(Boolean).join(" — ") || "Your tweet preview will appear here…";
-  const remaining = 280 - text.length;
+function PreviewMock({
+  platform,
+  headline,
+  body,
+  imageUrl,
+}: {
+  platform: Platform;
+  headline?: string;
+  body?: string;
+  imageUrl?: string;
+}) {
+  const labels: Record<Platform, string> = {
+    instagram: "Instagram",
+    facebook: "Facebook",
+    x: "X (Twitter)",
+  };
   return (
     <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4 font-sans">
       <div className="flex items-start gap-3">
@@ -89,327 +108,107 @@ function TwitterPreview({ headline, body, username = "aurorastudios" }: { headli
             </span>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function InstagramPreview({ headline, body, username = "aurora.studios" }: { headline?: string; body?: string; username?: string }) {
-  return (
-    <div className="rounded-2xl border border-pink-500/20 bg-black overflow-hidden font-sans">
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <div className="h-8 w-8 rounded-full bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-0.5">
-          <div className="h-full w-full rounded-full bg-black" />
-        </div>
-        <span className="text-sm font-semibold text-white">{username}</span>
-        <span className="ml-auto text-xs text-blue-400 font-semibold">Follow</span>
-      </div>
-      <div className="aspect-square bg-gradient-to-br from-pink-500/40 via-purple-500/30 to-orange-500/30 flex items-center justify-center relative">
-        <ImageIcon className="h-10 w-10 text-white/30" />
-        <div className="absolute bottom-3 left-3 right-3">
-          <p className="text-lg font-bold text-white drop-shadow-lg leading-tight">{headline || "Glow into summer ✨"}</p>
-        </div>
-      </div>
-      <div className="px-3 py-2.5">
-        <div className="flex items-center gap-3 mb-2">
-          {["❤️", "💬", "↗️"].map((e, i) => <button key={i} className="text-lg hover:scale-110 transition-transform">{e}</button>)}
-          <button className="ml-auto text-lg hover:scale-110 transition-transform">🔖</button>
-        </div>
-        <p className="text-xs text-white leading-relaxed">
-          <span className="font-semibold">{username} </span>
-          {body || "Soft skin, brighter days. Discover the Aurora summer drop — limited release."}
-          <span className="text-blue-400"> #auroraglow #skincare #glow</span>
-        </p>
-        <p className="mt-1 text-[10px] text-gray-500">Sponsored</p>
-      </div>
-    </div>
-  );
-}
-
-function FacebookPreview({ headline, body, cta = "Shop Now" }: { headline?: string; body?: string; cta?: string }) {
-  return (
-    <div className="rounded-2xl border border-blue-500/20 bg-[#18191a] overflow-hidden font-sans">
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600" />
-        <div>
-          <p className="text-sm font-semibold text-white">Aurora Studios</p>
-          <p className="text-[10px] text-gray-400">Sponsored · 🌐</p>
-        </div>
-      </div>
-      <p className="px-3 pb-2 text-sm text-gray-200">{body || "Your skin deserves the best. Shop Aurora's premium range — clinically tested and loved by thousands."}</p>
-      <div className="aspect-video bg-gradient-to-br from-blue-500/30 via-indigo-500/20 to-purple-500/20 flex items-center justify-center">
-        <ImageIcon className="h-10 w-10 text-white/30" />
-      </div>
-      <div className="flex items-center justify-between border-t border-white/5 bg-[#242526] px-3 py-2.5">
-        <div>
-          <p className="text-[10px] text-gray-400 uppercase tracking-wider">aurorastudios.com</p>
-          <p className="text-sm font-semibold text-white">{headline || "Shop Aurora — Glow Brighter"}</p>
-        </div>
-        <button className="rounded-md bg-[#3a3b3c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4a4b4c] transition-colors">
-          {cta}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ── Social account connection strip ──────────────────────────────────────────
-
-function ConnectBadge({
-  platform, account, onConnect, onDisconnect, connecting,
-}: {
-  platform: Platform;
-  account?: any;
-  onConnect: () => void;
-  onDisconnect: (id: string) => void;
-  connecting: boolean;
-}) {
-  const icons = { x: <Twitter className="h-3.5 w-3.5" />, instagram: <Instagram className="h-3.5 w-3.5" />, facebook: <Facebook className="h-3.5 w-3.5" /> };
-  const labels = { x: "X / Twitter", instagram: "Instagram", facebook: "Facebook" };
-  const connected = !!account;
-
-  return (
-    <div className={cn(
-      "flex items-center gap-2.5 rounded-xl px-3 py-2 ring-1 transition-all",
-      connected
-        ? "bg-emerald-500/5 ring-emerald-400/20"
-        : "bg-white/[0.02] ring-white/10 hover:ring-white/20",
-    )}>
-      <span className={connected ? "text-emerald-300" : "text-gray-500"}>{icons[platform]}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-white leading-none">{labels[platform]}</p>
-        {connected ? (
-          <p className="mt-0.5 text-[10px] text-emerald-400 leading-none truncate">@{account.platform_username || "connected"}</p>
-        ) : (
-          <p className="mt-0.5 text-[10px] text-gray-500 leading-none">Not connected</p>
-        )}
-      </div>
-      {connected ? (
-        <button
-          onClick={() => onDisconnect(account.id)}
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-gray-400 hover:bg-rose-500/10 hover:text-rose-400 transition-colors"
-        >
-          <Unlink className="h-3 w-3" /> Unlink
-        </button>
-      ) : (
-        <button
-          onClick={onConnect}
-          disabled={connecting || platform !== "x"}
-          className={cn(
-            "flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-all",
-            platform === "x"
-              ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-60"
-              : "bg-white/5 text-gray-500 cursor-not-allowed",
-          )}
-          title={platform !== "x" ? "Coming soon" : undefined}
-        >
-          {connecting ? <Loader2 className="h-3 w-3 animate-spin" /> : <ExternalLink className="h-3 w-3" />}
-          {platform === "x" ? "Connect" : "Soon"}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ── KB Context panel ──────────────────────────────────────────────────────────
-
-function KgContextPanel({ context }: { context: any }) {
-  const [open, setOpen] = useState(false);
-  if (!context?.has_knowledge_base) return null;
-  return (
-    <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 overflow-hidden"
-    >
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-2 px-3 py-2.5 text-xs text-emerald-300 hover:bg-white/[0.02] transition-colors"
-      >
-        <Database className="h-3.5 w-3.5" />
-        <span className="font-medium">KB context loaded</span>
-        <span className="ml-auto text-[10px] text-emerald-400/70">{context.chunk_count ?? 0} chunks</span>
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden">
-            <div className="space-y-2 border-t border-emerald-400/10 px-3 pb-3 pt-2.5 text-[11px]">
-              {context.brand_voice && (
-                <div><span className="text-emerald-400/80">Brand Voice</span><p className="mt-0.5 text-gray-300">{context.brand_voice}</p></div>
-              )}
-              {context.target_audience && (
-                <div><span className="text-emerald-400/80">Audience</span><p className="mt-0.5 text-gray-300">{context.target_audience}</p></div>
-              )}
-              {context.unique_selling_points?.length > 0 && (
-                <div>
-                  <span className="text-emerald-400/80">USPs</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {context.unique_selling_points.slice(0, 4).map((u: string) => (
-                      <span key={u} className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-gray-300">{u}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {context.key_features?.length > 0 && (
-                <div>
-                  <span className="text-emerald-400/80">Features</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {context.key_features.slice(0, 5).map((f: string) => (
-                      <span key={f} className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-300">{f}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
-// ── Variant card with inline editing ─────────────────────────────────────────
-
-function VariantCard({
-  variant, index, platform, onPublish, isPublishing, hasConnected,
-}: {
-  variant: any;
-  index: number;
-  platform: Platform;
-  onPublish: (v: any) => void;
-  isPublishing: boolean;
-  hasConnected: boolean;
-}) {
-  const [headline, setHeadline] = useState(variant.headline || "");
-  const [copy, setCopy] = useState(variant.ad_copy || "");
-  const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const combined = `${headline} — ${copy}`;
-  const limit = CHAR_LIMITS[platform];
-  const charCount = combined.length;
-  const pct = Math.min(charCount / limit, 1);
-  const overLimit = charCount > limit;
-
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(combined);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }, [combined]);
-
-  const ctrColors = variant.predicted_ctr
-    ? variant.predicted_ctr >= 4.5 ? "text-emerald-300" : variant.predicted_ctr >= 3 ? "text-amber-300" : "text-gray-400"
-    : "text-gray-500";
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.07 }}
-    >
-      <GlassCard className="overflow-hidden p-0 hover:ring-1 hover:ring-emerald-400/15 transition-all">
-        {/* Header */}
-        <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15 text-[10px] font-bold text-emerald-300">
-            {variant.variant_label}
-          </span>
-          <span className="text-xs text-gray-400">Variant {variant.variant_label}</span>
-          {variant.predicted_ctr != null && (
-            <span className={cn("ml-auto flex items-center gap-1 text-xs font-semibold", ctrColors)}>
-              <BarChart3 className="h-3 w-3" />
-              {variant.predicted_ctr.toFixed(1)}% CTR
-            </span>
-          )}
-        </div>
-
-        {/* Body */}
-        <div className="p-4 space-y-3">
-          {/* Image placeholder */}
-          <div className="relative h-24 overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-purple-500/10 flex items-center justify-center">
-            <ImageIcon className="h-7 w-7 text-white/20" />
-            <Link
-              to="/dashboard/gallery"
-              className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 bg-black/40 transition-opacity text-[11px] font-medium text-white gap-1.5"
-            >
-              <ImagePlus className="h-4 w-4" /> Pick from Gallery
-            </Link>
-          </div>
-
-          {/* Headline */}
-          {editing ? (
-            <Input
-              value={headline}
-              onChange={(e) => setHeadline(e.target.value)}
-              className="glass border-white/10 text-sm font-semibold"
-              placeholder="Headline"
+        <div className="relative mt-3 h-44 overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20">
+          {imageUrl && (
+            <img
+              src={imageUrl}
+              alt="Ad Creative"
+              className="absolute inset-0 h-full w-full object-cover"
             />
-          ) : (
-            <p className="text-sm font-semibold text-white leading-snug">{headline || "—"}</p>
           )}
-
-          {/* Copy */}
-          {editing ? (
-            <Textarea
-              value={copy}
-              onChange={(e) => setCopy(e.target.value)}
-              className="glass border-white/10 text-xs resize-none"
-              rows={3}
-              placeholder="Ad copy…"
-            />
-          ) : (
-            <p className="text-xs text-gray-400 line-clamp-3 leading-relaxed">{copy || "—"}</p>
-          )}
-
-          {/* Char meter */}
-          <div className="space-y-1">
-            <div className="h-1 w-full rounded-full bg-white/5 overflow-hidden">
-              <div
-                className={cn("h-full rounded-full transition-all", overLimit ? "bg-rose-500" : pct > 0.8 ? "bg-amber-400" : "bg-emerald-400")}
-                style={{ width: `${pct * 100}%` }}
-              />
-            </div>
-            <p className={cn("text-right text-[10px]", overLimit ? "text-rose-400" : "text-gray-600")}>
-              {charCount} / {limit} chars
+          <div className="absolute inset-0 bg-black/20" />
+          <div className="absolute inset-0 flex items-end p-4">
+            <p className="text-lg font-bold text-white drop-shadow">
+              {headline || "Glow into summer ✨"}
             </p>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-1.5 border-t border-white/5 px-3 py-2.5">
-          <button
-            onClick={() => setEditing((e) => !e)}
-            className={cn(
-              "flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-medium transition-colors",
-              editing ? "bg-emerald-500/15 text-emerald-300" : "text-gray-400 hover:text-white hover:bg-white/5",
-            )}
-          >
-            <Edit3 className="h-3 w-3" /> {editing ? "Done" : "Edit"}
-          </button>
-          <button
-            onClick={handleCopy}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
-          >
-            {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-            {copied ? "Copied" : "Copy"}
-          </button>
-          <button
-            onClick={() => onPublish({ ...variant, headline, ad_copy: copy })}
-            disabled={!hasConnected || isPublishing || overLimit}
-            className={cn(
-              "ml-auto flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-all",
-              hasConnected && !overLimit
-                ? "bg-emerald-gradient text-black hover:opacity-90"
-                : "bg-white/5 text-gray-500 cursor-not-allowed",
-            )}
-            title={!hasConnected ? "Connect a platform first" : overLimit ? "Text exceeds platform limit" : "Publish"}
-          >
-            {isPublishing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-            Publish
-          </button>
+function Waveform({ audioUrl }: { audioUrl?: string }) {
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [time, setTime] = useState(0);
+
+  useEffect(() => {
+    let frame: number;
+    const animate = () => {
+      if (playing) {
+        setTime((t) => t + 0.1);
+      }
+      frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  // Handle URL changes
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlaying(false);
+    }
+  }, [audioUrl]);
+
+  const togglePlay = () => {
+    if (!audioUrl) return;
+    if (!audioRef.current) {
+      const audio = new Audio(audioUrl);
+      audio.onended = () => setPlaying(false);
+      audioRef.current = audio;
+      audio.play().catch(console.error);
+      setPlaying(true);
+    } else {
+      if (playing) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play().catch(console.error);
+      }
+      setPlaying(!playing);
+    }
+  };
+
+  return (
+    <GlassCard className="p-4">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={togglePlay}
+          disabled={!audioUrl}
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-black transition-all duration-500 disabled:opacity-50",
+            audioUrl ? "bg-emerald-gradient glow-emerald scale-105" : "bg-white/10 text-white/40",
+            playing && "ring-4 ring-emerald-500/20"
+          )}
+        >
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-0.5" />}
+        </button>
+        <div className="flex h-12 flex-1 items-center gap-[3px] px-2">
+          {Array.from({ length: 40 }).map((_, i) => {
+            const seed = i / 4;
+            const h = 0.2 + Math.abs(Math.sin(seed + (playing ? time : 0))) * 0.7;
+            return (
+              <motion.div
+                key={i}
+                animate={{ height: `${h * 100}%` }}
+                transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                className={cn(
+                  "flex-1 rounded-full transition-colors duration-500",
+                  playing ? "bg-emerald-400 glow-emerald-sm" : "bg-white/10"
+                )}
+              />
+            );
+          })}
         </div>
-      </GlassCard>
-    </motion.div>
+        <div className="flex flex-col items-end">
+          <span className="font-mono text-[10px] uppercase tracking-tighter text-emerald-300">
+            {playing ? "Playing" : audioUrl ? "Ready" : "Empty"}
+          </span>
+          <span className="font-mono text-xs text-gray-500">
+            {audioUrl ? "0:12" : "--:--"}
+          </span>
+        </div>
+      </div>
+    </GlassCard>
   );
 }
 
@@ -419,37 +218,38 @@ const DUMMY_PRODUCT_UUID = "00000000-0000-0000-0000-000000000001";
 const TONES = ["Playful", "Bold", "Minimalist", "Luxury", "Urgent"];
 
 function AdStudio() {
-  const { connected } = useSearch({ from: "/dashboard/ads" });
-  const { userId } = useAuth();
-  const { user } = useUser();
+  const routerState = useRouterState();
+  const incomingBlueprint = (routerState.location.state as any)?.blueprint;
 
   const [tone, setTone] = useState("Playful");
   const [platforms, setPlatforms] = useState<Platform[]>(["x", "instagram"]);
   const [activePlatform, setActivePlatform] = useState<Platform>("x");
   const [brandVoice, setBrandVoice] = useState("Warm, witty, slightly poetic. Avoid jargon.");
   const [cta, setCta] = useState("Shop the drop");
-  const [useKb, setUseKb] = useState(false);
-  const [selectedProductIdx, setSelectedProductIdx] = useState(0);
-  const [publishingId, setPublishingId] = useState<string | null>(null);
-  const [successBanner, setSuccessBanner] = useState(connected === "twitter" ? "Twitter connected successfully!" : "");
+  const [blueprint, setBlueprint] = useState<string | null>(incomingBlueprint || null);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string>("");
+
+  const { mutate: refine, isPending: isRefining } = useRefineVoice();
+  const { data: campaignsData } = useCampaigns();
+  const { mutate: saveVariant, isPending: isSaving } = useCreateVariant();
+
+  const campaigns = campaignsData?.items ?? [];
+
+  const handleRefine = () => {
+    if (!brandVoice.trim()) return;
+    refine({ raw_voice: brandVoice }, {
+      onSuccess: (data: any) => setBrandVoice(data.refined_voice)
+    });
+  };
+
+  const tones = ["Playful", "Bold", "Minimalist", "Luxury"];
 
   const { data: productsData } = useProducts();
   const products = productsData?.items ?? [];
   const selectedProduct = products[selectedProductIdx];
 
-  const { data: socialData } = useSocialAccounts(userId ?? undefined);
-  const socialAccounts: any[] = socialData?.accounts ?? [];
-  const twitterAccount = socialAccounts.find((a) => a.platform === "twitter");
-
-  const { mutate: getAuthUrl, isPending: connectingTwitter } = useTwitterAuthUrl();
-  const { mutate: unlink } = useUnlinkSocialAccount();
-  const { mutate: publish, isPending: isPublishing } = usePublishAdToSocial();
-
-  const { data: kgContext } = useProductContext(
-    useKb ? (selectedProduct?.id ?? DUMMY_PRODUCT_UUID) : undefined,
-    STORE_ID,
-    `Generate a ${tone.toLowerCase()} ad campaign`,
-  );
+  const [selectedProductIdx, setSelectedProductIdx] = useState(0);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
 
   const {
     mutate: generate,
@@ -458,71 +258,94 @@ function AdStudio() {
     reset,
   } = useGenerateAds();
 
-  // Clear banner after 4s
-  useEffect(() => {
-    if (!successBanner) return;
-    const t = setTimeout(() => setSuccessBanner(""), 4000);
-    return () => clearTimeout(t);
-  }, [successBanner]);
+  const {
+    mutate: generateVoiceover,
+    data: voiceoverData,
+    isPending: isGeneratingVoice,
+  } = useVoiceover();
 
-  const togglePlatform = (p: Platform) => {
-    setPlatforms((arr) => {
-      const next = arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p];
-      if (next.length > 0 && !next.includes(activePlatform)) setActivePlatform(next[0]);
-      return next;
+  const togglePlatform = (p: Platform) =>
+    setPlatforms((arr) => (arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]));
+
+  const handleSaveToCampaign = () => {
+    if (!selectedCampaignId) {
+      toast.error("Please select a campaign first.");
+      return;
+    }
+    const currentAd = variants[selectedVariantIdx];
+    if (!currentAd) return;
+
+    saveVariant({
+      campaignId: selectedCampaignId,
+      data: {
+        variant_label: `AI Variant - ${tone}`,
+        headline: currentAd.headline,
+        ad_copy: currentAd.ad_copy,
+        cta_text: currentAd.cta_text,
+        image_url: currentAd.image_url,
+        voiceover_url: currentAd.voiceover_url
+      }
+    }, {
+      onSuccess: () => toast.success("Ad saved to campaign!")
     });
   };
 
   const handleGenerate = () => {
+    const selectedProduct = products[selectedProductIdx];
+    setSelectedVariantIdx(0); // Reset selection on new generation
+    
+    // Combine brand voice with blueprint for the prompt
+    const finalContext = blueprint 
+      ? `${brandVoice}\n\nSTRICTLY FOLLOW THIS AD STRUCTURE:\n${blueprint}`
+      : brandVoice;
+
     generate({
-      store_id: STORE_ID,
+      store_id: DUMMY_STORE_UUID,
       product_id: selectedProduct?.id ?? DUMMY_PRODUCT_UUID,
       platforms: platforms.map((p) => (p === "x" ? "twitter" : p)),
-      tone: (kgContext?.suggested_tone || tone).toLowerCase(),
-      brand_voice: kgContext?.brand_voice || brandVoice,
-      cta_text: cta,
+      tone: tone.toLowerCase(),
+      brand_voice: finalContext,
       num_variants: 3,
-      use_knowledge_base: useKb,
     });
   };
 
-  const handleTwitterConnect = () => {
-    getAuthUrl(
-      { storeId: STORE_ID, userId: userId ?? "", returnTo: "/dashboard/ads" },
-      {
-        onSuccess: (data) => {
-          window.location.href = data.auth_url;
-        },
-      },
-    );
-  };
-
-  const handlePublish = (variant: any) => {
-    if (!variant.id) {
-      setSuccessBanner("Publish requires a saved ad ID — generate first.");
-      return;
-    }
-    setPublishingId(variant.id);
-    publish(variant.id, {
-      onSuccess: (res) => {
-        setSuccessBanner(`Published to @${res.platform_username}!`);
-        setPublishingId(null);
-      },
-      onError: (err: any) => {
-        setSuccessBanner(`Publish failed: ${err.message}`);
-        setPublishingId(null);
-      },
-    });
-  };
-
-  const defaultVariants = [
-    { variant_label: "A", headline: "Glow brighter", ad_copy: "Click Generate to create AI-powered ad variants.", predicted_ctr: undefined },
-    { variant_label: "B", headline: "Shine different", ad_copy: "Powered by Gemini AI — optimized per platform.", predicted_ctr: undefined },
-    { variant_label: "C", headline: "Aurora awaits", ad_copy: "Platform-optimized copy generated in seconds.", predicted_ctr: undefined },
+  const variants: Array<{
+    variant_label: string;
+    headline: string;
+    ad_copy: string;
+    cta_text: string;
+    image_url?: string;
+    voiceover_url?: string;
+    predicted_ctr?: number;
+  }> = generatedData?.variants ?? [
+    {
+      variant_label: "A",
+      headline: "Glow brighter",
+      ad_copy: "Click Generate to create AI-powered variants.",
+      cta_text: "Shop Now",
+      predicted_ctr: undefined,
+    },
+    {
+      variant_label: "B",
+      headline: "Shine different",
+      ad_copy: "Powered by Gemini AI.",
+      cta_text: "Learn More",
+      predicted_ctr: undefined,
+    },
+    {
+      variant_label: "C",
+      headline: "Aurora awaits",
+      ad_copy: "Platform-optimized copy generated in seconds.",
+      cta_text: "Try Now",
+      predicted_ctr: undefined,
+    },
   ];
 
-  const variants = generatedData?.variants?.length ? generatedData.variants : defaultVariants;
-  const activeVariant = variants[0];
+  const selectedVariant = variants[selectedVariantIdx] || variants[0];
+  const previewHeadline = selectedVariant?.headline;
+  const previewBody = selectedVariant?.ad_copy;
+  const previewImage = selectedVariant?.image_url;
+  const previewVoiceover = selectedVariant?.voiceover_url;
 
   return (
     <div className="space-y-5">
@@ -605,6 +428,23 @@ function AdStudio() {
       <div className="grid gap-5 xl:grid-cols-[340px_1fr_1fr]">
         {/* ── Config panel ──────────────────────────────────── */}
         <div className="space-y-4">
+          {blueprint && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+              <GlassCard className="p-4 border-emerald-500/30 bg-emerald-500/5">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 text-emerald-400">
+                    <FileText className="h-4 w-4" />
+                    <span className="text-xs font-bold uppercase tracking-wider">Blueprint Active</span>
+                  </div>
+                  <button onClick={() => setBlueprint(null)} className="text-gray-500 hover:text-white transition-colors">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <p className="text-[10px] text-gray-400 line-clamp-2 italic">"{blueprint}"</p>
+              </GlassCard>
+            </motion.div>
+          )}
+
           <GlassCard className="p-5">
             <h3 className="mb-4 text-sm font-semibold">Configuration</h3>
             <div className="space-y-4">
@@ -671,86 +511,175 @@ function AdStudio() {
                   })}
                 </div>
               </div>
+              <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs text-gray-500 uppercase font-black tracking-widest">Brand Voice</Label>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-7 px-2 text-[10px] text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+                  onClick={handleRefine}
+                  disabled={isRefining}
+                >
+                  {isRefining ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                  Refine with AI
+                </Button>
+              </div>
+              <Textarea
+                className="h-28 glass border-white/5 focus:border-emerald-500/30 transition-all text-sm leading-relaxed"
+                value={brandVoice}
+                onChange={(e) => setBrandVoice(e.target.value)}
+                placeholder="How should your brand sound?"
+              />
+            </div>
+              <div className="space-y-3">
+                <Label className="text-xs text-gray-500 uppercase font-black tracking-widest">Target Campaign</Label>
+                <select 
+                  className="flex h-9 w-full rounded-md border border-white/5 bg-white/[0.03] px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
+                  value={selectedCampaignId}
+                  onChange={e => setSelectedCampaignId(e.target.value)}
+                >
+                  <option value="" disabled>Select a Campaign</option>
+                  {campaigns.map((c: any) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
 
-              {/* Brand voice */}
               <div>
-                <Label className="text-xs">Brand voice</Label>
-                <Textarea
-                  className="mt-1.5 glass border-white/10 text-sm resize-none"
-                  value={brandVoice}
-                  onChange={(e) => setBrandVoice(e.target.value)}
-                  rows={2}
+                <Label>CTA</Label>
+                <Input
+                  className="mt-1.5 glass border-white/10"
+                  value={cta}
+                  onChange={(e) => setCta(e.target.value)}
+                  placeholder="Shop the drop"
                 />
               </div>
 
-              {/* CTA */}
-              <div>
-                <Label className="text-xs">Call to action</Label>
-                <Input className="mt-1.5 glass border-white/10 text-sm" value={cta} onChange={(e) => setCta(e.target.value)} />
-              </div>
-
-              {/* KB toggle */}
-              <button
-                onClick={() => setUseKb((v) => !v)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs ring-1 transition-all",
-                  useKb ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/25" : "bg-white/[0.03] text-gray-400 ring-white/10 hover:ring-white/20",
-                )}
+              <Button
+                onClick={handleGenerate}
+                disabled={isGenerating}
+                className="w-full bg-emerald-gradient text-black font-black uppercase tracking-widest h-12 shadow-glow-emerald hover:opacity-90 transition-all"
               >
-                <Database className="h-3.5 w-3.5" />
-                <span className="font-medium">Use Knowledge Base</span>
-                <div className={cn("ml-auto h-4 w-8 rounded-full transition-colors relative", useKb ? "bg-emerald-500" : "bg-white/10")}>
-                  <div className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all", useKb ? "left-4" : "left-0.5")} />
-                </div>
-              </button>
+                {isGenerating ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Sparkles className="h-5 w-5 mr-2" />}
+                {isGenerating ? "Analyzing & Generating..." : "Generate Creative Burst"}
+              </Button>
 
-              {kgContext && <KgContextPanel context={kgContext} />}
+              {generatedData && (
+                <Button
+                  variant="outline"
+                  onClick={handleSaveToCampaign}
+                  disabled={isSaving || !selectedCampaignId}
+                  className="w-full border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 h-12 font-black uppercase tracking-widest mt-2"
+                >
+                  {isSaving ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <FileText className="h-5 w-5 mr-2" />}
+                  Save & Commit to Campaign
+                </Button>
+              )}
             </div>
           </GlassCard>
 
-          {/* Quick links */}
-          <GlassCard className="p-4 space-y-2">
-            <p className="text-xs font-semibold text-gray-400 mb-3">Quick Links</p>
-            {[
-              { label: "Knowledge Base", to: "/dashboard/ingestion", icon: Database, desc: "Upload brand docs" },
-              { label: "Gallery", to: "/dashboard/gallery", icon: ImageIcon, desc: "AI-generated images" },
-              { label: "Canvas", to: "/dashboard/canvas", icon: Edit3, desc: "Custom design editor" },
-            ].map(({ label, to, icon: Icon, desc }) => (
-              <Link
-                key={to}
-                to={to as any}
-                className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-gray-400 hover:bg-white/[0.04] hover:text-white transition-colors group"
+          <GlassCard className="p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover
+              </h3>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-[10px] uppercase tracking-wider text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10"
+                disabled={isGeneratingVoice || !selectedVariant?.ad_copy}
+                onClick={() =>
+                  generateVoiceover({
+                    script: selectedVariant.ad_copy,
+                    voice: "en-US-Neural2-F",
+                  })
+                }
               >
-                <Icon className="h-3.5 w-3.5 text-emerald-400/70 group-hover:text-emerald-300" />
-                <div>
-                  <p className="font-medium leading-none text-white">{label}</p>
-                  <p className="mt-0.5 text-[10px] text-gray-500">{desc}</p>
-                </div>
-                <ChevronRight className="ml-auto h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-              </Link>
-            ))}
+                {isGeneratingVoice ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  "Regenerate"
+                )}
+              </Button>
+            </div>
+            <Waveform audioUrl={previewVoiceover || voiceoverData?.audio_url} />
           </GlassCard>
         </div>
 
         {/* ── Live Preview ──────────────────────────────────── */}
         <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {platforms.map((p) => (
+              <motion.div key={p} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+                <PreviewMock
+                  platform={p}
+                  headline={previewHeadline}
+                  body={previewBody}
+                  imageUrl={previewImage}
+                />
+              </motion.div>
+            ))}
+          </div>
           <div>
-            <div className="mb-3 flex items-center gap-2">
-              <h3 className="text-sm font-semibold">Live Preview</h3>
-              <div className="flex gap-1 ml-2">
-                {platforms.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setActivePlatform(p)}
-                    className={cn(
-                      "rounded-lg px-2.5 py-1 text-[11px] font-medium transition-all ring-1",
-                      activePlatform === p
-                        ? "bg-white/10 text-white ring-white/20"
-                        : "text-gray-500 ring-transparent hover:ring-white/10 hover:text-gray-300",
-                    )}
+            <h3 className="mb-3 text-sm font-semibold">Generated variants</h3>
+            <div className="grid gap-3 md:grid-cols-3">
+              <AnimatePresence>
+                {variants.map((v, i) => (
+                  <motion.div
+                    key={`${v.variant_label}-${isGenerating}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.08 }}
                   >
-                    {p === "x" ? "X" : p.charAt(0).toUpperCase() + p.slice(1)}
-                  </button>
+                    <GlassCard className="p-4">
+                      <div className="relative mb-3 flex h-32 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20 overflow-hidden">
+                        {isGenerating ? (
+                          <Loader2 className="h-6 w-6 animate-spin text-white/60" />
+                        ) : v.image_url ? (
+                          <img
+                            src={v.image_url}
+                            alt={`Variant ${v.variant_label}`}
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="h-8 w-8 text-white/60" />
+                        )}
+                      </div>
+                      <p className="text-sm font-semibold">Variant {v.variant_label}</p>
+                      {v.predicted_ctr != null ? (
+                        <p className="mt-1 text-xs text-gray-400">
+                           Predicted CTR{" "}
+                          <span className="text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-xs text-gray-500 line-clamp-2">{v.ad_copy}</p>
+                      )}
+                      <div className="mt-3 flex gap-2">
+                        <Button
+                          size="sm"
+                          className={cn(
+                            "flex-1 transition-all duration-300",
+                            selectedVariantIdx === i
+                              ? "bg-emerald-500 text-black glow-emerald"
+                              : "bg-white/5 text-white hover:bg-white/10"
+                          )}
+                          onClick={() => setSelectedVariantIdx(i)}
+                        >
+                          <Check className={cn("mr-1 h-3 w-3", selectedVariantIdx !== i && "hidden")} />
+                          {selectedVariantIdx === i ? "Selected" : "Use"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="glass border-white/10"
+                          onClick={handleGenerate}
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </GlassCard>
+                  </motion.div>
                 ))}
               </div>
             </div>

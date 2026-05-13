@@ -1,6 +1,7 @@
 """Google Gemini API service for ad copy, image generation, and voiceover."""
 
 import asyncio
+import os
 import re
 import json
 import uuid
@@ -13,6 +14,7 @@ from typing import Optional
 from PIL import Image, ImageDraw
 
 from app.config import settings
+from .context_service import context_service
 from app.models.ads import AdVariant
 
 logger = logging.getLogger(__name__)
@@ -23,44 +25,64 @@ GEMINI_API_KEY = settings.gemini_api_key
 def extract_json(text: str) -> str:
     """
     Strips markdown fences, extra prose, anything non-JSON.
-    Gemini often wraps JSON in ```json ... ``` — this handles it.
+    Supports both JSON objects {...} and arrays [...].
     """
-    text = re.sub(r"```(?:json)?", "", text).strip("`").strip()
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    return match.group(0) if match else text
+    # Remove markdown code blocks if present
+    text = re.sub(r"```(?:json)?", "", text)
+    text = re.sub(r"```", "", text).strip()
+    
+    # Match from first [ or { to last ] or }
+    match = re.search(r"([\[\{].*[\]\}])", text, re.DOTALL)
+    return match.group(1) if match else text
 
 
-def generate_ad_copy(product_name: str, description: str) -> str:
+def generate_ad_copy(product_name: str, description: str, context: str = "") -> str:
     """
     Returns JSON string with headline, body, cta.
-    Falls back to hardcoded template on ANY failure.
+    Uses additional context for better variety.
     """
     try:
         from google import genai as google_genai  # type: ignore[import-not-found]
 
         client = google_genai.Client(api_key=GEMINI_API_KEY)
 
+        context_str = f"\nAdditional Context/Knowledge:\n{context}" if context else ""
+        
         response = client.models.generate_content(
             model=(settings.gemini_model or "gemini-2.5-flash"),
             contents=f"""
 You are an expert advertising copywriter.
 
 Product: {product_name}
-Description: {description}
+Description: {description}{context_str}
 
-Generate compelling ad copy. Return ONLY valid JSON, no extra text, no markdown:
-{{
-  \"headline\": \"max 10 words, punchy\",
-  \"body\": \"2-3 sentences, benefit-focused\",
-  \"cta\": \"max 5 words\"
-}}
+Generate 3 COMPELLING and DISTINCT ad copy variants. 
+Vary the tone (e.g., one bold, one emotional, one minimalist).
+Return ONLY a valid JSON ARRAY of 3 objects, no extra text, no markdown:
+[
+  {{
+    \"headline\": \"max 10 words, punchy\",
+    \"body\": \"2-3 sentences, benefit-focused\",
+    \"cta\": \"max 5 words\"
+  }},
+  ...
+]
 """,
         )
 
         cleaned = extract_json(response.text)
-        json.loads(cleaned)
-        logger.info("Ad copy: AI success")
-        return cleaned
+        data = json.loads(cleaned)
+        if not isinstance(data, list):
+            data = [data]
+        
+        # Add tone metadata to each variant if not present
+        tones = ["Bold/Punchy", "Emotional/Lifestyle", "Minimalist/Features"]
+        for i, variant in enumerate(data):
+            if "tone" not in variant:
+                variant["tone"] = tones[i] if i < len(tones) else "Professional"
+                
+        logger.info(f"Ad copy: AI success ({len(data)} variants)")
+        return json.dumps(data)
 
     except Exception:
         logger.exception("Ad copy generation failed, using fallback:")
@@ -299,10 +321,41 @@ def _pillow_placeholder(prompt: str) -> bytes:
     return buffer.getvalue()
 
 
-def generate_image_bytes(prompt: str) -> tuple[bytes, str, str]:
+async def _generate_enhanced_image_prompt(product_name: str, description: str, tone: str = "professional") -> str:
+    """Uses Gemini to turn a basic product description into a high-quality Imagen prompt."""
+    try:
+        from google import genai as google_genai
+        client = google_genai.Client(api_key=GEMINI_API_KEY)
+
+        response = client.models.generate_content(
+            model=(settings.gemini_model or "gemini-2.5-flash"),
+            contents=f"""
+Convert this product info into a HIGH-QUALITY, DETAILED image generation prompt for an advertisement.
+The prompt should describe:
+- Composition (e.g., center-weighted, rule of thirds)
+- Lighting (e.g., cinematic, soft studio light, natural sunlight)
+- Style (e.g., minimalist, vibrant, premium, lifestyle)
+- Background (e.g., clean solid color, modern office, lush garden)
+
+Product: {product_name}
+Description: {description}
+Tone: {tone}
+
+Return ONLY the prompt text, no headers or quotes.
+""",
+        )
+        prompt = response.text.strip()
+        logger.info(f"Enhanced prompt generated: {prompt[:50]}...")
+        return prompt
+    except Exception:
+        logger.warning("Failed to generate enhanced prompt, using basic fallback.")
+        return f"A high-quality commercial product shot of {product_name}, {description}, professional lighting, 8k resolution."
+
+
+def generate_image_bytes(prompt: str, count: int = 1) -> list[tuple[bytes, str, str]]:
     """
-    Always returns (png_bytes, "image/png"). Never raises.
     Tries Gemini Imagen first, falls back to Pillow PNG.
+    Returns list of (bytes, content_type, source).
     """
     try:
         from google import genai as google_genai  # type: ignore[import-not-found]
@@ -311,7 +364,8 @@ def generate_image_bytes(prompt: str) -> tuple[bytes, str, str]:
         client = google_genai.Client(api_key=GEMINI_API_KEY)
 
         image_models = [
-            "imagen-3.0-generate-002",
+            "imagen-4.0-generate-001",
+            "imagen-4.0-fast-generate-001",
             "imagen-3.0-generate-001",
         ]
 
@@ -323,7 +377,7 @@ def generate_image_bytes(prompt: str) -> tuple[bytes, str, str]:
                     model=model_id,
                     prompt=prompt,
                     config=genai_types.GenerateImagesConfig(
-                        number_of_images=1,
+                        number_of_images=count,
                         output_mime_type="image/png",
                     ),
                 )
@@ -335,20 +389,26 @@ def generate_image_bytes(prompt: str) -> tuple[bytes, str, str]:
         if response is None:
             raise last_exc or RuntimeError("Imagen request failed")
 
-        generated = response.generated_images[0]
-        if hasattr(generated, "image") and hasattr(generated.image, "image_bytes"):
-            image_bytes = generated.image.image_bytes
-        elif hasattr(generated, "image_bytes"):
-            image_bytes = generated.image_bytes
-        else:
-            raise ValueError(f"Unknown Imagen response shape: {dir(generated)}")
+        results = []
+        for generated in response.generated_images:
+            if hasattr(generated, "image") and hasattr(generated.image, "image_bytes"):
+                img_bytes = generated.image.image_bytes
+            elif hasattr(generated, "image_bytes"):
+                img_bytes = generated.image_bytes
+            else:
+                continue
+            results.append((bytes(img_bytes), "image/png", "imagen"))
 
-        logger.info("Image: Gemini Imagen success")
-        return bytes(image_bytes), "image/png", "imagen"
+        if not results:
+            raise ValueError("No images returned from Imagen")
+
+        logger.info(f"Image: Gemini Imagen success ({len(results)} images)")
+        return results
 
     except Exception:
         logger.exception("Gemini Imagen failed, using Pillow fallback:")
-        return _pillow_placeholder(prompt), "image/png", "pillow"
+        # Return count copies of the placeholder for fallback
+        return [(_pillow_placeholder(prompt), "image/png", "pillow") for _ in range(count)]
 
 
 def upload_to_supabase(file_bytes: bytes) -> tuple[Optional[str], str]:
@@ -369,25 +429,40 @@ def upload_to_supabase(file_bytes: bytes) -> tuple[Optional[str], str]:
 
     content_type = "image/png"
     ext = "png"
-    file_path = f"variants/{uuid.uuid4()}.{ext}"
+    filename = f"{uuid.uuid4()}.{ext}"
+    file_path = f"variants/{filename}"
 
     try:
-        supabase.storage.from_("ad-creatives").upload(
-            path=file_path,
-            file=file_bytes,
-            file_options={"content-type": content_type},
-        )
+        if supabase:
+            supabase.storage.from_("ad-creatives").upload(
+                path=file_path,
+                file=file_bytes,
+                file_options={"content-type": content_type},
+            )
+            public_url = supabase.storage.from_("ad-creatives").get_public_url(file_path)
+            if isinstance(public_url, dict):
+                public_url = public_url.get("publicUrl") or public_url.get("signedURL")
+            
+            if public_url:
+                logger.info(f"Supabase upload success: {public_url}")
+                return str(public_url), "success"
 
-        public_url = supabase.storage.from_("ad-creatives").get_public_url(file_path)
+        # Fallback: Local storage
+        local_dir = "static/uploads"
+        if not os.path.exists(local_dir):
+            os.makedirs(local_dir, exist_ok=True)
+        
+        local_path = os.path.join(local_dir, filename)
+        with open(local_path, "wb") as f:
+            f.write(file_bytes)
+        
+        # In a real app, this would be the server's public URL
+        local_url = f"http://localhost:8000/static/uploads/{filename}"
+        logger.info(f"Local storage fallback success: {local_url}")
+        return local_url, "local"
 
-        if isinstance(public_url, dict):
-            public_url = public_url.get("publicUrl") or public_url.get("signedURL")
-
-        logger.info(f"Supabase upload success: {public_url}")
-        return (str(public_url) if public_url else None), "success" if public_url else "failed"
-
-    except Exception:
-        logger.exception("Supabase upload failed:")
+    except Exception as exc:
+        logger.exception(f"Upload failed (Supabase + Local): {exc}")
         return None, "failed"
 
 
@@ -396,7 +471,15 @@ DEMO_MODE = False
 FALLBACK_IMAGE_URL = "https://placehold.co/1080x1080/0B0F14/6366F1?text=AdPulse"
 
 
-def generate_full_ad(product_name: str, description: str) -> dict:
+def generate_ad_copy_with_status(product_name: str, description: str, context: str = "") -> tuple[str, str]:
+    try:
+        res = generate_ad_copy(product_name, description, context=context)
+        return res, "success"
+    except Exception:
+        return "", "failed"
+
+
+async def generate_full_ad(product_name: str, description: str) -> dict:
     """
     Master pipeline. NEVER raises. ALWAYS returns a complete response.
     Tracks which components used AI vs fallback.
@@ -405,7 +488,7 @@ def generate_full_ad(product_name: str, description: str) -> dict:
         return {
             "success": True,
             "data": {
-                "copy": {
+                "ad_copy": {
                     "headline": "Transform Your World",
                     "body": "Premium quality designed for modern living. Experience the difference today.",
                     "cta": "Shop Now",
@@ -421,7 +504,7 @@ def generate_full_ad(product_name: str, description: str) -> dict:
                     }
                 ],
                 "status": {
-                    "copy": "demo",
+                    "ad_copy": "demo",
                     "sentiment": "demo",
                     "image_generation": "demo",
                     "image_upload": "demo",
@@ -436,8 +519,17 @@ def generate_full_ad(product_name: str, description: str) -> dict:
 
     start = time.time()
 
+    logger.info("[AdPipeline] Step 0: Retrieving dynamic context")
+    try:
+        # Search for context using both name and description
+        context = await context_service.get_relevant_context(f"{product_name} {description}")
+        logger.info(f"[AdPipeline] Step 0: Context found ({'Yes' if context else 'No'})")
+    except Exception:
+        context = ""
+        logger.warning("[AdPipeline] Step 0: Context retrieval failed")
+
     logger.info("[AdPipeline] Step 1: Copy generation started")
-    raw_copy, copy_status = generate_ad_copy_with_status(product_name, description)
+    raw_copy, copy_status = generate_ad_copy_with_status(product_name, description, context=context)
     logger.info(f"[AdPipeline] Step 1: Completed ({copy_status.upper()})")
 
     logger.info("[AdPipeline] Step 2: Sentiment analysis started")
@@ -445,39 +537,86 @@ def generate_full_ad(product_name: str, description: str) -> dict:
     logger.info(f"[AdPipeline] Step 2: Completed ({sentiment_status.upper()})")
 
     logger.info("[AdPipeline] Step 3: Image generation started")
-    image_bytes, _content_type, image_generation = generate_image_bytes(
-        f"Product: {product_name}. {description}"
-    )
-    logger.info(f"[AdPipeline] Step 3: Completed ({image_generation})")
+    
+    # Generate distinct prompts for each variant to ensure variety
+    variant_prompts = []
+    tones = ["bold", "emotional", "minimalist"]
+    for i in range(3):
+        v_tone = tones[i] if i < len(tones) else "professional"
+        v_prompt = await _generate_enhanced_image_prompt(product_name, description, tone=v_tone)
+        variant_prompts.append(v_prompt)
 
-    logger.info("[AdPipeline] Step 4: Uploading to Supabase")
-    image_url, image_upload = upload_to_supabase(image_bytes)
-    logger.info(f"[AdPipeline] Step 4: Completed ({image_upload})")
+    image_urls = []
+    image_upload_status = "success"
+    
+    for i, prompt in enumerate(variant_prompts):
+        logger.info(f"[AdPipeline] Step 3.{i}: Generating image for prompt: {prompt[:50]}...")
+        try:
+            image_results = generate_image_bytes(prompt, count=1)
+            img_bytes, _, source = image_results[0]
+            url, status = upload_to_supabase(img_bytes)
+            if url:
+                image_urls.append(url)
+            if status == "failed":
+                image_upload_status = "failed"
+        except Exception:
+            logger.warning(f"[AdPipeline] Step 3.{i}: Image generation failed for variant")
+            image_urls.append(FALLBACK_IMAGE_URL)
+
+    primary_image_url = image_urls[0] if image_urls else FALLBACK_IMAGE_URL
+    image_generation = "imagen" if any(url != FALLBACK_IMAGE_URL for url in image_urls) else "failed"
+    logger.info(f"[AdPipeline] Step 4: Completed ({len(image_urls)} uploads)")
 
     try:
         copy_data = json.loads(raw_copy)
     except Exception:
-        copy_data = {"headline": product_name, "body": raw_copy[:200], "cta": "Learn More"}
+        copy_data = [{"headline": product_name, "body": raw_copy[:200], "cta": "Learn More"}]
 
     try:
         sentiment_data = json.loads(raw_sentiment)
     except Exception:
         sentiment_data = {"sentiment": "Positive", "tone": "Professional", "score": 80}
 
-    creative_score = compute_creative_score(copy_data, sentiment_data)
+    # Pass the first variant for scoring if copy_data is a list
+    first_copy = copy_data[0] if isinstance(copy_data, list) and copy_data else copy_data
+    creative_score = compute_creative_score(first_copy, sentiment_data)
 
     status = {
-        "copy": copy_status,
+        "ad_copy": copy_status,
         "sentiment": sentiment_status,
         "image_generation": image_generation,
-        "image_upload": image_upload,
+        "image_upload": image_upload_status,
     }
 
-    variants = [
-        copy_data,
-        {**copy_data, "headline": f"{copy_data.get('headline', '')} Today".strip()},
-        {**copy_data, "headline": f"🔥 {copy_data.get('headline', '')}".strip()},
-    ]
+    # copy_data is now a list of 3 variants
+    variants_list = []
+    if isinstance(copy_data, list):
+        for i, c_data in enumerate(copy_data):
+            # Assign an image to each variant
+            img_url = image_urls[i] if i < len(image_urls) else primary_image_url
+            variants_list.append({**c_data, "image_url": img_url})
+
+        # Generate voiceovers in parallel for all variants
+        logger.info(f"[AdPipeline] Step 5: Generating {len(variants_list)} voiceovers in parallel")
+        voiceover_tasks = [
+            GeminiService().generate_voiceover(
+                script=v.get("body") or "",
+                voice_config={"language_code": "en-US", "voice": "en-US-Neural2-F"}
+            )
+            for v in variants_list
+        ]
+        voiceover_urls = await asyncio.gather(*voiceover_tasks)
+
+        # Attach voiceover URLs to variants
+        for i, v in enumerate(variants_list):
+            v["voiceover_url"] = voiceover_urls[i] if i < len(voiceover_urls) else FALLBACK_IMAGE_URL.replace(".png", ".mp3")
+    else:
+        # Fallback if only one variant came back
+        variants_list = [
+            {**copy_data, "image_url": primary_image_url},
+            {**copy_data, "headline": f"{copy_data.get('headline', '')} Today".strip(), "image_url": image_urls[1] if len(image_urls) > 1 else primary_image_url},
+            {**copy_data, "headline": f"🔥 {copy_data.get('headline', '')}".strip(), "image_url": image_urls[2] if len(image_urls) > 2 else primary_image_url},
+        ]
 
     latency = round(time.time() - start, 2)
     timestamp = datetime.now(timezone.utc).isoformat()
@@ -485,11 +624,11 @@ def generate_full_ad(product_name: str, description: str) -> dict:
     return {
         "success": True,
         "data": {
-            "copy": copy_data,
+            "ad_copy": variants_list[0] if variants_list else copy_data,
             "sentiment": sentiment_data,
             "creative_score": creative_score,
-            "image_url": image_url or FALLBACK_IMAGE_URL,
-            "variants": variants,
+            "image_url": primary_image_url or FALLBACK_IMAGE_URL,
+            "variants": variants_list,
             "status": status,
         },
         "meta": {
@@ -512,20 +651,32 @@ class GeminiService:
         tone: str,
         num_variants: int = 3,
     ) -> list[AdVariant]:
-        raw = generate_ad_copy(product.get("title") or "", product.get("description") or "")
+        product_name = product.get("title") or ""
+        product_desc = product.get("description") or ""
+        
+        # Pull dynamic context
+        context = await context_service.get_relevant_context(f"{product_name} {product_desc}")
+        
+        raw = generate_ad_copy(product_name, product_desc, context=context)
         try:
             data = json.loads(raw)
         except Exception:
-            data = {"headline": product.get("title") or "", "body": raw[:150], "cta": "Learn More"}
+            data = [{"headline": product.get("title") or "", "body": raw[:150], "cta": "Learn More"}]
+        
+        if not isinstance(data, list):
+            data = [data]
 
-        variant = AdVariant(
-            variant_label="A",
-            headline=str(data.get("headline") or ""),
-            ad_copy=str(data.get("body") or ""),
-            cta_text=str(data.get("cta") or "Learn More"),
-        )
-
-        return [variant]
+        variants = []
+        for i, item in enumerate(data[:num_variants]):
+            variants.append(
+                AdVariant(
+                    variant_label=chr(ord("A") + i),
+                    headline=str(item.get("headline") or ""),
+                    ad_copy=str(item.get("body") or ""),
+                    cta_text=str(item.get("cta") or "Learn More"),
+                )
+            )
+        return variants
 
     def _parse_ad_variants(self, text: str, num_variants: int) -> list[AdVariant]:
         """Parse Gemini's structured response into AdVariant objects."""
@@ -577,12 +728,13 @@ class GeminiService:
         style: str = "product_showcase",
     ) -> Optional[str]:
         prompt = f"Product: {product_title}. {description}"
-        file_bytes, _content_type, _image_generation = generate_image_bytes(prompt)
+        image_results = generate_image_bytes(prompt, count=1)
+        file_bytes, _content_type, _source = image_results[0]
         url, _upload_status = upload_to_supabase(file_bytes)
         return url
 
-    def generate_full_ad(self, product_name: str, description: str) -> dict:
-        return generate_full_ad(product_name, description)
+    async def generate_full_ad(self, product_name: str, description: str) -> dict:
+        return await generate_full_ad(product_name, description)
 
     async def generate_voiceover(
         self,
@@ -673,7 +825,7 @@ class GeminiService:
                 )
                 return _PLACEHOLDER
 
-            file_path = f"voiceovers/{uuid.uuid4()}.mp3"
+            file_path = f"{uuid.uuid4()}.mp3"
             sb.storage.from_("voiceovers").upload(
                 path=file_path,
                 file=audio_bytes,

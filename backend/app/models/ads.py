@@ -21,6 +21,7 @@ class AdVariant(BaseModel):
     cta_text: str
     predicted_ctr: Optional[float] = None
     image_url: Optional[str] = None
+    voiceover_url: Optional[str] = None
 
 
 class AdGenerateResponse(BaseModel):
@@ -33,7 +34,7 @@ class AdGenerateResponse(BaseModel):
 
 
 class AdGenerateData(BaseModel):
-    copy: dict
+    ad_copy: dict
     sentiment: dict
     creative_score: int
     image_url: str

@@ -8,6 +8,7 @@ if sys.platform == "win32":
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from contextlib import asynccontextmanager
 import re
@@ -34,6 +35,8 @@ from app.routers import (
     templates,
     workflow,
     gallery,
+    boilerplates,
+    assistant
 )
 from app.services.clerk_auth import get_current_user
 from fastapi import Depends
@@ -187,3 +190,12 @@ app.include_router(ingestion.router,         prefix=PREFIX, dependencies=[Depend
 app.include_router(templates.router,         prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(workflow.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(gallery.router,           prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(boilerplates.router,     prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(assistant.router,         prefix=PREFIX, dependencies=[Depends(get_current_user)])
+
+# Mount local static files for image fallback
+import os
+if not os.path.exists('static/uploads'):
+    os.makedirs('static/uploads', exist_ok=True)
+from fastapi.staticfiles import StaticFiles
+app.mount('/static', StaticFiles(directory='static'), name='static')

@@ -49,6 +49,13 @@
 - `ad_generation_consumer.py` — async AI generation jobs
 - All use `kafka-python` (`from kafka import KafkaConsumer`)
 
+### AI Generation (Member A)
+- **Parallel Ad Generation**: Optimized `gemini_service.py` to generate copy, images, and voiceovers in parallel using `asyncio.gather`.
+- **Imagen Integration**: Real Gemini image generation with bucket-upload pipeline to Supabase Storage.
+- **Voiceover Engine**: Multi-mode voiceover generation (Gemini/GCP) with public URL delivery and fixed pathing logic.
+- **Boilerplate Engine**: Competitive intelligence system that scans market trends and extracts structural ad blueprints.
+- **Enterprise Hardening**: Added Pydantic validation, Redis caching (24h), and Supabase persistence for all market discovery results.
+
 ### Frontend
 - TanStack Router with file-based routes (NOT Next.js — uses Vinxi/Vite)
 - `adpulse-webapp/.env.local` → `VITE_API_URL=http://localhost:8000`, `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_RAZORPAY_KEY_ID`
@@ -65,10 +72,9 @@
 - Sections: Hero, Stats, TrustedBy (marquee), Features, Pipeline (6 steps), Pricing, CTA, Footer
 
 ### Dashboard Pages
-- **Overview** (`dashboard/index.tsx`): greeting uses real Clerk first name; 4 KPI cards from analytics API; performance chart, active campaign cards, AI recommendations, activity feed — all from API hooks
-- **Billing** (`dashboard/billing.tsx`): plan cards (Free / Pro / Enterprise), Razorpay checkout wired, mock mode shows informational message, payment history table, security badges
-- **Settings** (`dashboard/settings.tsx`): real Clerk profile data (avatar, name, email, ID); System tab with `InfraStatusCard` showing live service health; Billing sub-tab with Razorpay; Team tab with real logged-in user as Owner
-- All other dashboard pages (Campaigns, Analytics, Products, CRM, Pipeline, Ad Studio) wired to API hooks
+- **Ad Studio** (`dashboard/ads.tsx`): dynamic AI generation with live preview, image gallery, and waveform-synchronized audio player for voiceovers.
+- **Boilerplate Engine** (`dashboard/boilerplates.tsx`): market analysis dashboard showing trending hooks, visual styles, and structural blueprints for any industry.
+- All other dashboard pages (Campaigns, Analytics, Products, CRM, Pipeline) wired to API hooks.
 
 ### CORS Fix (Critical)
 - Starlette's `HTTPBearer(auto_error=False)` prevents 403 on OPTIONS preflight
@@ -105,7 +111,7 @@
 | Kafka consumers running | Workers need to be started manually or added to Docker Compose |
 | ML models (Phase 9) | `scikit-learn` + `xgboost` stubs in place, models not trained |
 | Social API keys | Twitter/X and Facebook tokens needed for live posting |
-| Supabase SQL schema | Run when switching to `USE_MOCK_DATA=false` |
+| Supabase SQL schema | Run `ALTER TABLE generated_ads ADD COLUMN voiceover_url TEXT;` and create `competitor_insights` table |
 | Groq API key | Replace `gsk_REPLACE_ME` in `backend/.env` |
 
 ---

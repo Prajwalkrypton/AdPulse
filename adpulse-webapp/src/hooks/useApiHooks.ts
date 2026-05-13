@@ -26,6 +26,19 @@ export function useCreateCampaign() {
   });
 }
 
+export function useCreateVariant() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ campaignId, data }: { campaignId: string; data: any }) =>
+      api.createVariant(campaignId, data, await getToken()),
+    onSuccess: (_, variables) => {
+      qc.invalidateQueries({ queryKey: ["campaigns"] });
+      qc.invalidateQueries({ queryKey: ["campaign", variables.campaignId] });
+    },
+  });
+}
+
 export function useGenerateAds() {
   const { getToken } = useAuth();
   const qc = useQueryClient();
@@ -35,6 +48,14 @@ export function useGenerateAds() {
       qc.invalidateQueries({ queryKey: ["gallery-ads"] });
       qc.invalidateQueries({ queryKey: ["gallery-items"] });
     },
+  });
+}
+
+export function useVoiceover() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { script: string; voice?: string; speaking_rate?: number }) =>
+      api.generateVoiceover(data, await getToken()),
   });
 }
 
@@ -55,6 +76,15 @@ export function useProducts(storeId = STORE_ID) {
     queryFn: async () => api.getProducts(storeId, await getToken()),
     enabled: isSignedIn === true,
     staleTime: 60_000,
+  });
+}
+
+export function useCreateProduct() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: any) => api.createProduct(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
   });
 }
 
@@ -106,7 +136,6 @@ export function useCreateSubscription() {
     mutationFn: async (data: { plan: string; user_id: string }) =>
       api.createSubscription(data, await getToken()),
     onSuccess: (_data, variables) => {
-      // Invalidate the specific user's subscription cache so UI updates
       if (variables?.user_id) qc.invalidateQueries({ queryKey: ["subscription", variables.user_id] });
     },
   });
