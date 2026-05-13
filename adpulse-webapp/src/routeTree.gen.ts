@@ -17,12 +17,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as SignUpSsoCallbackRouteImport } from './routes/sign-up.sso-callback'
 import { Route as SignInSsoCallbackRouteImport } from './routes/sign-in.sso-callback'
+import { Route as DashboardWorkflowRouteImport } from './routes/dashboard.workflow'
 import { Route as DashboardTwitter_analyticsRouteImport } from './routes/dashboard.twitter_analytics'
+import { Route as DashboardTemplatesRouteImport } from './routes/dashboard.templates'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard.settings'
 import { Route as DashboardProductsRouteImport } from './routes/dashboard.products'
 import { Route as DashboardPipelineRouteImport } from './routes/dashboard.pipeline'
+import { Route as DashboardIngestionRouteImport } from './routes/dashboard.ingestion'
 import { Route as DashboardGalleryRouteImport } from './routes/dashboard.gallery'
 import { Route as DashboardCrmRouteImport } from './routes/dashboard.crm'
+import { Route as DashboardCanvasRouteImport } from './routes/dashboard.canvas'
 import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campaigns'
 import { Route as DashboardBillingRouteImport } from './routes/dashboard.billing'
 import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
@@ -69,12 +73,22 @@ const SignInSsoCallbackRoute = SignInSsoCallbackRouteImport.update({
   path: '/sso-callback',
   getParentRoute: () => SignInRoute,
 } as any)
+const DashboardWorkflowRoute = DashboardWorkflowRouteImport.update({
+  id: '/workflow',
+  path: '/workflow',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardTwitter_analyticsRoute =
   DashboardTwitter_analyticsRouteImport.update({
     id: '/twitter_analytics',
     path: '/twitter_analytics',
     getParentRoute: () => DashboardRoute,
   } as any)
+const DashboardTemplatesRoute = DashboardTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -90,6 +104,11 @@ const DashboardPipelineRoute = DashboardPipelineRouteImport.update({
   path: '/pipeline',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardIngestionRoute = DashboardIngestionRouteImport.update({
+  id: '/ingestion',
+  path: '/ingestion',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardGalleryRoute = DashboardGalleryRouteImport.update({
   id: '/gallery',
   path: '/gallery',
@@ -98,6 +117,11 @@ const DashboardGalleryRoute = DashboardGalleryRouteImport.update({
 const DashboardCrmRoute = DashboardCrmRouteImport.update({
   id: '/crm',
   path: '/crm',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCanvasRoute = DashboardCanvasRouteImport.update({
+  id: '/canvas',
+  path: '/canvas',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardCampaignsRoute = DashboardCampaignsRouteImport.update({
@@ -137,12 +161,16 @@ export interface FileRoutesByFullPath {
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
+  '/dashboard/canvas': typeof DashboardCanvasRoute
   '/dashboard/crm': typeof DashboardCrmRoute
   '/dashboard/gallery': typeof DashboardGalleryRoute
+  '/dashboard/ingestion': typeof DashboardIngestionRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/dashboard/templates': typeof DashboardTemplatesRoute
   '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
+  '/dashboard/workflow': typeof DashboardWorkflowRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -157,12 +185,16 @@ export interface FileRoutesByTo {
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
+  '/dashboard/canvas': typeof DashboardCanvasRoute
   '/dashboard/crm': typeof DashboardCrmRoute
   '/dashboard/gallery': typeof DashboardGalleryRoute
+  '/dashboard/ingestion': typeof DashboardIngestionRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/dashboard/templates': typeof DashboardTemplatesRoute
   '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
+  '/dashboard/workflow': typeof DashboardWorkflowRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -179,12 +211,16 @@ export interface FileRoutesById {
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/billing': typeof DashboardBillingRoute
   '/dashboard/campaigns': typeof DashboardCampaignsRoute
+  '/dashboard/canvas': typeof DashboardCanvasRoute
   '/dashboard/crm': typeof DashboardCrmRoute
   '/dashboard/gallery': typeof DashboardGalleryRoute
+  '/dashboard/ingestion': typeof DashboardIngestionRoute
   '/dashboard/pipeline': typeof DashboardPipelineRoute
   '/dashboard/products': typeof DashboardProductsRoute
   '/dashboard/settings': typeof DashboardSettingsRoute
+  '/dashboard/templates': typeof DashboardTemplatesRoute
   '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
+  '/dashboard/workflow': typeof DashboardWorkflowRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -202,12 +238,16 @@ export interface FileRouteTypes {
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/campaigns'
+    | '/dashboard/canvas'
     | '/dashboard/crm'
     | '/dashboard/gallery'
+    | '/dashboard/ingestion'
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
+    | '/dashboard/templates'
     | '/dashboard/twitter_analytics'
+    | '/dashboard/workflow'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard/'
@@ -222,12 +262,16 @@ export interface FileRouteTypes {
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/campaigns'
+    | '/dashboard/canvas'
     | '/dashboard/crm'
     | '/dashboard/gallery'
+    | '/dashboard/ingestion'
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
+    | '/dashboard/templates'
     | '/dashboard/twitter_analytics'
+    | '/dashboard/workflow'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard'
@@ -243,12 +287,16 @@ export interface FileRouteTypes {
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/campaigns'
+    | '/dashboard/canvas'
     | '/dashboard/crm'
     | '/dashboard/gallery'
+    | '/dashboard/ingestion'
     | '/dashboard/pipeline'
     | '/dashboard/products'
     | '/dashboard/settings'
+    | '/dashboard/templates'
     | '/dashboard/twitter_analytics'
+    | '/dashboard/workflow'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard/'
@@ -320,11 +368,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInSsoCallbackRouteImport
       parentRoute: typeof SignInRoute
     }
+    '/dashboard/workflow': {
+      id: '/dashboard/workflow'
+      path: '/workflow'
+      fullPath: '/dashboard/workflow'
+      preLoaderRoute: typeof DashboardWorkflowRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/twitter_analytics': {
       id: '/dashboard/twitter_analytics'
       path: '/twitter_analytics'
       fullPath: '/dashboard/twitter_analytics'
       preLoaderRoute: typeof DashboardTwitter_analyticsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/templates': {
+      id: '/dashboard/templates'
+      path: '/templates'
+      fullPath: '/dashboard/templates'
+      preLoaderRoute: typeof DashboardTemplatesRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/settings': {
@@ -348,6 +410,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardPipelineRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/ingestion': {
+      id: '/dashboard/ingestion'
+      path: '/ingestion'
+      fullPath: '/dashboard/ingestion'
+      preLoaderRoute: typeof DashboardIngestionRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/gallery': {
       id: '/dashboard/gallery'
       path: '/gallery'
@@ -360,6 +429,13 @@ declare module '@tanstack/react-router' {
       path: '/crm'
       fullPath: '/dashboard/crm'
       preLoaderRoute: typeof DashboardCrmRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/canvas': {
+      id: '/dashboard/canvas'
+      path: '/canvas'
+      fullPath: '/dashboard/canvas'
+      preLoaderRoute: typeof DashboardCanvasRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/campaigns': {
@@ -406,12 +482,16 @@ interface DashboardRouteChildren {
   DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
   DashboardBillingRoute: typeof DashboardBillingRoute
   DashboardCampaignsRoute: typeof DashboardCampaignsRoute
+  DashboardCanvasRoute: typeof DashboardCanvasRoute
   DashboardCrmRoute: typeof DashboardCrmRoute
   DashboardGalleryRoute: typeof DashboardGalleryRoute
+  DashboardIngestionRoute: typeof DashboardIngestionRoute
   DashboardPipelineRoute: typeof DashboardPipelineRoute
   DashboardProductsRoute: typeof DashboardProductsRoute
   DashboardSettingsRoute: typeof DashboardSettingsRoute
+  DashboardTemplatesRoute: typeof DashboardTemplatesRoute
   DashboardTwitter_analyticsRoute: typeof DashboardTwitter_analyticsRoute
+  DashboardWorkflowRoute: typeof DashboardWorkflowRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
@@ -421,12 +501,16 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAnalyticsRoute: DashboardAnalyticsRoute,
   DashboardBillingRoute: DashboardBillingRoute,
   DashboardCampaignsRoute: DashboardCampaignsRoute,
+  DashboardCanvasRoute: DashboardCanvasRoute,
   DashboardCrmRoute: DashboardCrmRoute,
   DashboardGalleryRoute: DashboardGalleryRoute,
+  DashboardIngestionRoute: DashboardIngestionRoute,
   DashboardPipelineRoute: DashboardPipelineRoute,
   DashboardProductsRoute: DashboardProductsRoute,
   DashboardSettingsRoute: DashboardSettingsRoute,
+  DashboardTemplatesRoute: DashboardTemplatesRoute,
   DashboardTwitter_analyticsRoute: DashboardTwitter_analyticsRoute,
+  DashboardWorkflowRoute: DashboardWorkflowRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 

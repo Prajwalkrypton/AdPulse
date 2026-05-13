@@ -29,7 +29,11 @@ from app.routers import (
     pipeline,
     chat,
     images,
-    twitter_analytics
+    twitter_analytics,
+    ingestion,
+    templates,
+    workflow,
+    gallery,
 )
 from app.services.clerk_auth import get_current_user
 from fastapi import Depends
@@ -179,3 +183,7 @@ app.include_router(pipeline.router,        prefix=PREFIX, dependencies=[Depends(
 app.include_router(chat.router,            prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(images.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(twitter_analytics.router, prefix=PREFIX)
+app.include_router(ingestion.router,         prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(templates.router,         prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(workflow.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(gallery.router,           prefix=PREFIX, dependencies=[Depends(get_current_user)])

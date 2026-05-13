@@ -91,3 +91,43 @@ async def dismiss_recommendation(recommendation_id: UUID):
     if not result.data:
         raise HTTPException(status_code=404, detail="Recommendation not found")
     return {"success": True, "recommendation_id": str(recommendation_id)}
+
+
+@router.get("/product-context")
+async def get_product_context(
+    product_id: str,
+    store_id: str,
+    query: str = "Generate an effective ad campaign",
+):
+    """
+    Phase 2: Retrieve KG-derived brand context for a product.
+    Used by Ad Studio to enrich ad generation with brand knowledge.
+    Returns: brand_voice, key_features, target_audience, unique_selling_points,
+             competitor_insights, suggested_tone, raw_chunks
+    """
+    if settings.use_mock_data:
+        return {
+            "brand_voice": "Brand voice: premium, radiant, clean, gentle. Key taglines: Glow from within; Radiance redefined.",
+            "key_features": ["Vitamin C 20%", "Hyaluronic Acid", "SPF 30", "Niacinamide", "Retinol 0.5%"],
+            "target_audience": "Women 25-40, skincare enthusiasts who value clean beauty",
+            "unique_selling_points": ["Cruelty-free certified", "Vegan formula", "Dermatologist tested", "No parabens"],
+            "competitor_insights": ["The Ordinary", "Paula's Choice"],
+            "suggested_tone": "luxury",
+            "raw_chunks": [
+                "Aurora Glow Serum delivers visibly brighter skin in just 7 days with our patented Vitamin C complex..."
+            ],
+            "has_knowledge_base": True,
+            "chunk_count": 24,
+        }
+
+    from app.ml.recommender import build_product_context
+
+    context = await build_product_context(
+        product_id=product_id,
+        store_id=store_id,
+        query=query,
+    )
+    has_kb = bool(context.get("raw_chunks"))
+    context["has_knowledge_base"] = has_kb
+    context["chunk_count"] = len(context.get("raw_chunks") or [])
+    return context

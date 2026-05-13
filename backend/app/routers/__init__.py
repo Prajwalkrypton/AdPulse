@@ -9,6 +9,11 @@ from . import payments
 from . import pipeline
 from . import chat
 from . import images
+from . import ingestion
+from . import twitter_analytics
+from . import templates
+from . import workflow
+from . import gallery
 
 __all__ = [
 	"auth",
@@ -22,4 +27,9 @@ __all__ = [
 	"pipeline",
 	"chat",
 	"images",
+	"ingestion",
+	"twitter_analytics",
+	"templates",
+	"workflow",
+	"gallery",
 ]

@@ -51,6 +51,103 @@ export const api = {
       `/payments/status/${userId}`, {}, token,
     ),
 
+  // ── Knowledge Base / Ingestion (Phase 1) ──────────────────────────────────
+  uploadDocuments: (formData: FormData, token?: string | null) => {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return fetch(`${API_BASE}/api/v1/ingestion/upload`, {
+      method: "POST",
+      headers,
+      body: formData,
+    }).then(async (r) => {
+      if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        throw new Error(body.detail ?? `Upload failed: ${r.status}`);
+      }
+      return r.json();
+    });
+  },
+
+  ingestText: (data: { text: string; doc_type: string; store_id: string; product_id?: string; title?: string }, token?: string | null) =>
+    fetchApi<any>("/ingestion/text", { method: "POST", body: JSON.stringify(data) }, token),
+
+  getIngestionStatus: (jobId: string, token?: string | null) =>
+    fetchApi<any>(`/ingestion/status/${jobId}`, {}, token),
+
+  listDocuments: (storeId: string, productId?: string, token?: string | null) =>
+    fetchApi<any>(`/ingestion/documents?store_id=${storeId}${productId ? `&product_id=${productId}` : ""}`, {}, token),
+
+  deleteDocument: (docId: string, token?: string | null) =>
+    fetchApi<any>(`/ingestion/document/${docId}`, { method: "DELETE" }, token),
+
+  // ── KG Product Context (Phase 2) ─────────────────────────────────────────
+  getProductContext: (productId: string, storeId: string, query?: string, token?: string | null) =>
+    fetchApi<any>(
+      `/recommendations/product-context?product_id=${productId}&store_id=${storeId}${query ? `&query=${encodeURIComponent(query)}` : ""}`,
+      {},
+      token,
+    ),
+
+  // ── Market Templates ──────────────────────────────────────────────────────
+  generateTemplates: (data: { market_id: string; brief: string; num_variants?: number }, token?: string | null) =>
+    fetchApi<any>("/templates/generate", { method: "POST", body: JSON.stringify(data) }, token),
+
+  listTemplates: (marketId: string, token?: string | null) =>
+    fetchApi<any>(`/templates/${marketId}`, {}, token),
+
+  getMarketContextManifest: (marketId: string, token?: string | null) =>
+    fetchApi<any>(`/templates/context/${marketId}`, {}, token),
+
+  // ── Workflow Sessions ─────────────────────────────────────────────────────
+  createWorkflowSession: (data: { market_id: string; user_id?: string }, token?: string | null) =>
+    fetchApi<any>("/workflow/sessions", { method: "POST", body: JSON.stringify(data) }, token),
+
+  getWorkflowSession: (sessionId: string, token?: string | null) =>
+    fetchApi<any>(`/workflow/sessions/${sessionId}`, {}, token),
+
+  advanceWorkflowStep: (sessionId: string, data: { step: string; step_data?: Record<string, any> }, token?: string | null) =>
+    fetchApi<any>(`/workflow/sessions/${sessionId}/step`, { method: "PUT", body: JSON.stringify(data) }, token),
+
+  abandonWorkflowSession: (sessionId: string, token?: string | null) =>
+    fetchApi<any>(`/workflow/sessions/${sessionId}`, { method: "DELETE" }, token),
+
+  getWorkflowSteps: (token?: string | null) =>
+    fetchApi<any>("/workflow/steps", {}, token),
+
+  // ── URL Ingestion ─────────────────────────────────────────────────────────
+  ingestUrl: (data: { url: string; doc_type: string; store_id: string; product_id?: string; title?: string }, token?: string | null) =>
+    fetchApi<any>("/ingestion/url", { method: "POST", body: JSON.stringify(data) }, token),
+
+  // ── Gallery (AI image generation) ────────────────────────────────────────
+  getGalleryItems: (marketId?: string, token?: string | null) =>
+    fetchApi<any>(`/gallery${marketId ? `?market_id=${marketId}` : ""}`, {}, token),
+
+  generateGalleryImage: (data: { market_id: string; brief: string; headline?: string; template_id?: string; label?: string; tags?: string[] }, token?: string | null) =>
+    fetchApi<any>("/gallery/generate", { method: "POST", body: JSON.stringify(data) }, token),
+
+  saveCanvasToGallery: (data: { market_id: string; base64_image: string; headline?: string; label?: string; tags?: string[] }, token?: string | null) =>
+    fetchApi<any>("/gallery/save-canvas", { method: "POST", body: JSON.stringify(data) }, token),
+
+  deleteGalleryItem: (itemId: string, token?: string | null) =>
+    fetchApi<any>(`/gallery/${itemId}`, { method: "DELETE" }, token),
+
+  // ── Social Account Management ─────────────────────────────────────────────
+  getSocialAccounts: (userId: string, token?: string | null) =>
+    fetchApi<{ accounts: any[] }>(`/auth/social-accounts/${userId}`, {}, token),
+
+  unlinkSocialAccount: (accountId: string, token?: string | null) =>
+    fetchApi<any>(`/auth/social-accounts/${accountId}`, { method: "DELETE" }, token),
+
+  getTwitterAuthUrl: (storeId: string, userId: string, returnTo = "/dashboard/ads", token?: string | null) =>
+    fetchApi<{ auth_url: string; state: string }>(
+      `/auth/twitter/authorize?store_id=${storeId}&user_id=${encodeURIComponent(userId)}&return_to=${encodeURIComponent(returnTo)}`,
+      {},
+      token,
+    ),
+
+  publishAdToSocial: (data: { ad_id: string }, token?: string | null) =>
+    fetchApi<any>("/ads/publish", { method: "POST", body: JSON.stringify(data) }, token),
+
   // Public — no auth token needed, no CORS issue via proxy
   getSystemHealth: (): Promise<{
     env: string;

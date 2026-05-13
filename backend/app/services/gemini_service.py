@@ -1,4 +1,4 @@
-"""Google Gemini API service for ad copy, image, and voiceover generation."""
+"""Google Gemini API service for ad copy, image generation, and voiceover."""
 
 import asyncio
 import re
@@ -82,6 +82,116 @@ def generate_ad_copy_with_status(product_name: str, description: str) -> tuple[s
     except Exception:
         status = "fallback"
     return raw, status
+
+
+def generate_ad_copy_from_context(product_name: str, context: dict) -> str:
+    """
+    Phase 2: Generate ad copy injecting Knowledge Graph context.
+    Context keys: brand_voice, key_features, target_audience, unique_selling_points,
+                  competitor_insights, suggested_tone, raw_chunks.
+    Falls back to bare generate_ad_copy on failure.
+    """
+    try:
+        from google import genai as google_genai  # type: ignore[import-not-found]
+
+        client = google_genai.Client(api_key=GEMINI_API_KEY)
+
+        brand_voice = context.get("brand_voice") or ""
+        features = context.get("key_features") or []
+        audience = context.get("target_audience") or ""
+        usps = context.get("unique_selling_points") or []
+        tone = context.get("suggested_tone") or "professional"
+        competitors = context.get("competitor_insights") or []
+        raw_chunks = context.get("raw_chunks") or []
+
+        context_block = []
+        if brand_voice:
+            context_block.append(f"Brand Voice: {brand_voice}")
+        if audience:
+            context_block.append(f"Target Audience: {audience}")
+        if features:
+            context_block.append(f"Key Features: {', '.join(features[:6])}")
+        if usps:
+            context_block.append(f"Unique Selling Points: {', '.join(usps[:4])}")
+        if competitors:
+            context_block.append(f"Differentiate from: {', '.join(competitors[:3])}")
+        if raw_chunks:
+            context_block.append(f"Brand Document Excerpt:\n{raw_chunks[0][:400]}")
+
+        context_str = "\n".join(context_block)
+
+        response = client.models.generate_content(
+            model=(settings.gemini_model or "gemini-2.5-flash"),
+            contents=f"""You are an expert advertising copywriter who has deeply studied this brand.
+
+Product: {product_name}
+Tone: {tone}
+
+Brand Knowledge:
+{context_str}
+
+Generate compelling, on-brand ad copy. Be specific to this brand's voice and audience.
+Return ONLY valid JSON, no extra text, no markdown:
+{{
+  "headline": "max 10 words, punchy, reflects brand voice",
+  "body": "2-3 sentences, benefit-focused, audience-aware",
+  "cta": "max 5 words, action-oriented"
+}}
+""",
+        )
+
+        cleaned = extract_json(response.text)
+        json.loads(cleaned)  # validate
+        logger.info("Ad copy (KG-context): AI success")
+        return cleaned
+
+    except Exception:
+        logger.exception("Context-aware ad copy failed, falling back to basic:")
+        return generate_ad_copy(product_name, "")
+
+
+def generate_image_prompt_from_context(product_name: str, context: dict) -> str:
+    """
+    Phase 2: Use Gemini to write an optimised Imagen prompt based on KG context.
+    Chain: context → prompt writer → returned string (caller passes to generate_image_bytes).
+    Falls back to basic prompt string on failure.
+    """
+    try:
+        from google import genai as google_genai  # type: ignore[import-not-found]
+
+        client = google_genai.Client(api_key=GEMINI_API_KEY)
+
+        brand_voice = context.get("brand_voice") or ""
+        features = context.get("key_features") or []
+        audience = context.get("target_audience") or ""
+        tone = context.get("suggested_tone") or "professional"
+
+        response = client.models.generate_content(
+            model=(settings.gemini_model or "gemini-2.5-flash"),
+            contents=f"""You are a creative director writing an image generation prompt for an ad.
+
+Product: {product_name}
+Brand Voice: {brand_voice}
+Key Features: {', '.join(features[:5])}
+Target Audience: {audience}
+Visual Tone: {tone}
+
+Write a detailed, photorealistic Imagen prompt (100-150 words) for a premium social media ad image.
+Include: lighting, composition, colour palette, mood, product placement. 
+Return ONLY the prompt text, nothing else.
+""",
+        )
+        prompt_text = (response.text or "").strip()
+        if prompt_text:
+            logger.info("Image prompt (KG-context): success")
+            return prompt_text
+        raise ValueError("Empty response")
+
+    except Exception:
+        logger.exception("Context image prompt failed, using basic:")
+        return f"Professional product photography: {product_name}. Clean, premium, studio lighting."
+
+
 
 
 def analyze_sentiment(text: str) -> str:

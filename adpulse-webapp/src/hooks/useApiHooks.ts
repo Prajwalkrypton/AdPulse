@@ -28,8 +28,13 @@ export function useCreateCampaign() {
 
 export function useGenerateAds() {
   const { getToken } = useAuth();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: any) => api.generateAds(data, await getToken()),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["gallery-ads"] });
+      qc.invalidateQueries({ queryKey: ["gallery-items"] });
+    },
   });
 }
 
@@ -124,5 +129,211 @@ export function useSystemHealth() {
     staleTime: 15_000,
     refetchInterval: 30_000,
     retry: false,
+  });
+}
+
+// ── Phase 1: Knowledge Base / Ingestion hooks ────────────────────────────────
+
+export function useDocuments(storeId = STORE_ID, productId?: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["documents", storeId, productId],
+    queryFn: async () => api.listDocuments(storeId, productId, await getToken()),
+    enabled: isSignedIn === true,
+    staleTime: 20_000,
+  });
+}
+
+export function useUploadDocuments() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (formData: FormData) => api.uploadDocuments(formData, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["documents"] }),
+  });
+}
+
+export function useIngestText() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { text: string; doc_type: string; store_id: string; product_id?: string; title?: string }) =>
+      api.ingestText(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["documents"] }),
+  });
+}
+
+export function useDeleteDocument() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (docId: string) => api.deleteDocument(docId, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["documents"] }),
+  });
+}
+
+// ── Market Templates ─────────────────────────────────────────────────────────
+
+export function useGenerateTemplates() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { market_id: string; brief: string; num_variants?: number }) =>
+      api.generateTemplates(data, await getToken()),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: ["templates", variables.market_id] });
+    },
+  });
+}
+
+export function useTemplates(marketId: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["templates", marketId],
+    queryFn: async () => api.listTemplates(marketId, await getToken()),
+    enabled: isSignedIn === true && !!marketId,
+    staleTime: 60_000,
+  });
+}
+
+export function useMarketContextManifest(marketId: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["market-context", marketId],
+    queryFn: async () => api.getMarketContextManifest(marketId, await getToken()),
+    enabled: isSignedIn === true && !!marketId,
+    staleTime: 30_000,
+  });
+}
+
+// ── Workflow Sessions ─────────────────────────────────────────────────────────
+
+export function useCreateWorkflowSession() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { market_id: string; user_id?: string }) =>
+      api.createWorkflowSession(data, await getToken()),
+  });
+}
+
+export function useWorkflowSession(sessionId: string | null) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["workflow-session", sessionId],
+    queryFn: async () => api.getWorkflowSession(sessionId!, await getToken()),
+    enabled: isSignedIn === true && !!sessionId,
+    staleTime: 5_000,
+    refetchInterval: 10_000,
+  });
+}
+
+export function useAdvanceWorkflowStep(sessionId: string | null) {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { step: string; step_data?: Record<string, any> }) =>
+      api.advanceWorkflowStep(sessionId!, data, await getToken()),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["workflow-session", sessionId] });
+    },
+  });
+}
+
+export function useIngestUrl() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { url: string; doc_type: string; store_id: string; product_id?: string; title?: string }) =>
+      api.ingestUrl(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["documents"] }),
+  });
+}
+
+// ── Gallery (AI image gen + canvas) ──────────────────────────────────────────
+
+export function useGalleryItems(marketId?: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["gallery-items", marketId],
+    queryFn: async () => api.getGalleryItems(marketId, await getToken()),
+    enabled: isSignedIn === true,
+    staleTime: 20_000,
+  });
+}
+
+export function useGenerateGalleryImage() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { market_id: string; brief: string; headline?: string; template_id?: string; label?: string; tags?: string[] }) =>
+      api.generateGalleryImage(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["gallery-items"] }),
+  });
+}
+
+export function useSaveCanvasToGallery() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { market_id: string; base64_image: string; headline?: string; label?: string; tags?: string[] }) =>
+      api.saveCanvasToGallery(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["gallery-items"] }),
+  });
+}
+
+export function useDeleteGalleryItem() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (itemId: string) => api.deleteGalleryItem(itemId, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["gallery-items"] }),
+  });
+}
+
+// ── Social Accounts ───────────────────────────────────────────────────────────
+
+export function useSocialAccounts(userId: string | undefined) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["social-accounts", userId],
+    queryFn: async () => api.getSocialAccounts(userId!, await getToken()),
+    enabled: isSignedIn === true && !!userId,
+    staleTime: 30_000,
+  });
+}
+
+export function useUnlinkSocialAccount() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (accountId: string) => api.unlinkSocialAccount(accountId, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["social-accounts"] }),
+  });
+}
+
+export function useTwitterAuthUrl() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async ({ storeId, userId, returnTo }: { storeId: string; userId: string; returnTo?: string }) =>
+      api.getTwitterAuthUrl(storeId, userId, returnTo, await getToken()),
+  });
+}
+
+export function usePublishAdToSocial() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (adId: string) => api.publishAdToSocial({ ad_id: adId }, await getToken()),
+  });
+}
+
+// ── Phase 2: KG Product Context hook ─────────────────────────────────────────
+
+export function useProductContext(productId?: string, storeId = STORE_ID, query?: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["product-context", productId, storeId, query],
+    queryFn: async () => api.getProductContext(productId!, storeId, query, await getToken()),
+    enabled: isSignedIn === true && !!productId,
+    staleTime: 60_000,
   });
 }

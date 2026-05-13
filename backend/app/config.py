@@ -96,6 +96,13 @@ class Settings(BaseSettings):
 
     # Encryption
     encryption_key: str = ""
+
+    # MinIO Object Storage
+    minio_endpoint: str = ""          # e.g. "localhost:9000"
+    minio_access_key: str = ""
+    minio_secret_key: str = ""
+    minio_secure: bool = False
+    minio_bucket: str = "adpulse"
 print("ENV PATH:", BASE_DIR / ".env")
 print("ENV EXISTS:", (BASE_DIR / ".env").exists())
 

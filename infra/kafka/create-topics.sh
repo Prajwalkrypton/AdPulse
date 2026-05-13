@@ -57,6 +57,13 @@ kafka-topics --create --if-not-exists \
     --replication-factor 1 \
     --bootstrap-server "$KAFKA_BROKER"
 
+# Knowledge Base ingestion lifecycle events (doc uploaded, chunked, indexed)
+kafka-topics --create --if-not-exists \
+    --topic ingestion.events \
+    --partitions 2 \
+    --replication-factor 1 \
+    --bootstrap-server "$KAFKA_BROKER"
+
 echo ""
 echo "All topics created. Listing:"
 kafka-topics --list --bootstrap-server "$KAFKA_BROKER"

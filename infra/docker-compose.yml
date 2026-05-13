@@ -25,6 +25,11 @@ services:
     environment:
       - REDIS_URL=redis://redis:6379/0
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=adpulse
+      - MINIO_SECRET_KEY=adpulse123
+      - MINIO_SECURE=false
+      - MINIO_BUCKET=adpulse
     depends_on:
       redis:
         condition: service_healthy
@@ -79,7 +84,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "6380:6379"   # host 6380 → container 6379; avoids local Redis conflict
     command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redisdata:/data
@@ -138,6 +143,30 @@ services:
     entrypoint: ["/bin/sh", "-c", "/opt/create-topics.sh"]
     volumes:
       - ./kafka/create-topics.sh:/opt/create-topics.sh
+    networks:
+      - adpulse-net
+
+  # -----------------------------------------------------------
+  # MinIO Object Storage (S3-compatible — optional, graceful fallback without it)
+  # Console: http://localhost:9101  user=adpulse  pass=adpulse123  (S3 API: localhost:9100)
+  # -----------------------------------------------------------
+  minio:
+    image: quay.io/minio/minio:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "9100:9000"   # S3 API  (host 9100 → container 9000; avoids local port conflict)
+      - "9101:9001"   # Web console
+    environment:
+      MINIO_ROOT_USER: adpulse
+      MINIO_ROOT_PASSWORD: adpulse123
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
     networks:
       - adpulse-net
 
@@ -208,6 +237,7 @@ volumes:
   zklog:
   kafkadata:
   airflowdata:
+  miniodata:
 
 networks:
   adpulse-net:
