@@ -1,13 +1,35 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, LayoutGrid, List, Plus, Search } from "lucide-react";
+import { 
+  ChevronDown, 
+  ChevronRight, 
+  LayoutGrid, 
+  List, 
+  Plus, 
+  Search,
+  Sparkles,
+  Loader2
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
 import { StatusBadge } from "@/components/ap/status-badge";
 import { PlatformIcon } from "@/components/ap/platform-icon";
-import { useCampaigns } from "@/hooks/useApiHooks";
+import { useCampaigns, useSuggestStrategy, useProducts, useCreateCampaign } from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+const STORE_ID = "00000000-0000-0000-0000-000000000000";
 
 export const Route = createFileRoute("/dashboard/campaigns")({
   head: () => ({ meta: [{ title: "Campaigns — AdPulse" }] }),
@@ -18,10 +40,61 @@ function CampaignsPage() {
   const [view, setView] = useState<"table" | "card">("table");
   const [filter, setFilter] = useState<string>("All");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   
   const { data, isLoading } = useCampaigns();
+  const { data: productsData } = useProducts();
+  const { mutate: suggest, isPending: isSuggesting } = useSuggestStrategy();
+  const { mutate: createCampaign, isPending: isCreating } = useCreateCampaign();
+
   const campaigns = data?.items ?? [];
+  const products = productsData?.items ?? [];
   
+  const [formData, setFormData] = useState({
+    name: "",
+    goal: "",
+    audience: "",
+    budget: "5000",
+    productId: ""
+  });
+
+  const handleCreate = () => {
+    if (!formData.name || !formData.productId) return;
+    
+    createCampaign({
+      store_id: STORE_ID,
+      name: formData.name,
+      objective: "conversion", // Awareness, engagement, conversion, or traffic
+      platforms: ["instagram", "facebook"],
+      budget: parseFloat(formData.budget) || 5000,
+      start_date: new Date().toISOString(),
+    }, {
+      onSuccess: () => {
+        setOpen(false);
+        setFormData({ name: "", goal: "", audience: "", budget: "5000", productId: "" });
+      }
+    });
+  };
+
+  const handleMagicSuggest = () => {
+    const product = products.find((p: any) => p.id === formData.productId);
+    if (!product) return;
+    
+    suggest({
+      product_name: product.name || product.title,
+      category: product.category || "General",
+      niche: ""
+    }, {
+      onSuccess: (data: any) => {
+        setFormData(prev => ({
+          ...prev,
+          goal: data.suggested_goal,
+          audience: data.target_audience
+        }));
+      }
+    });
+  };
+
   const filtered = filter === "All" ? campaigns : campaigns.filter((c: any) => c.status === filter);
 
   return (
@@ -31,7 +104,93 @@ function CampaignsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
           <p className="text-sm text-gray-400">Track, edit, and launch your marketing campaigns.</p>
         </div>
-        <Button className="bg-emerald-gradient text-black hover:opacity-90 glow-emerald"><Plus className="mr-1.5 h-4 w-4" /> Create Campaign</Button>
+        
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-emerald-gradient text-black hover:opacity-90 glow-emerald">
+              <Plus className="mr-1.5 h-4 w-4" /> Create Campaign
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="glass border-white/10 sm:max-w-[500px]">
+            <div className="space-y-6 py-4">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-black">New Campaign</DialogTitle>
+                <DialogDescription className="text-gray-400">
+                  Let AdPulse AI help you craft a winning strategy.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-black text-gray-500">Campaign Name</Label>
+                    <Input 
+                      placeholder="e.g. Summer Launch" 
+                      className="glass border-white/5" 
+                      value={formData.name}
+                      onChange={e => setFormData({...formData, name: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase font-black text-gray-500">Focus Product</Label>
+                    <select 
+                      className="flex h-9 w-full rounded-md border border-white/5 bg-white/[0.03] px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
+                      value={formData.productId}
+                      onChange={e => setFormData({...formData, productId: e.target.value})}
+                    >
+                      <option value="" disabled>Select Product</option>
+                      {products.map((p: any) => (
+                        <option key={p.id} value={p.id}>{p.name || p.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-[10px] uppercase font-black text-gray-500">Strategy & Goals</Label>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 px-2 text-[9px] text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 gap-1"
+                      onClick={handleMagicSuggest}
+                      disabled={isSuggesting || !formData.productId}
+                    >
+                      {isSuggesting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                      Magic Suggest
+                    </Button>
+                  </div>
+                  <Textarea 
+                    placeholder="What do you want to achieve?" 
+                    className="glass border-white/5 h-20 text-sm"
+                    value={formData.goal}
+                    onChange={e => setFormData({...formData, goal: e.target.value})}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-[10px] uppercase font-black text-gray-500">Target Audience</Label>
+                  <Textarea 
+                    placeholder="Who are we talking to?" 
+                    className="glass border-white/5 h-20 text-sm"
+                    value={formData.audience}
+                    onChange={e => setFormData({...formData, audience: e.target.value})}
+                  />
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button 
+                  className="w-full bg-emerald-gradient text-black font-black uppercase tracking-widest text-xs h-12 shadow-glow-emerald"
+                  onClick={handleCreate}
+                  disabled={isCreating}
+                >
+                  {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : "Initialize AdPulse-Powered Campaign"}
+                </Button>
+              </DialogFooter>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <GlassCard hover={false} className="flex flex-wrap items-center gap-2 p-3">
@@ -56,7 +215,7 @@ function CampaignsPage() {
           <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_1fr_40px] items-center gap-3 border-b border-white/5 px-5 py-3 text-[10px] font-medium uppercase tracking-wider text-gray-500">
             <span>Name</span><span>Status</span><span>Platforms</span><span>Budget</span><span>Spent</span><span>CTR</span><span>ROAS</span><span></span>
           </div>
-          {filtered.map((c) => (
+          {filtered.map((c: any) => (
             <div key={c.id}>
               <button onClick={() => setExpanded(expanded === c.id ? null : c.id)}
                 className="grid w-full grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_1fr_40px] items-center gap-3 border-b border-white/[0.04] px-5 py-4 text-sm transition-colors hover:bg-white/[0.02]">
@@ -93,7 +252,7 @@ function CampaignsPage() {
         </GlassCard>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((c) => (
+          {filtered.map((c: any) => (
             <GlassCard key={c.id} className="p-5">
               <div className="flex items-start justify-between">
                 <p className="font-semibold">{c.name}</p>

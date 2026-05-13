@@ -26,6 +26,19 @@ export function useCreateCampaign() {
   });
 }
 
+export function useCreateVariant() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ campaignId, data }: { campaignId: string; data: any }) =>
+      api.createVariant(campaignId, data, await getToken()),
+    onSuccess: (_, variables) => {
+      qc.invalidateQueries({ queryKey: ["campaigns"] });
+      qc.invalidateQueries({ queryKey: ["campaign", variables.campaignId] });
+    },
+  });
+}
+
 export function useGenerateAds() {
   const { getToken } = useAuth();
   return useMutation({
@@ -118,7 +131,6 @@ export function useCreateSubscription() {
     mutationFn: async (data: { plan: string; user_id: string }) =>
       api.createSubscription(data, await getToken()),
     onSuccess: (_data, variables) => {
-      // Invalidate the specific user's subscription cache so UI updates
       if (variables?.user_id) qc.invalidateQueries({ queryKey: ["subscription", variables.user_id] });
     },
   });
@@ -161,5 +173,19 @@ export function useBoilerplates(industry: string) {
     queryFn: async () => api.getTemplates(industry, await getToken()),
     enabled: isSignedIn === true && !!industry,
     staleTime: 600_000,
+  });
+}
+
+export function useSuggestStrategy() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: any) => api.suggestStrategy(data, await getToken()),
+  });
+}
+
+export function useRefineVoice() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: any) => api.refineVoice(data, await getToken()),
   });
 }

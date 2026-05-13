@@ -19,8 +19,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
 import { PlatformIcon } from "@/components/ap/platform-icon";
-import { useGenerateAds, useProducts, useVoiceover } from "@/hooks/useApiHooks";
+import { 
+  useGenerateAds, 
+  useProducts, 
+  useVoiceover, 
+  useRefineVoice, 
+  useCampaigns, 
+  useCreateVariant 
+} from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 type Platform = "instagram" | "facebook" | "x";
 
@@ -188,6 +196,20 @@ function AdStudio() {
   const [brandVoice, setBrandVoice] = useState("Warm, witty, slightly poetic. Avoid jargon.");
   const [cta, setCta] = useState("Shop the drop");
   const [blueprint, setBlueprint] = useState<string | null>(incomingBlueprint || null);
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string>("");
+
+  const { mutate: refine, isPending: isRefining } = useRefineVoice();
+  const { data: campaignsData } = useCampaigns();
+  const { mutate: saveVariant, isPending: isSaving } = useCreateVariant();
+
+  const campaigns = campaignsData?.items ?? [];
+
+  const handleRefine = () => {
+    if (!brandVoice.trim()) return;
+    refine({ raw_voice: brandVoice }, {
+      onSuccess: (data: any) => setBrandVoice(data.refined_voice)
+    });
+  };
 
   const tones = ["Playful", "Bold", "Minimalist", "Luxury"];
 
@@ -212,6 +234,29 @@ function AdStudio() {
 
   const togglePlatform = (p: Platform) =>
     setPlatforms((arr) => (arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]));
+
+  const handleSaveToCampaign = () => {
+    if (!selectedCampaignId) {
+      toast.error("Please select a campaign first.");
+      return;
+    }
+    const currentAd = variants[selectedVariantIdx];
+    if (!currentAd) return;
+
+    saveVariant({
+      campaignId: selectedCampaignId,
+      data: {
+        variant_label: `AI Variant - ${tone}`,
+        headline: currentAd.headline,
+        ad_copy: currentAd.ad_copy,
+        cta_text: currentAd.cta_text,
+        image_url: currentAd.image_url,
+        voiceover_url: currentAd.voiceover_url
+      }
+    }, {
+      onSuccess: () => toast.success("Ad saved to campaign!")
+    });
+  };
 
   const handleGenerate = () => {
     const selectedProduct = products[selectedProductIdx];
@@ -368,38 +413,71 @@ function AdStudio() {
                   })}
                 </div>
               </div>
-              <div>
-                <Label>Brand voice</Label>
-                <Textarea
-                  className="mt-1.5 glass border-white/10"
-                  value={brandVoice}
-                  onChange={(e) => setBrandVoice(e.target.value)}
-                  placeholder="Warm, witty, slightly poetic. Avoid jargon."
-                />
+              <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs text-gray-500 uppercase font-black tracking-widest">Brand Voice</Label>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-7 px-2 text-[10px] text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 gap-1.5"
+                  onClick={handleRefine}
+                  disabled={isRefining}
+                >
+                  {isRefining ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                  Refine with AI
+                </Button>
               </div>
+              <Textarea
+                className="h-28 glass border-white/5 focus:border-emerald-500/30 transition-all text-sm leading-relaxed"
+                value={brandVoice}
+                onChange={(e) => setBrandVoice(e.target.value)}
+                placeholder="How should your brand sound?"
+              />
+            </div>
+              <div className="space-y-3">
+                <Label className="text-xs text-gray-500 uppercase font-black tracking-widest">Target Campaign</Label>
+                <select 
+                  className="flex h-9 w-full rounded-md border border-white/5 bg-white/[0.03] px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
+                  value={selectedCampaignId}
+                  onChange={e => setSelectedCampaignId(e.target.value)}
+                >
+                  <option value="" disabled>Select a Campaign</option>
+                  {campaigns.map((c: any) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <Label>CTA</Label>
                 <Input
                   className="mt-1.5 glass border-white/10"
                   value={cta}
                   onChange={(e) => setCta(e.target.value)}
+                  placeholder="Shop the drop"
                 />
               </div>
+
               <Button
-                className="w-full bg-emerald-gradient text-black hover:opacity-90 glow-emerald disabled:opacity-60"
                 onClick={handleGenerate}
-                disabled={isGenerating || platforms.length === 0}
+                disabled={isGenerating}
+                className="w-full bg-emerald-gradient text-black font-black uppercase tracking-widest h-12 shadow-glow-emerald hover:opacity-90 transition-all"
               >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI
-                  </>
-                )}
+                {isGenerating ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Sparkles className="h-5 w-5 mr-2" />}
+                {isGenerating ? "Analyzing & Generating..." : "Generate Creative Burst"}
               </Button>
+
+              {generatedData && (
+                <Button
+                  variant="outline"
+                  onClick={handleSaveToCampaign}
+                  disabled={isSaving || !selectedCampaignId}
+                  className="w-full border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10 h-12 font-black uppercase tracking-widest mt-2"
+                >
+                  {isSaving ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <FileText className="h-5 w-5 mr-2" />}
+                  Save & Commit to Campaign
+                </Button>
+              )}
             </div>
           </GlassCard>
 

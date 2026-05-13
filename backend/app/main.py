@@ -31,7 +31,8 @@ from app.routers import (
     chat,
     images,
     twitter_analytics,
-    boilerplates
+    boilerplates,
+    assistant
 )
 from app.services.clerk_auth import get_current_user
 from fastapi import Depends
@@ -180,8 +181,9 @@ app.include_router(payments.router,        prefix=PREFIX)
 app.include_router(pipeline.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(chat.router,            prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(images.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])
-app.include_router(twitter_analytics.router, prefix=PREFIX)
+app.include_router(twitter_analytics.router, prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(boilerplates.router,     prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(assistant.router,         prefix=PREFIX, dependencies=[Depends(get_current_user)])
 
 # Mount local static files for image fallback
 import os
