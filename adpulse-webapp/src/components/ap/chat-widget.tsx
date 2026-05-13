@@ -1,7 +1,23 @@
 import { useEffect, useState, useRef } from "react";
 import { useAuth } from "@clerk/tanstack-react-start";
+import { Link } from "@tanstack/react-router";
 import { Send, MessageSquare } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+function renderChatContent(text: string) {
+  const parts = text.split(/(\[[^\]]+\]\([^)]+\))/g);
+  return parts.map((part, i) => {
+    const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (m) {
+      const [, label, href] = m;
+      if (href.startsWith("/")) {
+        return <Link key={i} to={href as any} className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">{label}</Link>;
+      }
+      return <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">{label}</a>;
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
 
 // Token caching window (ms)
 const TOKEN_CACHE_MS = 30_000;
@@ -66,7 +82,7 @@ export function ChatWidget() {
               {messages.map((m, i) => (
                 <div key={i} className={`mb-2 flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div className={`rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-emerald-500/20 ring-emerald" : "bg-white/[0.03]"}`}>
-                    <div className="whitespace-pre-wrap">{m.content}</div>
+                    <div className="whitespace-pre-wrap leading-relaxed">{renderChatContent(m.content)}</div>
                   </div>
                 </div>
               ))}

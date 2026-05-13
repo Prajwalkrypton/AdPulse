@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/ap/glass-card";
+import { ProductCube } from "@/components/ap/three-scenes";
 import { useProducts, useCreateProduct } from "@/hooks/useApiHooks";
 import {
   Dialog,
@@ -143,6 +144,7 @@ function ProductsPage() {
       {/* Header */}
       <GlassCard className="relative overflow-hidden p-6">
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
+        <ProductCube className="pointer-events-none absolute right-0 top-0 h-full w-48 opacity-80" />
         <div className="relative flex items-end justify-between gap-4">
           <div>
             <p className="text-[10px] uppercase tracking-widest text-emerald-300 font-medium">Catalog</p>

@@ -7,6 +7,7 @@ import {
   ChevronLeft, ChevronRight, Download, Layers, Cpu, Palette,
 } from "lucide-react";
 import { GlassCard } from "@/components/ap/glass-card";
+import { HologramScreen } from "@/components/ap/three-scenes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -464,8 +465,9 @@ function GalleryPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="relative flex items-start justify-between gap-4 overflow-hidden rounded-2xl p-1">
+        <HologramScreen className="pointer-events-none absolute right-0 top-0 h-32 w-72 opacity-60" />
+        <div className="relative">
           <h1 className="text-3xl font-bold tracking-tight">Gallery</h1>
           <p className="mt-1 text-sm text-gray-400">
             AI-generated ad creatives — edit in Canvas, post to social.

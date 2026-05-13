@@ -12,7 +12,8 @@ import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { useGalleryItems, useSaveCanvasToGallery } from "@/hooks/useApiHooks";
+import { useGalleryItems, useSaveCanvasToGallery, useCanvasSuggest } from "@/hooks/useApiHooks";
+import { Sparkles, Lightbulb } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard/canvas")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -456,6 +457,12 @@ function CanvasPage() {
 
   const isShapeTool = tool === "rect" || tool === "ellipse" || tool === "line";
 
+  const { mutate: getAiSuggest, isPending: aiLoading, data: aiSuggestions } = useCanvasSuggest();
+
+  const handleAiSuggest = () => {
+    getAiSuggest({ headline: initHeadline, brief: initHeadline });
+  };
+
   return (
     <div className="flex h-[calc(100vh-6rem)] gap-4">
       {/* ── Left panel ─────────────────────────────────────────────────── */}
@@ -657,6 +664,95 @@ function CanvasPage() {
               ))
             )}
           </div>
+        </GlassCard>
+      </div>
+
+      {/* ── Right: AI Recommendations ──────────────────────────────────── */}
+      <div className="flex w-52 shrink-0 flex-col gap-3 overflow-y-auto">
+        <GlassCard className="p-3 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-gray-300 flex items-center gap-1">
+              <Sparkles className="h-3.5 w-3.5 text-emerald-400" /> AI Suggestions
+            </span>
+          </div>
+          <button
+            onClick={handleAiSuggest}
+            disabled={aiLoading}
+            className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/20 py-2 text-[11px] text-emerald-300 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+          >
+            {aiLoading ? <><Loader2 className="h-3 w-3 animate-spin" />Analysing…</> : <><Lightbulb className="h-3 w-3" />Get Recommendations</>}
+          </button>
+          {aiSuggestions && (
+            <div className="space-y-3">
+              {/* Colour palette */}
+              <div>
+                <p className="text-[10px] text-gray-500 mb-1.5">Suggested Palette</p>
+                <div className="flex gap-1.5">
+                  {(aiSuggestions.palette ?? []).map((hex: string) => (
+                    <button
+                      key={hex}
+                      title={hex}
+                      onClick={() => setTextColor(hex)}
+                      className="h-6 w-6 rounded-md border border-white/10 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+              {/* Highlight colour */}
+              <div>
+                <p className="text-[10px] text-gray-500 mb-1">Highlight</p>
+                <button
+                  onClick={() => { setShapeColor(aiSuggestions.highlight_color); setDrawColor(aiSuggestions.highlight_color); }}
+                  className="flex items-center gap-2 rounded-lg border border-white/10 px-2 py-1 text-[10px] text-white hover:bg-white/5 transition-colors w-full"
+                >
+                  <span className="h-3 w-3 rounded-sm inline-block" style={{ backgroundColor: aiSuggestions.highlight_color }} />
+                  {aiSuggestions.highlight_color}
+                </button>
+              </div>
+              {/* Overlay opacity */}
+              <div>
+                <div className="flex justify-between mb-1">
+                  <p className="text-[10px] text-gray-500">Overlay Opacity</p>
+                  <span className="text-[10px] text-gray-600">{Math.round((aiSuggestions.overlay_opacity ?? 0.45) * 100)}%</span>
+                </div>
+                <Slider
+                  value={[Math.round((aiSuggestions.overlay_opacity ?? 0.45) * 100)]}
+                  onValueChange={([v]) => setFilters(f => ({ ...f, brightness: Math.round(100 - v * 0.3) }))}
+                  min={0} max={100} step={5}
+                />
+              </div>
+              {/* Font suggestion */}
+              {aiSuggestions.font_suggestion && (
+                <div>
+                  <p className="text-[10px] text-gray-500 mb-1">Font</p>
+                  <p className="text-[11px] text-white rounded-lg border border-white/10 px-2 py-1">{aiSuggestions.font_suggestion}</p>
+                </div>
+              )}
+              {/* CTA */}
+              {aiSuggestions.cta_text && (
+                <div>
+                  <p className="text-[10px] text-gray-500 mb-1">CTA Suggestion</p>
+                  <button
+                    onClick={() => { setTool("text"); }}
+                    className="w-full rounded-lg bg-emerald-500/10 border border-emerald-400/20 px-2 py-1 text-[11px] text-emerald-300 text-left"
+                  >
+                    "{aiSuggestions.cta_text}"
+                  </button>
+                </div>
+              )}
+              {/* Layout tip */}
+              {aiSuggestions.layout_tip && (
+                <div className="rounded-lg bg-white/[0.03] px-2 py-2 border border-white/5">
+                  <p className="text-[10px] text-gray-500 mb-0.5">Layout Tip</p>
+                  <p className="text-[10px] text-gray-300 leading-relaxed">{aiSuggestions.layout_tip}</p>
+                </div>
+              )}
+            </div>
+          )}
+          {!aiSuggestions && !aiLoading && (
+            <p className="text-center text-[10px] text-gray-600 py-2">Click above to get AI colour & layout recommendations for your creative.</p>
+          )}
         </GlassCard>
       </div>
 

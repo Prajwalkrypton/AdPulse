@@ -39,7 +39,10 @@ async def create_subscription(payload: CreateSubscriptionRequest, current_user: 
 
     from app.services.razorpay_service import RazorpayService
     rp = RazorpayService()
-    sub = await rp.create_subscription(user_id=user_id, plan_id=plan_id)
+    try:
+        sub = await rp.create_subscription(user_id=user_id, plan_id=plan_id)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
 
     if supabase is not None:
         supabase.table("subscriptions").insert({

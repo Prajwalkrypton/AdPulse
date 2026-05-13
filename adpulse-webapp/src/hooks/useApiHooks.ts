@@ -355,6 +355,46 @@ export function usePublishAdToSocial() {
   });
 }
 
+// ── Boilerplate Engine hooks ──────────────────────────────────────────────────
+
+export function useDiscoverTrends(industry: string, niche: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["trends", industry, niche],
+    queryFn: async () => api.discoverTrends(industry, niche, await getToken()),
+    enabled: isSignedIn === true && !!industry && !!niche,
+    staleTime: 120_000,
+  });
+}
+
+export function useBoilerplates(industry: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["boilerplates", industry],
+    queryFn: async () => api.getTemplates(industry, await getToken()),
+    enabled: isSignedIn === true && !!industry,
+    staleTime: 120_000,
+  });
+}
+
+// ── AI Assistant hooks ────────────────────────────────────────────────────────
+
+export function useSuggestStrategy() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { product_name: string; category: string; niche?: string }) =>
+      api.suggestStrategy(data, await getToken()),
+  });
+}
+
+export function useRefineVoice() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { raw_voice: string }) =>
+      api.refineVoice(data, await getToken()),
+  });
+}
+
 // ── Phase 2: KG Product Context hook ─────────────────────────────────────────
 
 export function useProductContext(productId?: string, storeId = STORE_ID, query?: string) {
@@ -364,5 +404,25 @@ export function useProductContext(productId?: string, storeId = STORE_ID, query?
     queryFn: async () => api.getProductContext(productId!, storeId, query, await getToken()),
     enabled: isSignedIn === true && !!productId,
     staleTime: 60_000,
+  });
+}
+
+// ── Boilerplate URL Generator ─────────────────────────────────────────────────
+
+export function useGenerateFromUrl() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { url: string; prompt: string; market_id?: string }) =>
+      api.generateFromUrl(data, await getToken()),
+  });
+}
+
+// ── Canvas AI Suggest ─────────────────────────────────────────────────────────
+
+export function useCanvasSuggest() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { headline?: string; brief?: string; dominant_color?: string }) =>
+      api.canvasSuggest(data, await getToken()),
   });
 }

@@ -16,7 +16,7 @@ import { GlassCard } from "@/components/ap/glass-card";
 import { DataParticles } from "@/components/ap/three-scenes";
 import { StatusBadge } from "@/components/ap/status-badge";
 import { PlatformIcon } from "@/components/ap/platform-icon";
-import { useCampaigns, useProducts, useCreateCampaign } from "@/hooks/useApiHooks";
+import { useCampaigns, useProducts, useCreateCampaign, useSuggestStrategy } from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
 import {
   Dialog,

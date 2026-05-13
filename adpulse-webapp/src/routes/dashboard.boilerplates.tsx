@@ -16,8 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
-import { useDiscoverTrends, useBoilerplates } from "@/hooks/useApiHooks";
+import { useDiscoverTrends, useBoilerplates, useGenerateFromUrl } from "@/hooks/useApiHooks";
+import { Globe, Loader2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { DataParticles } from "@/components/ap/three-scenes";
 
 export const Route = createFileRoute("/dashboard/boilerplates")({
   head: () => ({ meta: [{ title: "Boilerplate Engine — AdPulse" }] }),
@@ -30,6 +33,10 @@ function BoilerplateEngine() {
   const [niche, setNiche] = useState("Skincare");
   const [searchTrigger, setSearchTrigger] = useState(0);
   const [loadingStep, setLoadingStep] = useState(0);
+  const [crawlUrl, setCrawlUrl] = useState("");
+  const [crawlPrompt, setCrawlPrompt] = useState("");
+  const [crawlResult, setCrawlResult] = useState<any>(null);
+  const { mutate: generateFromUrl, isPending: crawling } = useGenerateFromUrl();
 
   const { data: trends, isLoading: trendsLoading } = useDiscoverTrends(
     searchTrigger > 0 ? industry : "",
@@ -50,6 +57,15 @@ function BoilerplateEngine() {
     });
   };
 
+  const handleCrawl = () => {
+    if (!crawlUrl.trim()) return;
+    setCrawlResult(null);
+    generateFromUrl(
+      { url: crawlUrl.trim(), prompt: crawlPrompt || "Generate a high-converting ad template" },
+      { onSuccess: (data) => setCrawlResult(data) },
+    );
+  };
+
   const isIdle = searchTrigger === 0;
   const isLoading = trendsLoading || templatesLoading;
 
@@ -61,9 +77,10 @@ function BoilerplateEngine() {
   ];
 
   return (
-    <div className="max-w-[1000px] mx-auto space-y-10 pb-20 px-4">
+    <div className="max-w-[1000px] mx-auto space-y-10 pb-20 px-4 relative">
+      <DataParticles className="pointer-events-none absolute inset-0 h-64 w-full opacity-30" />
       {/* Header Section */}
-      <div className="flex flex-col items-center text-center gap-3">
+      <div className="relative flex flex-col items-center text-center gap-3">
         <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
            <Sparkles className="h-3 w-3 text-emerald-400" />
            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Strategic Intelligence</span>
@@ -116,6 +133,81 @@ function BoilerplateEngine() {
               </div>
             )}
           </Button>
+        </GlassCard>
+      </div>
+
+      {/* Web Crawler — Generate from URL */}
+      <div className="max-w-2xl mx-auto w-full">
+        <GlassCard className="p-6 border-white/10 shadow-xl space-y-4">
+          <div className="flex items-center gap-2">
+            <Globe className="h-4 w-4 text-emerald-400" />
+            <span className="text-sm font-bold text-white">Generate Template from URL</span>
+            <span className="ml-auto text-[10px] text-gray-500 uppercase tracking-wider">Web Intelligence</span>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs text-gray-400 font-bold uppercase tracking-wider">Website / Competitor URL</Label>
+            <Input
+              className="glass border-white/10 focus:border-emerald-500/50"
+              placeholder="https://example.com/product"
+              value={crawlUrl}
+              onChange={(e) => setCrawlUrl(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs text-gray-400 font-bold uppercase tracking-wider">What kind of template?</Label>
+            <Textarea
+              className="glass border-white/10 focus:border-emerald-500/50 resize-none text-sm"
+              rows={2}
+              placeholder="e.g. Direct response ad for skincare serum targeting women 25-40"
+              value={crawlPrompt}
+              onChange={(e) => setCrawlPrompt(e.target.value)}
+            />
+          </div>
+          <Button
+            className="w-full bg-emerald-gradient text-black font-bold hover:opacity-90"
+            onClick={handleCrawl}
+            disabled={crawling || !crawlUrl.trim()}
+          >
+            {crawling ? (
+              <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />Crawling & Generating...</span>
+            ) : (
+              <span className="flex items-center gap-2"><Globe className="h-4 w-4" />Crawl & Build Template</span>
+            )}
+          </Button>
+          {crawlResult && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-xl bg-emerald-500/5 border border-emerald-400/20 p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-emerald-300">{crawlResult.title}</span>
+                <span className="text-[10px] text-gray-500 rounded-full bg-white/5 px-2 py-0.5">{crawlResult.type}</span>
+              </div>
+              {crawlResult.headline && (
+                <p className="text-xs text-white font-medium">"{crawlResult.headline}"</p>
+              )}
+              {crawlResult.body_copy && (
+                <p className="text-xs text-gray-400 leading-relaxed">{crawlResult.body_copy}</p>
+              )}
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                {crawlResult.cta && <div className="rounded bg-white/5 px-2 py-1"><span className="text-gray-500">CTA: </span><span className="text-white">{crawlResult.cta}</span></div>}
+                {crawlResult.tone && <div className="rounded bg-white/5 px-2 py-1"><span className="text-gray-500">Tone: </span><span className="text-white">{crawlResult.tone}</span></div>}
+              </div>
+              {crawlResult.structure && (
+                <p className="text-[11px] text-gray-500 border-t border-white/5 pt-2">{crawlResult.structure}</p>
+              )}
+              {crawlResult.usage_tip && (
+                <p className="text-[11px] text-emerald-400/70 italic">{crawlResult.usage_tip}</p>
+              )}
+              <button
+                onClick={() => { navigator.clipboard.writeText(JSON.stringify(crawlResult, null, 2)); }}
+                className="flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-300 transition-colors"
+              >
+                <Copy className="h-3 w-3" /> Copy JSON
+              </button>
+            </motion.div>
+          )}
         </GlassCard>
       </div>
 
@@ -251,8 +343,9 @@ function BoilerplateEngine() {
                            </div>
                            <Button 
                              className="w-full h-12 bg-white/5 hover:bg-emerald-500 hover:text-black transition-all border border-white/10 group-hover:border-emerald-500/50"
-                             onClick={() => navigate({ 
+                             onClick={() => navigate({
                                to: "/dashboard/ads",
+                               search: { connected: "" },
                                state: { blueprint: tpl.structure } as any
                              })}
                            >

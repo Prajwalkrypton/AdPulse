@@ -110,6 +110,8 @@ async def list_gallery(
             .execute()
         )
         items = result.data or []
+        if not items:
+            return {"items": MOCK_GALLERY_ITEMS, "total": len(MOCK_GALLERY_ITEMS)}
         return {"items": items, "total": len(items)}
     except Exception:
         logger.exception("Failed to list gallery items")
@@ -247,6 +249,49 @@ async def save_canvas_image(
                 logger.exception("Failed to persist canvas gallery_item")
 
     return {"item": item}
+
+
+class CanvasSuggestRequest(BaseModel):
+    headline: str = ""
+    brief: str = ""
+    dominant_color: str = ""
+
+
+@router.post("/canvas-suggest")
+async def canvas_suggest(req: CanvasSuggestRequest, _user=Depends(get_current_user)):
+    """AI color, highlight, and copy recommendations for canvas editing."""
+    from app.services.gemini_service import generate_text
+    prompt = (
+        f"You are a visual ad design expert.\n"
+        f"Headline: {req.headline}\nBrief: {req.brief}\nDominant colour: {req.dominant_color or 'unknown'}\n\n"
+        "Return ONLY valid JSON (no markdown):\n"
+        '{"palette":["#hex1","#hex2","#hex3"],'
+        '"highlight_color":"#hex",'
+        '"text_colors":["#hex1","#hex2"],'
+        '"overlay_opacity":0.45,'
+        '"font_suggestion":"Sans-serif or Serif",'
+        '"cta_text":"short CTA",'
+        '"layout_tip":"one sentence"}'
+    )
+    try:
+        from google import genai as _genai
+        client = _genai.Client(api_key=settings.gemini_api_key)
+        resp = client.models.generate_content(model=settings.gemini_model or "gemini-2.5-flash", contents=prompt)
+        import re as _re, json as _json
+        m = _re.search(r"\{.*\}", resp.text, _re.DOTALL)
+        if m:
+            return _json.loads(m.group(0))
+    except Exception as exc:
+        logger.warning("Canvas suggest failed: %s", exc)
+    return {
+        "palette": ["#10b981", "#6366f1", "#fbbf24"],
+        "highlight_color": "#10b981",
+        "text_colors": ["#ffffff", "#000000"],
+        "overlay_opacity": 0.45,
+        "font_suggestion": "Sans-serif",
+        "cta_text": "Shop Now",
+        "layout_tip": "Place headline in top third, CTA bottom centre.",
+    }
 
 
 @router.delete("/{item_id}")

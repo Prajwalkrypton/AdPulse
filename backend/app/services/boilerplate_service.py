@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import json
 import re
@@ -185,6 +186,60 @@ class BoilerplateService:
                 }
             ]
 
-boilerplate_service = BoilerplateService()
+    async def generate_from_url_with_rag(
+        self,
+        url: str,
+        prompt: str,
+        market_id: str = "00000000-0000-0000-0000-000000000000",
+    ) -> Dict[str, Any]:
+        """Crawl URL, enrich with Vector DB context, generate ad template via Gemini."""
+        from app.services.ingestion_service import _extract_url
+        from app.services.context_loader import retrieve_relevant_chunks
+
+        # 1. Web crawl
+        web_content = ""
+        try:
+            pages = await asyncio.to_thread(_extract_url, url)
+            web_content = "\n\n".join(p.get("content", "") for p in pages)[:3500]
+        except Exception as exc:
+            logger.warning("URL crawl failed %s: %s", url, exc)
+
+        # 2. Vector DB / RAG context
+        rag_context = ""
+        try:
+            sb = get_supabase()
+            if sb:
+                chunks = await retrieve_relevant_chunks(prompt, market_id, 5, sb, settings.gemini_api_key)
+                rag_context = "\n".join(c.get("chunk_text", c.get("content", "")) for c in chunks)
+        except Exception as exc:
+            logger.warning("RAG retrieval failed: %s", exc)
+
+        sections = ""
+        if web_content:
+            sections += f"\n\nWEBSITE CONTENT:\n{web_content}"
+        if rag_context:
+            sections += f"\n\nBRAND KNOWLEDGE BASE:\n{rag_context}"
+
+        full_prompt = (
+            f"You are an expert ad copywriter.\n"
+            f"USER REQUEST: {prompt}\n"
+            f"SOURCE URL: {url}{sections}\n\n"
+            "Generate a complete, production-ready ad template. "
+            "Return ONLY valid JSON (no markdown fences):\n"
+            '{"title":"","type":"","structure":"","headline":"","body_copy":"","cta":"","tone":"","usage_tip":""}'
+        )
+
+        response = self.client.models.generate_content(model=self.model, contents=full_prompt)
+        json_match = re.search(r"\{.*\}", response.text, re.DOTALL)
+        if not json_match:
+            raise ValueError("Gemini returned no JSON")
+
+        raw = json.loads(json_match.group(0))
+        for k, v in raw.items():
+            if isinstance(v, str):
+                raw[k] = clean_ai_text(v)
+        raw["source_url"] = url
+        return raw
+
 
 boilerplate_service = BoilerplateService()

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useUser } from "@clerk/tanstack-react-start";
 import { Zap, Building2, CheckCircle2, Loader2, CreditCard, Clock, ShieldCheck } from "lucide-react";
-import { useSubscriptionStatus, useCreateSubscription } from "@/hooks/useApiHooks";
+import { useSubscriptionStatus } from "@/hooks/useApiHooks";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
 import { FloatingCrystal } from "@/components/ap/three-scenes";
@@ -47,33 +47,6 @@ const PLANS = [
   },
 ] satisfies PlanDef[];
 
-function openRazorpay(
-  subscriptionId: string,
-  keyId: string,
-  userEmail: string,
-  planName: string,
-  onSuccess: () => void,
-) {
-  const script = document.createElement("script");
-  script.src = "https://checkout.razorpay.com/v1/checkout.js";
-  script.onload = () => {
-    const rzp = new (window as any).Razorpay({
-      key: keyId,
-      subscription_id: subscriptionId,
-      name: "AdPulse",
-      description: `${planName} — Monthly Subscription`,
-      image: "/favicon.ico",
-      prefill: { email: userEmail },
-      theme: { color: "#10b981" },
-      modal: { backdropclose: false },
-      handler: () => {
-        onSuccess();
-      },
-    });
-    rzp.open();
-  };
-  document.body.appendChild(script);
-}
 
 type PlanDef = {
   key: string;
@@ -165,42 +138,19 @@ function PlanCard({
 function BillingPage() {
   const { user } = useUser();
   const userId = user?.id ?? "";
-  const userEmail = user?.primaryEmailAddress?.emailAddress ?? "";
 
-  const { data: subData, refetch } = useSubscriptionStatus(userId || undefined);
+  const { data: subData } = useSubscriptionStatus(userId || undefined);
   const currentPlan = subData?.plan ?? "free";
 
-  const { mutate: createSub, isPending } = useCreateSubscription();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleUpgrade = (plan: string) => {
-    setSuccessMsg(null);
-    createSub(
-      { plan, user_id: userId },
-      {
-        onSuccess: (data) => {
-          if (data.razorpay_subscription_id.startsWith("sub_mock_")) {
-            setSuccessMsg(
-              `Mock mode active — subscription ID: ${data.razorpay_subscription_id}. ` +
-              "Set USE_MOCK_DATA=false in backend/.env to process real payments.",
-            );
-            refetch();
-            return;
-          }
-          openRazorpay(
-            data.razorpay_subscription_id,
-            data.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID,
-            userEmail,
-            "Pro",
-            () => {
-              setSuccessMsg("Payment successful! Your plan has been upgraded.");
-              refetch();
-            },
-          );
-        },
-        onError: (err) => setSuccessMsg(`Error: ${err.message}`),
-      },
-    );
+    if (plan === "pro_monthly") {
+      window.open("https://rzp.io/rzp/6gPpwrAx", "_blank", "noopener,noreferrer");
+      setSuccessMsg("Redirecting to payment — once complete your plan updates within a minute.");
+      return;
+    }
+    setSuccessMsg("Contact sales@adpulse.ai to discuss enterprise pricing.");
   };
 
   return (
@@ -234,7 +184,7 @@ function BillingPage() {
             plan={plan}
             currentPlan={currentPlan}
             onUpgrade={handleUpgrade}
-            isLoading={isPending}
+            isLoading={false}
           />
         ))}
       </div>

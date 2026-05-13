@@ -45,10 +45,16 @@ export const api = {
   publishAd:          (adId: string, token?: string | null) => fetchApi<any>("/ads/publish", { method: "POST", body: JSON.stringify({ ad_id: adId }) }, token),
 
   // Boilerplate Engine
-  discoverTrends: (industry: string, niche: string, token?: string | null) => 
+  discoverTrends: (industry: string, niche: string, token?: string | null) =>
     fetchApi<any>(`/boilerplates/discover?industry=${industry}&niche=${niche}`, {}, token),
-  getTemplates: (industry: string, token?: string | null) => 
+  getTemplates: (industry: string, token?: string | null) =>
     fetchApi<any>(`/boilerplates/templates?industry=${industry}`, {}, token),
+  generateFromUrl: (data: { url: string; prompt: string; market_id?: string }, token?: string | null) =>
+    fetchApi<any>("/boilerplates/generate-from-url", { method: "POST", body: JSON.stringify(data) }, token),
+
+  // Canvas AI
+  canvasSuggest: (data: { headline?: string; brief?: string; dominant_color?: string }, token?: string | null) =>
+    fetchApi<any>("/gallery/canvas-suggest", { method: "POST", body: JSON.stringify(data) }, token),
 
   // AI Assistant
   suggestStrategy: (data: any, token?: string | null) => 
