@@ -22,7 +22,7 @@ export default defineConfig({
       // All /api calls from the browser are proxied to FastAPI.
       // Browser sees same-origin → no CORS preflight ever fires.
       "/api": {
-        target: "http://localhost:8000",
+        target: "http://127.0.0.1:8000",
         changeOrigin: true,
         secure: false,
       },

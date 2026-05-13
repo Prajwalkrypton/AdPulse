@@ -33,6 +33,7 @@ export const api = {
   getCampaign:        (id: string,      token?: string | null) => fetchApi<any>(`/campaigns/${id}`, {}, token),
   createCampaign:     (data: any,       token?: string | null) => fetchApi<any>("/campaigns", { method: "POST", body: JSON.stringify(data) }, token),
   generateAds:        (data: any,       token?: string | null) => fetchApi<any>("/ads/generate", { method: "POST", body: JSON.stringify(data) }, token),
+  generateVoiceover:  (data: any,       token?: string | null) => fetchApi<{ audio_url: string }>("/ads/generate-voiceover", { method: "POST", body: JSON.stringify(data) }, token),
   getAnalytics:       (storeId: string, token?: string | null) => fetchApi<any>(`/analytics?store_id=${storeId}`, {}, token),
   getProducts:        (storeId: string, token?: string | null) => fetchApi<any>(`/products?store_id=${storeId}`, {}, token),
   getRecommendations: (storeId: string, token?: string | null) => fetchApi<any>(`/recommendations/${storeId}`, {}, token),

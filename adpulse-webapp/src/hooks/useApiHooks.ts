@@ -33,6 +33,14 @@ export function useGenerateAds() {
   });
 }
 
+export function useVoiceover() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { script: string; voice?: string; speaking_rate?: number }) =>
+      api.generateVoiceover(data, await getToken()),
+  });
+}
+
 export function useAnalytics(storeId = STORE_ID) {
   const { getToken, isSignedIn } = useAuth();
   return useQuery({

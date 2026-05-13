@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
 import { PlatformIcon } from "@/components/ap/platform-icon";
-import { useGenerateAds, useProducts } from "@/hooks/useApiHooks";
+import { useGenerateAds, useProducts, useVoiceover } from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
 
 type Platform = "instagram" | "facebook" | "x";
@@ -31,10 +31,12 @@ function PreviewMock({
   platform,
   headline,
   body,
+  imageUrl,
 }: {
   platform: Platform;
   headline?: string;
   body?: string;
+  imageUrl?: string;
 }) {
   const labels: Record<Platform, string> = {
     instagram: "Instagram",
@@ -59,6 +61,14 @@ function PreviewMock({
           </div>
         </div>
         <div className="relative mt-3 h-44 overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20">
+          {imageUrl && (
+            <img
+              src={imageUrl}
+              alt="Ad Creative"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+          <div className="absolute inset-0 bg-black/20" />
           <div className="absolute inset-0 flex items-end p-4">
             <p className="text-lg font-bold text-white drop-shadow">
               {headline || "Glow into summer ✨"}
@@ -75,31 +85,89 @@ function PreviewMock({
   );
 }
 
-function Waveform() {
-  const bars = Array.from({ length: 36 }, (_, i) => 0.3 + Math.abs(Math.sin(i / 2)) * 0.7);
+function Waveform({ audioUrl }: { audioUrl?: string }) {
   const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [time, setTime] = useState(0);
+
+  useEffect(() => {
+    let frame: number;
+    const animate = () => {
+      if (playing) {
+        setTime((t) => t + 0.1);
+      }
+      frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  // Handle URL changes
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlaying(false);
+    }
+  }, [audioUrl]);
+
+  const togglePlay = () => {
+    if (!audioUrl) return;
+    if (!audioRef.current) {
+      const audio = new Audio(audioUrl);
+      audio.onended = () => setPlaying(false);
+      audioRef.current = audio;
+      audio.play().catch(console.error);
+      setPlaying(true);
+    } else {
+      if (playing) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play().catch(console.error);
+      }
+      setPlaying(!playing);
+    }
+  };
+
   return (
     <GlassCard className="p-4">
       <div className="flex items-center gap-3">
         <button
-          onClick={() => setPlaying((p) => !p)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-gradient text-black glow-emerald"
+          onClick={togglePlay}
+          disabled={!audioUrl}
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-black transition-all duration-500 disabled:opacity-50",
+            audioUrl ? "bg-emerald-gradient glow-emerald scale-105" : "bg-white/10 text-white/40",
+            playing && "ring-4 ring-emerald-500/20"
+          )}
         >
           {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-0.5" />}
         </button>
-        <div className="flex h-10 flex-1 items-center gap-[2px]">
-          {bars.map((h, i) => (
-            <div
-              key={i}
-              className={cn(
-                "flex-1 rounded-full transition-colors",
-                playing && i < 14 ? "bg-emerald-400" : "bg-white/15",
-              )}
-              style={{ height: `${h * 100}%` }}
-            />
-          ))}
+        <div className="flex h-12 flex-1 items-center gap-[3px] px-2">
+          {Array.from({ length: 40 }).map((_, i) => {
+            const seed = i / 4;
+            const h = 0.2 + Math.abs(Math.sin(seed + (playing ? time : 0))) * 0.7;
+            return (
+              <motion.div
+                key={i}
+                animate={{ height: `${h * 100}%` }}
+                transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                className={cn(
+                  "flex-1 rounded-full transition-colors duration-500",
+                  playing ? "bg-emerald-400 glow-emerald-sm" : "bg-white/10"
+                )}
+              />
+            );
+          })}
         </div>
-        <span className="font-mono text-xs text-gray-400">0:18</span>
+        <div className="flex flex-col items-end">
+          <span className="font-mono text-[10px] uppercase tracking-tighter text-emerald-300">
+            {playing ? "Playing" : audioUrl ? "Ready" : "Empty"}
+          </span>
+          <span className="font-mono text-xs text-gray-500">
+            {audioUrl ? "0:12" : "--:--"}
+          </span>
+        </div>
       </div>
     </GlassCard>
   );
@@ -120,6 +188,7 @@ function AdStudio() {
   const products = productsData?.items ?? [];
 
   const [selectedProductIdx, setSelectedProductIdx] = useState(0);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
 
   const {
     mutate: generate,
@@ -128,11 +197,18 @@ function AdStudio() {
     reset,
   } = useGenerateAds();
 
+  const {
+    mutate: generateVoiceover,
+    data: voiceoverData,
+    isPending: isGeneratingVoice,
+  } = useVoiceover();
+
   const togglePlatform = (p: Platform) =>
     setPlatforms((arr) => (arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]));
 
   const handleGenerate = () => {
     const selectedProduct = products[selectedProductIdx];
+    setSelectedVariantIdx(0); // Reset selection on new generation
     generate({
       store_id: DUMMY_STORE_UUID,
       product_id: selectedProduct?.id ?? DUMMY_PRODUCT_UUID,
@@ -147,30 +223,39 @@ function AdStudio() {
     variant_label: string;
     headline: string;
     ad_copy: string;
+    cta_text: string;
+    image_url?: string;
+    voiceover_url?: string;
     predicted_ctr?: number;
   }> = generatedData?.variants ?? [
     {
       variant_label: "A",
       headline: "Glow brighter",
       ad_copy: "Click Generate to create AI-powered variants.",
+      cta_text: "Shop Now",
       predicted_ctr: undefined,
     },
     {
       variant_label: "B",
       headline: "Shine different",
       ad_copy: "Powered by Gemini AI.",
+      cta_text: "Learn More",
       predicted_ctr: undefined,
     },
     {
       variant_label: "C",
       headline: "Aurora awaits",
       ad_copy: "Platform-optimized copy generated in seconds.",
+      cta_text: "Try Now",
       predicted_ctr: undefined,
     },
   ];
 
-  const previewHeadline = variants[0]?.headline;
-  const previewBody = variants[0]?.ad_copy;
+  const selectedVariant = variants[selectedVariantIdx] || variants[0];
+  const previewHeadline = selectedVariant?.headline;
+  const previewBody = selectedVariant?.ad_copy;
+  const previewImage = selectedVariant?.image_url;
+  const previewVoiceover = selectedVariant?.voiceover_url;
 
   return (
     <div className="space-y-6">
@@ -289,10 +374,30 @@ function AdStudio() {
           </GlassCard>
 
           <GlassCard className="p-5">
-            <h3 className="mb-3 text-sm font-semibold flex items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover
-            </h3>
-            <Waveform />
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover
+              </h3>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 text-[10px] uppercase tracking-wider text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/10"
+                disabled={isGeneratingVoice || !selectedVariant?.ad_copy}
+                onClick={() =>
+                  generateVoiceover({
+                    script: selectedVariant.ad_copy,
+                    voice: "en-US-Neural2-F",
+                  })
+                }
+              >
+                {isGeneratingVoice ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  "Regenerate"
+                )}
+              </Button>
+            </div>
+            <Waveform audioUrl={previewVoiceover || voiceoverData?.audio_url} />
           </GlassCard>
         </div>
 
@@ -301,14 +406,19 @@ function AdStudio() {
           <div className="grid gap-4 md:grid-cols-2">
             {platforms.map((p) => (
               <motion.div key={p} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-                <PreviewMock platform={p} headline={previewHeadline} body={previewBody} />
+                <PreviewMock
+                  platform={p}
+                  headline={previewHeadline}
+                  body={previewBody}
+                  imageUrl={previewImage}
+                />
               </motion.div>
             ))}
           </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold">Generated variants</h3>
             <div className="grid gap-3 md:grid-cols-3">
-              <AnimatePresence mode="wait">
+              <AnimatePresence>
                 {variants.map((v, i) => (
                   <motion.div
                     key={`${v.variant_label}-${isGenerating}`}
@@ -317,9 +427,15 @@ function AdStudio() {
                     transition={{ delay: i * 0.08 }}
                   >
                     <GlassCard className="p-4">
-                      <div className="mb-3 flex h-32 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20">
+                      <div className="relative mb-3 flex h-32 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/30 via-amber-500/20 to-rose-500/20 overflow-hidden">
                         {isGenerating ? (
                           <Loader2 className="h-6 w-6 animate-spin text-white/60" />
+                        ) : v.image_url ? (
+                          <img
+                            src={v.image_url}
+                            alt={`Variant ${v.variant_label}`}
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
                         ) : (
                           <ImageIcon className="h-8 w-8 text-white/60" />
                         )}
@@ -327,7 +443,7 @@ function AdStudio() {
                       <p className="text-sm font-semibold">Variant {v.variant_label}</p>
                       {v.predicted_ctr != null ? (
                         <p className="mt-1 text-xs text-gray-400">
-                          Predicted CTR{" "}
+                           Predicted CTR{" "}
                           <span className="text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
                         </p>
                       ) : (
@@ -336,9 +452,16 @@ function AdStudio() {
                       <div className="mt-3 flex gap-2">
                         <Button
                           size="sm"
-                          className="flex-1 bg-emerald-gradient text-black hover:opacity-90"
+                          className={cn(
+                            "flex-1 transition-all duration-300",
+                            selectedVariantIdx === i
+                              ? "bg-emerald-500 text-black glow-emerald"
+                              : "bg-white/5 text-white hover:bg-white/10"
+                          )}
+                          onClick={() => setSelectedVariantIdx(i)}
                         >
-                          <Check className="mr-1 h-3 w-3" /> Use
+                          <Check className={cn("mr-1 h-3 w-3", selectedVariantIdx !== i && "hidden")} />
+                          {selectedVariantIdx === i ? "Selected" : "Use"}
                         </Button>
                         <Button
                           size="sm"
