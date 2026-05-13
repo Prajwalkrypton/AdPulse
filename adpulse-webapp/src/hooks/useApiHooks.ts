@@ -61,6 +61,15 @@ export function useProducts(storeId = STORE_ID) {
   });
 }
 
+export function useCreateProduct() {
+  const { getToken } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: any) => api.createProduct(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+  });
+}
+
 export function useRecommendations(storeId = STORE_ID) {
   const { getToken, isSignedIn } = useAuth();
   return useQuery({
@@ -132,5 +141,25 @@ export function useSystemHealth() {
     staleTime: 15_000,
     refetchInterval: 30_000,
     retry: false,
+  });
+}
+
+export function useDiscoverTrends(industry: string, niche: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["trends", industry, niche],
+    queryFn: async () => api.discoverTrends(industry, niche, await getToken()),
+    enabled: isSignedIn === true && !!industry && !!niche,
+    staleTime: 300_000,
+  });
+}
+
+export function useBoilerplates(industry: string) {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["boilerplates", industry],
+    queryFn: async () => api.getTemplates(industry, await getToken()),
+    enabled: isSignedIn === true && !!industry,
+    staleTime: 600_000,
   });
 }

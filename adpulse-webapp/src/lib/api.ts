@@ -36,11 +36,18 @@ export const api = {
   generateVoiceover:  (data: any,       token?: string | null) => fetchApi<{ audio_url: string }>("/ads/generate-voiceover", { method: "POST", body: JSON.stringify(data) }, token),
   getAnalytics:       (storeId: string, token?: string | null) => fetchApi<any>(`/analytics?store_id=${storeId}`, {}, token),
   getProducts:        (storeId: string, token?: string | null) => fetchApi<any>(`/products?store_id=${storeId}`, {}, token),
+  createProduct:      (data: any,       token?: string | null) => fetchApi<any>("/products", { method: "POST", body: JSON.stringify(data) }, token),
   getRecommendations: (storeId: string, token?: string | null) => fetchApi<any>(`/recommendations/${storeId}`, {}, token),
   getCrmContacts:     (storeId: string, token?: string | null) => fetchApi<any>(`/crm/leads?store_id=${storeId}`, {}, token),
   getPipelines:       (storeId: string, token?: string | null) => fetchApi<any>(`/pipeline?store_id=${storeId}`, {}, token),
   getGalleryAds:      (token?: string | null) => fetchApi<any>("/ads/gallery", {}, token),
   publishAd:          (adId: string, token?: string | null) => fetchApi<any>("/ads/publish", { method: "POST", body: JSON.stringify({ ad_id: adId }) }, token),
+
+  // Boilerplate Engine
+  discoverTrends: (industry: string, niche: string, token?: string | null) => 
+    fetchApi<any>(`/boilerplates/discover?industry=${industry}&niche=${niche}`, {}, token),
+  getTemplates: (industry: string, token?: string | null) => 
+    fetchApi<any>(`/boilerplates/templates?industry=${industry}`, {}, token),
 
   createSubscription: (data: { plan: string; user_id: string }, token?: string | null) =>
     fetchApi<{ razorpay_subscription_id: string; plan: string; key_id: string }>(

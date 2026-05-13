@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
@@ -10,6 +10,8 @@ import {
   Image as ImageIcon,
   Check,
   Loader2,
+  FileText,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -178,10 +180,15 @@ const DUMMY_PRODUCT_UUID = "00000000-0000-0000-0000-000000000001";
 const DUMMY_STORE_UUID = "00000000-0000-0000-0000-000000000000";
 
 function AdStudio() {
+  const routerState = useRouterState();
+  const incomingBlueprint = (routerState.location.state as any)?.blueprint;
+
   const [tone, setTone] = useState("Playful");
   const [platforms, setPlatforms] = useState<Platform[]>(["instagram", "facebook"]);
   const [brandVoice, setBrandVoice] = useState("Warm, witty, slightly poetic. Avoid jargon.");
   const [cta, setCta] = useState("Shop the drop");
+  const [blueprint, setBlueprint] = useState<string | null>(incomingBlueprint || null);
+
   const tones = ["Playful", "Bold", "Minimalist", "Luxury"];
 
   const { data: productsData } = useProducts();
@@ -209,12 +216,18 @@ function AdStudio() {
   const handleGenerate = () => {
     const selectedProduct = products[selectedProductIdx];
     setSelectedVariantIdx(0); // Reset selection on new generation
+    
+    // Combine brand voice with blueprint for the prompt
+    const finalContext = blueprint 
+      ? `${brandVoice}\n\nSTRICTLY FOLLOW THIS AD STRUCTURE:\n${blueprint}`
+      : brandVoice;
+
     generate({
       store_id: DUMMY_STORE_UUID,
       product_id: selectedProduct?.id ?? DUMMY_PRODUCT_UUID,
       platforms: platforms.map((p) => (p === "x" ? "twitter" : p)),
       tone: tone.toLowerCase(),
-      brand_voice: brandVoice,
+      brand_voice: finalContext,
       num_variants: 3,
     });
   };
@@ -269,6 +282,23 @@ function AdStudio() {
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
         {/* Config */}
         <div className="space-y-4">
+          {blueprint && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+              <GlassCard className="p-4 border-emerald-500/30 bg-emerald-500/5">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2 text-emerald-400">
+                    <FileText className="h-4 w-4" />
+                    <span className="text-xs font-bold uppercase tracking-wider">Blueprint Active</span>
+                  </div>
+                  <button onClick={() => setBlueprint(null)} className="text-gray-500 hover:text-white transition-colors">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <p className="text-[10px] text-gray-400 line-clamp-2 italic">"{blueprint}"</p>
+              </GlassCard>
+            </motion.div>
+          )}
+
           <GlassCard className="p-5">
             <h3 className="text-sm font-semibold">Configuration</h3>
             <div className="mt-4 space-y-4">
