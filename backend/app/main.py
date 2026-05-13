@@ -105,7 +105,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 # ==========================================
 # Regex matches ANY localhost / 127.0.0.1 port (5173, 4173, 8080, etc.)
 # so the dev server never has a preflight failure regardless of the port.
-_ORIGIN_REGEX = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+_ORIGIN_REGEX = r"https?://(localhost|127\.0\.0\.1|172\.\d+\.\d+\.\d+)(:\d+)?"
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],                  # handled entirely by the regex below

@@ -1,24 +1,28 @@
 """Twitter/X API v2 connector — OAuth 2.0 PKCE."""
-import secrets
-import hashlib
 import base64
+import hashlib
+import json
+import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Optional
+
 import httpx
-from app.config import settings
-from app.services.social.base import BaseSocialConnector
 import structlog
+
+from app.config import settings
+from app.db.redis_client import redis_client
+from app.db.supabase_client import supabase
+from app.services.social.base import BaseSocialConnector
+from app.utils.encryption import decrypt_token, encrypt_token
 
 logger = structlog.get_logger()
 
-TWITTER_AUTH_URL = "https://twitter.com/i/oauth2/authorize"
+TWITTER_AUTH_URL = "https://x.com/i/oauth2/authorize"
 TWITTER_TOKEN_URL = "https://api.twitter.com/2/oauth2/token"
 TWITTER_API_BASE = "https://api.twitter.com/2"
 SCOPES = "tweet.read tweet.write users.read offline.access"
-
-
-# Temporary in-memory store for PKCE code_verifiers. 
-# In production, use Redis with a TTL.
-pkce_store = {}
+PKCE_STATE_TTL_SECONDS = 600
+TOKEN_REFRESH_SAFETY_SECONDS = 300
 
 
 class TwitterConnector(BaseSocialConnector):
@@ -34,17 +38,10 @@ class TwitterConnector(BaseSocialConnector):
             .decode()
         )
 
-        # Store these for the callback
-        pkce_store[state] = {
-            "code_verifier": code_verifier,
-            "store_id": store_id,
-            "user_id": user_id
-        }
-
         params = {
             "response_type": "code",
             "client_id": settings.twitter_client_id,
-            "redirect_uri": "http://localhost:8000/api/v1/auth/twitter/callback",
+            "redirect_uri": settings.twitter_redirect_uri,
             "scope": SCOPES,
             "state": state,
             "code_challenge": code_challenge,
@@ -52,38 +49,134 @@ class TwitterConnector(BaseSocialConnector):
         }
         from urllib.parse import urlencode
         url = f"{TWITTER_AUTH_URL}?{urlencode(params)}"
+        print(url)
         return url, state, code_verifier
+
+    async def store_pkce_state(self, state: str, code_verifier: str, store_id: str, user_id: str) -> None:
+        """Persist PKCE state in Redis with TTL."""
+
+        await redis_client.set(
+            f"twitter:pkce:{state}",
+            json.dumps({
+                "code_verifier": code_verifier,
+                "store_id": store_id,
+                "user_id": user_id,
+            }),
+            ttl=PKCE_STATE_TTL_SECONDS,
+        )
+
+    async def _pop_pkce_state(self, state: str) -> dict:
+        raw = await redis_client.get(f"twitter:pkce:{state}")
+        await redis_client.delete(f"twitter:pkce:{state}")
+        if not raw:
+            raise ValueError("Invalid OAuth state or expired session")
+        return json.loads(raw)
+
+    def _parse_expires_at(self, token_payload: dict) -> str | None:
+        expires_in = token_payload.get("expires_in")
+        if not expires_in:
+            return None
+        return (datetime.now(timezone.utc) + timedelta(seconds=int(expires_in))).isoformat()
+
+    def _is_expired(self, account: dict) -> bool:
+        expires_at = account.get("token_expires_at")
+        if not expires_at:
+            return False
+        try:
+            parsed = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed <= datetime.now(timezone.utc) + timedelta(seconds=TOKEN_REFRESH_SAFETY_SECONDS)
+
+    async def _persist_token_update(self, account: dict, token_payload: dict) -> dict:
+        updated = dict(account)
+        updated["access_token_encrypted"] = encrypt_token(token_payload["access_token"])
+        if token_payload.get("refresh_token"):
+            updated["refresh_token_encrypted"] = encrypt_token(token_payload["refresh_token"])
+        updated["token_expires_at"] = self._parse_expires_at(token_payload)
+        updated["scopes"] = token_payload.get("scope", updated.get("scopes", SCOPES))
+        updated["last_sync_at"] = datetime.now(timezone.utc).isoformat()
+
+        if supabase is not None and updated.get("id"):
+            supabase.table("social_accounts").update({
+                "access_token_encrypted": updated["access_token_encrypted"],
+                "refresh_token_encrypted": updated.get("refresh_token_encrypted"),
+                "token_expires_at": updated.get("token_expires_at"),
+                "scopes": updated.get("scopes"),
+                "last_sync_at": updated.get("last_sync_at"),
+                "is_active": True,
+            }).eq("id", str(updated["id"])).execute()
+
+        return updated
+
+    async def _refresh_access_token(self, account: dict) -> dict:
+        refresh_token_encrypted = account.get("refresh_token_encrypted")
+        if not refresh_token_encrypted:
+            raise ValueError("Missing refresh token")
+
+        refresh_token = decrypt_token(refresh_token_encrypted)
+
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(
+                TWITTER_TOKEN_URL,
+                data={
+                    "refresh_token": refresh_token,
+                    "grant_type": "refresh_token",
+                    "client_id": settings.twitter_client_id,
+                },
+                auth=(settings.twitter_client_id, settings.twitter_client_secret),
+            )
+            response.raise_for_status()
+            token_payload = response.json()
+
+        return await self._persist_token_update(account, token_payload)
+
+    async def _ensure_valid_account(self, account: dict) -> dict:
+        if self._is_expired(account):
+            return await self._refresh_access_token(account)
+        return account
+
+    async def _authenticated_client(self, account: dict) -> httpx.AsyncClient:
+        valid_account = await self._ensure_valid_account(account)
+        access_token = decrypt_token(valid_account["access_token_encrypted"])
+        return httpx.AsyncClient(headers={"Authorization": f"Bearer {access_token}"}, timeout=10)
 
     async def handle_callback(self, code: str, state: str) -> dict:
         """Exchange authorization code for access + refresh tokens."""
-        # Retrieve stored PKCE data
-        stored = pkce_store.pop(state, None)
-        if not stored:
-            raise ValueError("Invalid OAuth state or expired session")
+        stored = await self._pop_pkce_state(state)
 
         code_verifier = stored["code_verifier"]
         store_id = stored["store_id"]
         user_id = stored["user_id"]
 
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                TWITTER_TOKEN_URL,
-                data={
-                    "code": code,
-                    "grant_type": "authorization_code",
-                    "client_id": settings.twitter_client_id,
-                    "redirect_uri": "http://localhost:8000/api/v1/auth/twitter/callback",
-                    "code_verifier": code_verifier,
-                },
-                auth=(settings.twitter_client_id, settings.twitter_client_secret),
-            )
-            response.raise_for_status()
-            tokens = response.json()
+        try:
+            async with httpx.AsyncClient(timeout=10) as client:
+                response = await client.post(
+                    TWITTER_TOKEN_URL,
+                    data={
+                        "code": code,
+                        "grant_type": "authorization_code",
+                        "client_id": settings.twitter_client_id,
+                        "redirect_uri": settings.twitter_redirect_uri,
+                        "code_verifier": code_verifier,
+                    },
+                    auth=(settings.twitter_client_id, settings.twitter_client_secret),
+                )
+                response.raise_for_status()
+                tokens = response.json()
+        except httpx.HTTPStatusError as he:
+            logger.error("Twitter token exchange failed", status_code=he.response.status_code, body=he.response.text)
+            raise ValueError("Failed to exchange authorization code")
+        except Exception as exc:
+            logger.exception("Twitter token exchange error", error=str(exc))
+            raise
 
-        # Fetch user info
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=10) as client:
             user_resp = await client.get(
                 f"{TWITTER_API_BASE}/users/me",
+                params={"user.fields": "id,username,name,public_metrics"},
                 headers={"Authorization": f"Bearer {tokens['access_token']}"},
             )
             user_resp.raise_for_status()
@@ -97,35 +190,87 @@ class TwitterConnector(BaseSocialConnector):
             "platform_username": user_data.get("username", ""),
             "access_token": tokens.get("access_token", ""),
             "refresh_token": tokens.get("refresh_token", ""),
+            "token_expires_at": self._parse_expires_at(tokens),
+            "scopes": tokens.get("scope", "").split(),
+            "last_sync_at": datetime.now(timezone.utc).isoformat(),
+            "is_active": True,
         }
 
-    async def publish_post(self, text: str, image_url: str, access_token: str) -> str:
-        """Post a tweet (Text-only for Free tier compatibility)."""
-        import httpx
-
-        # We are skipping the image upload (media_id) for now to avoid the 402 Payment Required error
-        async with httpx.AsyncClient() as client:
+    async def publish_post(self, account: dict, content: str, media_url: Optional[str] = None) -> str:
+        """Post a tweet (text-only, with media_url ignored for now)."""
+        async with await self._authenticated_client(account) as client:
             tweet_resp = await client.post(
                 f"{TWITTER_API_BASE}/tweets",
-                headers={"Authorization": f"Bearer {access_token}"},
-                json={
-                    "text": text
-                }
+                json={"text": content},
             )
             tweet_resp.raise_for_status()
             return tweet_resp.json()["data"]["id"]
 
+    async def get_current_profile(self, account: dict) -> dict:
+        """Return the authenticated user's profile data."""
+        async with await self._authenticated_client(account) as client:
+            resp = await client.get(
+                f"{TWITTER_API_BASE}/users/me",
+                params={"user.fields": "id,name,username,description,public_metrics"},
+            )
+            resp.raise_for_status()
+            data = resp.json().get("data", {})
+
+        return {
+            "platform_user_id": data.get("id", ""),
+            "platform_username": data.get("username", ""),
+            "name": data.get("name", ""),
+            "description": data.get("description", ""),
+            "public_metrics": data.get("public_metrics", {}),
+        }
+
+    async def get_recent_tweets(self, account: dict, max_tweets: int = 10, profile: dict | None = None) -> list:
+        """Fetch recent tweets for the authenticated user.
+
+        Returns a list of tweet dicts compatible with `TweetAIAnalyzer` expectations.
+        """
+        profile = profile or await self.get_current_profile(account)
+        user_id = profile.get("platform_user_id")
+
+        if not user_id:
+            return []
+
+        async with await self._authenticated_client(account) as client:
+            tweets_resp = await client.get(
+                f"{TWITTER_API_BASE}/users/{user_id}/tweets",
+                params={
+                    "max_results": min(max_tweets, 100),
+                    "tweet.fields": "public_metrics,created_at",
+                },
+            )
+            tweets_resp.raise_for_status()
+            tweets_data = tweets_resp.json().get("data", [])
+
+        tweets_out = []
+        for t in tweets_data[:max_tweets]:
+            metrics = t.get("public_metrics", {})
+            tweets_out.append({
+                "id": t.get("id"),
+                "text": t.get("text", ""),
+                "username": profile.get("platform_username", ""),
+                "likes": metrics.get("like_count", 0),
+                "retweets": metrics.get("retweet_count", 0),
+                "replies": metrics.get("reply_count", 0),
+                "comments": [],
+                "created_at": t.get("created_at"),
+                "public_metrics": metrics,
+            })
+
+        return tweets_out
+
     async def fetch_metrics(self, account: dict, post_id: str) -> dict:
         """Fetch tweet engagement metrics."""
-        from app.utils.encryption import decrypt_token
-        access_token = decrypt_token(account["access_token_encrypted"])
-
-        async with httpx.AsyncClient() as client:
+        async with await self._authenticated_client(account) as client:
             resp = await client.get(
                 f"{TWITTER_API_BASE}/tweets/{post_id}",
                 params={"tweet.fields": "public_metrics"},
-                headers={"Authorization": f"Bearer {access_token}"},
             )
+            resp.raise_for_status()
             data = resp.json().get("data", {})
             metrics = data.get("public_metrics", {})
 
@@ -136,21 +281,14 @@ class TwitterConnector(BaseSocialConnector):
             "impressions": metrics.get("impression_count", 0),
         }
 
-    async def fetch_audience(self, account: dict) -> dict:
+    async def fetch_audience(self, account: dict, profile: dict | None = None) -> dict:
         """Fetch user follower/following counts."""
-        from app.utils.encryption import decrypt_token
-        access_token = decrypt_token(account["access_token_encrypted"])
-
-        async with httpx.AsyncClient() as client:
-            resp = await client.get(
-                f"{TWITTER_API_BASE}/users/me",
-                params={"user.fields": "public_metrics"},
-                headers={"Authorization": f"Bearer {access_token}"},
-            )
-            data = resp.json().get("data", {})
-            metrics = data.get("public_metrics", {})
+        profile = profile or await self.get_current_profile(account)
+        metrics = profile.get("public_metrics", {}) or {}
 
         return {
             "followers": metrics.get("followers_count", 0),
             "following": metrics.get("following_count", 0),
+            "tweet_count": metrics.get("tweet_count", 0),
+            "listed_count": metrics.get("listed_count", 0),
         }

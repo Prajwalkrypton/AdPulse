@@ -1,12 +1,10 @@
-import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useUser } from "@clerk/tanstack-react-start";
+import { useUser, useAuth } from "@clerk/tanstack-react-start";
 import {
   Check, Plus, Loader2, Zap, Activity, Database, Wind, Server, Cpu, AlertCircle,
 } from "lucide-react";
 import { useCreateSubscription, useSubscriptionStatus, useSystemHealth } from "@/hooks/useApiHooks";
-import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@clerk/tanstack-react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -326,10 +324,32 @@ function BillingTab() {
 
 function SettingsPage() {
   const { user } = useUser();
-  const [conn, setConn] = useState(integrations.map((i) => i.connected));
+  const userId = user?.id ?? "";
 
   const firstName = user?.firstName ?? "";
   const lastName = user?.lastName ?? "";
+
+  const { data: linkedAccounts } = useQuery({
+    queryKey: ["linked-social-accounts", userId],
+    queryFn: async () => {
+      if (!userId) return [] as Array<{ platform: string; platform_username: string | null; is_active: boolean }>;
+      const response = await fetch(`http://localhost:8000/api/v1/auth/social-accounts/${userId}`);
+      if (!response.ok) {
+        throw new Error("Failed to load linked accounts");
+      }
+      const payload = await response.json();
+      return payload.accounts ?? [];
+    },
+    enabled: Boolean(userId),
+  });
+
+  const twitterAccount = linkedAccounts?.find(
+    (account: { platform: string; is_active: boolean; platform_username: string | null }) =>
+      account.platform === "twitter" && account.is_active,
+  );
+  const twitterConnectUrl = userId
+    ? `http://localhost:8000/api/v1/auth/twitter/authorize?store_id=00000000-0000-0000-0000-000000000000&user_id=${encodeURIComponent(userId)}`
+    : null;
 
   return (
     <div className="space-y-6">
@@ -352,21 +372,25 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="integrations" className="grid gap-4 md:grid-cols-2">
-          {integrations.map((i, idx) => {
-            const isConnected = conn[idx];
-            
-            const handleConnect = async () => {
-              if (i.key === "twitter") {
-                const storeId = "00000000-0000-0000-0000-000000000000"; // Dummy store for now
-                const userId = user?.id;
-                if (!userId) return;
-                
-                const res = await fetch(`http://localhost:8000/api/v1/auth/twitter/authorize?store_id=${storeId}&user_id=${userId}`);
-                const data = await res.json();
-                if (data.auth_url) {
-                  window.open(data.auth_url, "_blank");
-                }
+          {integrations.map((i) => {
+            const isConnected = i.key === "twitter" ? Boolean(twitterAccount) : i.connected;
+            const accountLabel = i.key === "twitter"
+              ? twitterAccount?.platform_username
+                ? `@${twitterAccount.platform_username}`
+                : "Connected"
+              : i.account;
+
+            const handleConnect = () => {
+              if (i.key !== "twitter") {
+                return;
               }
+
+              if (!twitterConnectUrl) {
+                alert("Waiting for your account to finish loading.");
+                return;
+              }
+
+              window.location.assign(twitterConnectUrl);
             };
 
             return (
@@ -378,7 +402,7 @@ function SettingsPage() {
                     </div>
                     <div>
                       <p className="font-semibold">{i.name}</p>
-                      <p className="text-xs text-gray-400">{isConnected ? i.account ?? "Connected" : "Not connected"}</p>
+                      <p className="text-xs text-gray-400">{isConnected ? accountLabel ?? "Connected" : "Not connected"}</p>
                     </div>
                   </div>
                   {isConnected ? (
@@ -389,8 +413,9 @@ function SettingsPage() {
                       variant="outline" 
                       className="glass border-white/10 text-xs h-8"
                       onClick={handleConnect}
+                      disabled={i.key === "twitter" && !twitterConnectUrl}
                     >
-                      Connect
+                      {i.key === "twitter" && twitterConnectUrl ? "Connect" : "Loading..."}
                     </Button>
                   )}
                 </div>
