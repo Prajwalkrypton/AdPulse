@@ -336,17 +336,20 @@ async def list_documents(
             ]
         }
 
-    query = (
-        supabase.table("ingested_documents")
-        .select("*")
-        .eq("store_id", store_id)
-        .order("created_at", desc=True)
-    )
-    if product_id:
-        query = query.eq("product_id", product_id)
-
-    result = query.execute()
-    return {"documents": result.data or []}
+    try:
+        query = (
+            supabase.table("ingested_documents")
+            .select("*")
+            .eq("store_id", store_id)
+            .order("created_at", desc=True)
+        )
+        if product_id:
+            query = query.eq("product_id", product_id)
+        result = query.execute()
+        return {"documents": result.data or []}
+    except Exception:
+        # Table may not exist yet — return empty list instead of 500
+        return {"documents": []}
 
 
 @router.delete("/document/{doc_id}")

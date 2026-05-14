@@ -108,7 +108,7 @@ class BoilerplateService:
 
             # 5. Save to Redis (Cache for 24h)
             try:
-                await redis_client.set(cache_key, json.dumps(validated_data), expire=86400)
+                await redis_client.set(cache_key, json.dumps(validated_data), ttl=86400)
             except Exception:
                 pass
 
@@ -170,7 +170,7 @@ class BoilerplateService:
                 validated_templates.append(cleaned_t)
 
             try:
-                await redis_client.set(cache_key, json.dumps(validated_templates), expire=86400 * 7) # Cache for a week
+                await redis_client.set(cache_key, json.dumps(validated_templates), ttl=86400 * 7)
             except Exception:
                 pass
 

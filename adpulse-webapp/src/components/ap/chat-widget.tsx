@@ -59,11 +59,18 @@ export function ChatWidget() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify([userMsg]),
       });
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(text || `Server error ${res.status}`);
+      }
       const body = await res.json();
       const reply = body.reply || "(no response)";
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
-    } catch (err) {
-      setMessages((m) => [...m, { role: "assistant", content: "Chat error: " + String(err) }]);
+    } catch (err: any) {
+      const msg = err?.message?.includes("ECONNREFUSED") || err?.message?.includes("Failed to fetch")
+        ? "Backend is offline — run `uvicorn app.main:app --reload` in the backend folder."
+        : String(err?.message ?? err);
+      setMessages((m) => [...m, { role: "assistant", content: msg }]);
     }
   };
 

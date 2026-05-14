@@ -48,13 +48,90 @@ Infra (Docker)
 | Products | ✅ | Catalog, image upload (MinIO) |
 | CRM | ✅ | Contacts via HubSpot stub |
 | Gallery | ✅ | Generated creatives, Canvas editor |
-| Boilerplate Engine | ✅ | Trend discovery + templates |
-| Twitter Analytics | ✅ | Live scraper + AI summary |
+| Boilerplate Engine | ✅ | Trend discovery + URL crawler (RAG) + templates |
+| Twitter Analytics | ✅ | Live scraper + Feed cards + AI summary + Publish |
+| Pipeline Status | ✅ | Right-side slide-in panel, journey graph, Kafka/Airflow |
 | Workflow | ✅ | Multi-step campaign flows |
 | Ingestion | ✅ | Document upload → vector store |
 | Billing | ⚠️ | Razorpay integrated; plan_id must exist in your account |
 | Pipeline | ⚠️ | Shows Kafka/Airflow status — requires Docker infra |
 | AI Assistant | ✅ | Groq-powered chat |
+
+---
+
+## Twitter Integration — Step-by-Step
+
+### 1. Register Callback URL (one-time setup)
+1. Go to [Twitter Developer Portal](https://developer.twitter.com/en/portal/dashboard)
+2. Select your App → **Auth settings** → **OAuth 2.0**
+3. Add `http://localhost:8000/api/v1/auth/twitter/callback` as an **Authorized redirect URI**
+4. Confirm app permissions include `tweet.read tweet.write users.read offline.access`
+
+### 2. Connect your account
+1. Open AdPulse → **Settings → Integrations**
+2. Click **Connect** on the X (Twitter) card
+3. Browser opens Twitter OAuth page — approve access
+4. Redirected back to Settings with "Twitter connected" toast
+
+### 3. Run Tweet Analytics
+1. Go to **Twitter Analytics** page
+2. Click **Run Analysis** — fetches your recent tweets + AI insights
+3. Switch tabs: **Overview** (stats), **Charts** (recharts graphs), **Feed** (embedded tweet cards), **AI Insights** (sentiment + recommendations), **Publish** (post new tweet)
+
+### 4. Publish a tweet
+1. Generate a caption in **AI Insights → Generate Caption**
+2. Click **Go to Publish** → edit the draft (280 char limit shown)
+3. Click **Post to Twitter** — live via Twitter API v2
+
+### Troubleshooting
+- **"No linked Twitter account found"** → repeat step 2 above
+- **"Invalid OAuth state or expired session"** → Redis must be running; check `REDIS_URL=redis://localhost:6380/0`
+- **Developer verification required** → complete identity verification on Twitter Developer Portal (email sent to registered address)
+
+---
+
+## Supabase — Required Tables
+
+Run this SQL in **Supabase → SQL Editor** to create the `ingested_documents` table:
+
+```sql
+create table if not exists public.ingested_documents (
+  id            uuid primary key default gen_random_uuid(),
+  store_id      text not null,
+  product_id    text,
+  filename      text not null,
+  doc_type      text not null,
+  status        text not null default 'processing',
+  chunk_count   int not null default 0,
+  entities      jsonb,
+  source_url    text,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create index if not exists idx_ingested_docs_store on public.ingested_documents(store_id);
+
+-- RLS (enable if your project uses row-level security)
+alter table public.ingested_documents enable row level security;
+create policy "service role full access" on public.ingested_documents
+  using (true) with check (true);
+```
+
+Without this table the Knowledge Base page returns 500. After creating it, the ingestion flow fully works.
+
+---
+
+## Pipeline Status Sidebar
+
+The **Activity button** (bottom-right, above the AI chat button) slides in the Pipeline Status panel showing:
+- **Journey Graph** — 6-stage animated node graph: Ingest → Process → Embed → Boilerplate → Generate → Publish
+- **Progress bar** — percentage of stages completed based on pipeline events
+- **Infrastructure status** — Redis, Kafka, Airflow, Celery live health indicators
+- **Kafka event ticker** — shows active topic names when broker is connected
+- **Recent events** — last 8 pipeline events with timestamps and status badges
+- **AI guidance** — contextual message explaining where you are in the workflow
+
+Events are polled from `GET /api/v1/pipeline/events` every 30 seconds. Stages turn green as events arrive.
 
 ---
 
@@ -74,11 +151,15 @@ Infra (Docker)
 - When `true`, all endpoints return seeded mock data from `backend/app/mock_data.py`.
 - When `false` + Supabase tables empty → pages show empty state (not mock). Seed data or use the UI to create records.
 
-### 3D Models (fixed this session)
-- Added `ProductCube` → Products header
-- Added `DataParticles` → Boilerplate Engine background  
-- Added `HologramScreen` → Gallery header
-- Canvas page intentionally has no 3D (full-screen canvas editor)
+### 3D Models — current coverage
+All 17 dashboard pages now have a 3D scene component:
+- `NeuralOrb` / `AIChip` → Overview, Pipeline, Workflow, Canvas (tools panel)
+- `DataParticles` → Campaigns, Analytics, Ingestion
+- `HologramScreen` → Ad Studio, Gallery
+- `FloatingCrystal` → Billing, Settings, Boilerplate Engine
+- `ProductCube` → Products
+- `SocialGraph` → Twitter Analytics
+- `NeuralOrb` → CRM
 
 ### Remaining / Not Yet Integrated
 - **Facebook / Instagram posting**: `FACEBOOK_APP_ID=REPLACE_ME` — needs Meta app credentials

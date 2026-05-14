@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useGalleryItems, useSaveCanvasToGallery, useCanvasSuggest } from "@/hooks/useApiHooks";
 import { Sparkles, Lightbulb } from "lucide-react";
+import { NeuralOrb } from "@/components/ap/three-scenes";
 
 export const Route = createFileRoute("/dashboard/canvas")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -468,8 +469,9 @@ function CanvasPage() {
       {/* ── Left panel ─────────────────────────────────────────────────── */}
       <div className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto">
         {/* Tool selector */}
-        <GlassCard className="p-3">
-          <div className="mb-3 flex items-center justify-between">
+        <GlassCard className="relative overflow-hidden p-3">
+          <NeuralOrb className="pointer-events-none absolute right-0 top-0 h-full w-20 opacity-50" />
+          <div className="relative mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold text-gray-300">Tools</span>
             <Link
               to="/dashboard/gallery"

@@ -407,6 +407,32 @@ export function useProductContext(productId?: string, storeId = STORE_ID, query?
   });
 }
 
+// ── Pipeline status ──────────────────────────────────────────────────────────
+
+export function usePipelineEvents() {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["pipeline-events"],
+    queryFn: async () => api.getPipelineEvents(await getToken()),
+    enabled: isSignedIn === true,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
+export function usePipelineStatus() {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["pipeline-status"],
+    queryFn: async () => api.getPipelineStatus(await getToken()),
+    enabled: isSignedIn === true,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
 // ── Boilerplate URL Generator ─────────────────────────────────────────────────
 
 export function useGenerateFromUrl() {

@@ -182,4 +182,10 @@ export const api = {
         mock_mode: true,
         services: { redis: "down", airflow: "down", kafka: "disabled", celery: "down" },
       })),
+
+  getPipelineEvents: (token?: string | null) =>
+    fetchApi<any>("/pipeline/events?page_size=20", {}, token),
+
+  getPipelineStatus: (token?: string | null) =>
+    fetchApi<any>("/pipeline", {}, token),
 };

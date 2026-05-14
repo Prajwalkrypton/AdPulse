@@ -1,8 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useUser, useAuth } from "@clerk/tanstack-react-start";
+import { useEffect } from "react";
 import {
   Check, Plus, Loader2, Zap, Activity, Database, Wind, Server, Cpu, AlertCircle,
 } from "lucide-react";
+import { toast } from "sonner";
+import { FloatingCrystal } from "@/components/ap/three-scenes";
 import { useCreateSubscription, useSubscriptionStatus, useSystemHealth } from "@/hooks/useApiHooks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -329,14 +332,24 @@ function SettingsPage() {
   const firstName = user?.firstName ?? "";
   const lastName = user?.lastName ?? "";
 
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const status = p.get("status");
+    const platform = p.get("platform");
+    const error = p.get("error");
+    if (status === "success" && platform === "twitter") {
+      toast.success("Twitter account connected successfully!");
+    } else if (status === "cancelled") {
+      toast.error(`Twitter connection cancelled${error ? `: ${error}` : ""}.`);
+    }
+  }, []);
+
   const { data: linkedAccounts } = useQuery({
     queryKey: ["linked-social-accounts", userId],
     queryFn: async () => {
       if (!userId) return [] as Array<{ platform: string; platform_username: string | null; is_active: boolean }>;
-      const response = await fetch(`http://localhost:8000/api/v1/auth/social-accounts/${userId}`);
-      if (!response.ok) {
-        throw new Error("Failed to load linked accounts");
-      }
+      const response = await fetch(`/api/v1/auth/social-accounts/${userId}`);
+      if (!response.ok) throw new Error("Failed to load linked accounts");
       const payload = await response.json();
       return payload.accounts ?? [];
     },
@@ -348,15 +361,18 @@ function SettingsPage() {
       account.platform === "twitter" && account.is_active,
   );
   const twitterConnectUrl = userId
-    ? `http://localhost:8000/api/v1/auth/twitter/authorize?store_id=00000000-0000-0000-0000-000000000000&user_id=${encodeURIComponent(userId)}`
+    ? `/api/v1/auth/twitter/authorize?store_id=00000000-0000-0000-0000-000000000000&user_id=${encodeURIComponent(userId)}`
     : null;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-sm text-gray-400">Manage account, integrations, billing, and team.</p>
-      </div>
+      <GlassCard className="relative overflow-hidden p-5">
+        <FloatingCrystal className="pointer-events-none absolute right-0 top-0 h-full w-44 opacity-60" />
+        <div className="relative">
+          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-sm text-gray-400">Manage account, integrations, billing, and team.</p>
+        </div>
+      </GlassCard>
 
       <Tabs defaultValue="profile" className="space-y-5">
         <TabsList className="glass border border-white/10">

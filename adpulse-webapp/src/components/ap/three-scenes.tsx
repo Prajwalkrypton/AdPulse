@@ -440,3 +440,83 @@ export function HologramScreen({ className }: { className?: string }) {
     </div>
   );
 }
+// ── Social Graph — Twitter analytics ─────────────────────────────────────────
+
+const NODE_POSITIONS: [number, number, number][] = [
+  [0, 0, 0], [2.2, 0.8, 0.5], [-2.1, 0.6, -0.4],
+  [0.6, -2, 0.3], [-0.5, 2.1, -0.6], [1.8, -1.4, 0.8],
+  [-1.6, -1.5, 0.6], [0.2, 0.4, 2.2], [-0.3, -0.2, -2.1],
+];
+const EDGES: [number, number][] = [
+  [0,1],[0,2],[0,3],[0,4],[0,7],[1,5],[2,6],[3,5],[4,2],[7,8],
+];
+const NODE_COLORS = ["#10b981","#1d9bf0","#6366f1","#f59e0b","#ec4899","#34d399","#60a5fa","#a78bfa","#fb923c"];
+
+function SocialGraphMesh() {
+  const groupRef = useRef<THREE.Group>(null);
+  const edgeRefs = useRef<THREE.Line[]>([]);
+
+  const nodePositionVectors = useMemo(
+    () => NODE_POSITIONS.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    []
+  );
+
+  useFrame(({ clock }) => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y = clock.elapsedTime * 0.15;
+      groupRef.current.rotation.x = Math.sin(clock.elapsedTime * 0.1) * 0.12;
+    }
+  });
+
+  const edgeGeometries = useMemo(() =>
+    EDGES.map(([a, b]) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        nodePositionVectors[a], nodePositionVectors[b],
+      ]);
+      return geo;
+    }),
+    [nodePositionVectors]
+  );
+
+  return (
+    <group ref={groupRef}>
+      {/* Nodes */}
+      {NODE_POSITIONS.map(([x, y, z], i) => (
+        <mesh key={i} position={[x, y, z]}>
+          <sphereGeometry args={[i === 0 ? 0.32 : 0.18, 16, 16]} />
+          <meshStandardMaterial
+            color={NODE_COLORS[i % NODE_COLORS.length]}
+            emissive={NODE_COLORS[i % NODE_COLORS.length]}
+            emissiveIntensity={i === 0 ? 3.5 : 1.8}
+            transparent
+            opacity={0.9}
+          />
+        </mesh>
+      ))}
+      {/* Edges */}
+      {edgeGeometries.map((geo, i) => (
+        <line key={i} ref={(el) => { if (el) edgeRefs.current[i] = el as any; }}>
+          <primitive object={geo} attach="geometry" />
+          <lineBasicMaterial color="#1d9bf0" transparent opacity={0.35} />
+        </line>
+      ))}
+    </group>
+  );
+}
+
+export function SocialGraph({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Canvas gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 7], fov: 42 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.3} />
+        <spotLight position={[5, 5, 5]}  intensity={2.5} color="#1d9bf0" />
+        <spotLight position={[-4, -3, 3]} intensity={1}   color="#10b981" />
+        <pointLight  position={[0, 0, 3]}  intensity={1.5} color="#6366f1" />
+        <Suspense fallback={null}>
+          <SocialGraphMesh />
+          <Stars radius={20} depth={10} count={250} factor={1.2} fade speed={0.3} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
