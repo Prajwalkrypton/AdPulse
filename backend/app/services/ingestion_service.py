@@ -4,7 +4,7 @@ Knowledge Ingestion Service — Phase 1
 Processing pipeline per uploaded file:
   1. Extract text (PDF → pypdf, Image → Gemini Vision, DOCX → python-docx, TXT → direct)
   2. Chunk — sliding window 512 tokens (~2000 chars), 64-token (256-char) overlap
-  3. Embed — text-embedding-004 via Google GenAI SDK (768-dim)
+  3. Embed — gemini-embedding-2 via Google GenAI SDK (768-dim)
   4. Store — Supabase tables: ingested_documents + knowledge_chunks (pgvector)
 """
 
@@ -224,7 +224,7 @@ def _sliding_window_chunks(text: str) -> list[str]:
 
 
 def _embed_texts(texts: list[str], api_key: str) -> list[list[float]]:
-    """Embed a list of texts using Google text-embedding-004 (768-dim)."""
+    """Embed a list of texts using Google gemini-embedding-2 (768-dim)."""
     from google import genai as google_genai  # type: ignore[import-not-found]
     from google.genai import types as genai_types  # type: ignore[import-not-found]
 
@@ -235,7 +235,7 @@ def _embed_texts(texts: list[str], api_key: str) -> list[list[float]]:
         batch = texts[i : i + 20]
         try:
             result = client.models.embed_content(
-                model="text-embedding-004",
+                model="gemini-embedding-2",
                 contents=batch,
             )
             for emb in result.embeddings:

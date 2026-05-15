@@ -218,6 +218,14 @@ export function useGenerateTemplates() {
   });
 }
 
+export function useAnalyzeBrief() {
+  const { getToken } = useAuth();
+  return useMutation({
+    mutationFn: async (data: { brief: string }) =>
+      api.analyzeBrief(data, await getToken()),
+  });
+}
+
 export function useTemplates(marketId: string) {
   const { getToken, isSignedIn } = useAuth();
   return useQuery({

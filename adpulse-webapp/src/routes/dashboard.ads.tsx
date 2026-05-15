@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@clerk/tanstack-react-start";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { fetchApi } from "@/lib/api";
 
 type Platform = "instagram" | "facebook" | "x";
 
@@ -169,6 +170,8 @@ function AdStudio() {
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [selectedCampaignId, setSelectedCampaignId] = useState("");
   const [postingVariant, setPostingVariant] = useState<string | null>(null);
+  const [confirmPublish, setConfirmPublish] = useState<{ variant: any; text: string } | null>(null);
+  const [publishResult, setPublishResult] = useState<{ tweetUrl: string } | null>(null);
 
   const { data: productsData } = useProducts();
   const products = productsData?.items ?? [];
@@ -208,23 +211,35 @@ function AdStudio() {
     });
   };
 
-  const postToX = async (variant: typeof variants[0]) => {
+  const postToX = (variant: typeof variants[0]) => {
     const text = `${variant.headline}\n\n${variant.ad_copy} ${cta}`.slice(0, 280);
+    setConfirmPublish({ variant, text });
+  };
+
+  const executePostToX = async () => {
+    if (!confirmPublish) return;
+    const { variant, text } = confirmPublish;
+    setConfirmPublish(null);
+
     setPostingVariant(variant.variant_label);
+    const toastId = toast.loading("Publishing to X...");
+    
     try {
       const token = await getToken();
-      const res = await fetch("/api/v1/twitter/publish", {
+      const data = await fetchApi<any>("/twitter/publish", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ content: text }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail ?? "Failed to post");
-      toast.success("Posted to X!", {
-        description: data.tweet_url ? `View at ${data.tweet_url}` : "Tweet published",
-      });
+      }, token);
+
+      setPublishResult({ tweetUrl: data.tweet_url || "" });
+
+      toast.success("Ad successfully posted!", { id: toastId });
     } catch (e: any) {
-      toast.error("Post failed", { description: e.message });
+      console.error("Twitter post error:", e);
+      toast.error("Post failed", {
+        id: toastId,
+        description: e.message || "An unexpected error occurred while posting.",
+      });
     } finally {
       setPostingVariant(null);
     }
@@ -265,7 +280,8 @@ function AdStudio() {
   const selectedVariant = variants[selectedVariantIdx] ?? variants[0];
 
   return (
-    <div className="space-y-5">
+    <>
+      <div className="space-y-5">
       {/* Header with 3D */}
       <GlassCard className="relative overflow-hidden p-6">
         <HologramScreen className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-80" />
@@ -573,6 +589,115 @@ function AdStudio() {
           </div>
         </div>
       </div>
-    </div>
+      
+      {/* ── Custom Confirmation Modal ────────────────────────────────────── */}
+      <AnimatePresence>
+        {confirmPublish && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setConfirmPublish(null)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-md"
+            >
+              <GlassCard className="p-6 border-emerald-500/20 shadow-2xl shadow-emerald-500/10">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="rounded-full bg-emerald-500/10 p-2 text-emerald-400">
+                    <Twitter className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white">Publish to X?</h3>
+                </div>
+                
+                <div className="space-y-4">
+                  <div className="rounded-xl bg-white/[0.03] border border-white/10 p-4">
+                    <p className="text-[10px] uppercase font-black tracking-widest text-emerald-500/60 mb-2">Post Content Preview</p>
+                    <p className="text-sm text-gray-200 leading-relaxed font-medium whitespace-pre-wrap">
+                      {confirmPublish.text}
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                    <div className="h-1 w-1 rounded-full bg-emerald-500" />
+                    <span>This will be posted to your connected account.</span>
+                  </div>
+
+                  <div className="flex gap-3 pt-2">
+                    <Button
+                      variant="ghost"
+                      className="flex-1 text-white hover:bg-white/5"
+                      onClick={() => setConfirmPublish(null)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      className="flex-1 bg-emerald-gradient text-black font-bold hover:opacity-90 glow-emerald"
+                      onClick={executePostToX}
+                    >
+                      Confirm & Publish
+                    </Button>
+                  </div>
+                </div>
+              </GlassCard>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+      </div>
+
+      {/* ── Success Modal ──────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {publishResult && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setPublishResult(null)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-sm text-center"
+            >
+              <GlassCard className="p-8 border-emerald-500/20 shadow-2xl shadow-emerald-500/20">
+                <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-400 ring-4 ring-emerald-500/20">
+                  <Check className="h-8 w-8" />
+                </div>
+                
+                <h3 className="text-xl font-bold text-white mb-2">Successfully Posted!</h3>
+                <p className="text-sm text-gray-400 mb-6">Your ad is now live on X (Twitter).</p>
+
+                <div className="flex flex-col gap-3">
+                  {publishResult.tweetUrl && (
+                    <Button
+                      className="bg-emerald-gradient text-black font-bold hover:opacity-90 glow-emerald"
+                      onClick={() => window.open(publishResult.tweetUrl, "_blank")}
+                    >
+                      View on X
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    className="text-gray-500 hover:text-white"
+                    onClick={() => setPublishResult(null)}
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              </GlassCard>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

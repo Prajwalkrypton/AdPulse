@@ -1,14 +1,13 @@
 """
-Market Template Generation Service
+Market Template Generation Service (NLP-Enhanced)
 
-Tool: generate_market_templates(market_id, brief)
-
-Steps:
+Pipeline:
   1. Cache-check:  Redis key `templates:{market_id}:{brief_hash}` → return if hit
-  2. RAG query:    Top-10 content_chunks WHERE market_id=market_id
-  3. Gemini call:  brief + chunks → 3-5 template variants
-  4. Persist:      Supabase `templates` table + Redis cache (TTL 1hr)
-  5. Return:       list of template variant dicts
+  2. NLP Analysis: Run NLPBriefAnalyzer → extract entities, keywords, tone, intent
+  3. RAG query:    Use REFINED query (keywords-only) for vector search, not raw brief
+  4. Gemini call:  brief + NLP analysis + RAG chunks → 5 tone-aware template variants
+  5. Persist:      Supabase `templates` table + Redis cache (TTL 1hr)
+  6. Return:       list of template variant dicts + NLP analysis metadata
 """
 
 from __future__ import annotations
@@ -19,6 +18,8 @@ import logging
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
+
+from app.models.brief_analysis import BriefAnalysis
 
 logger = logging.getLogger(__name__)
 
@@ -93,10 +94,16 @@ async def generate_market_templates(
     supabase=None,
     redis_client=None,
     api_key: str = "",
-) -> list[dict]:
+    analysis: Optional[BriefAnalysis] = None,
+) -> dict:
     """
-    Generate 3-5 ad templates grounded in market knowledge chunks.
-    Returns list of template variant dicts.
+    Generate 5 NLP-enhanced ad templates grounded in market knowledge chunks.
+
+    Returns dict with:
+      - templates: list of template variant dicts
+      - nlp_analysis: the BriefAnalysis object (serialised)
+      - chunk_count: number of RAG chunks used
+
     All queries are scoped to market_id — no cross-market data leakage.
     """
     brief_hash = _brief_hash(brief)
@@ -108,16 +115,32 @@ async def generate_market_templates(
             cached = await redis_client.get(cache_key)
             if cached:
                 logger.debug("Template cache hit: %s", cache_key)
-                return json.loads(cached)
+                cached_data = json.loads(cached)
+                # Return cached templates in the new dict format
+                if isinstance(cached_data, list):
+                    return {"templates": cached_data, "nlp_analysis": None, "chunk_count": 0}
+                return cached_data
         except Exception as exc:
             logger.warning("Redis template cache read failed: %s", exc)
 
-    # ── 2. RAG: query content_chunks for this market ─────────────────────────
+    # ── 2. NLP Analysis ──────────────────────────────────────────────────────
+    if analysis is None:
+        from app.services.nlp_brief_analyzer import brief_analyzer
+        analysis = await brief_analyzer.analyze(brief)
+
+    logger.info(
+        "NLP Brief Analysis: tone=%s intent=%s industry=%s quality=%.2f keywords=%s",
+        analysis.tone, analysis.intent, analysis.industry_vertical,
+        analysis.brief_quality_score, analysis.keywords[:5],
+    )
+
+    # ── 3. RAG: query content_chunks using REFINED query ─────────────────────
     rag_chunks: list[dict] = []
+    rag_query = analysis.refined_rag_query or brief
     if supabase is not None and api_key:
         try:
             from app.services.ingestion_service import _embed_texts
-            embeddings = _embed_texts([brief], api_key)
+            embeddings = _embed_texts([rag_query], api_key)
             if embeddings and embeddings[0]:
                 result = supabase.rpc(
                     "match_content_chunks",
@@ -131,19 +154,19 @@ async def generate_market_templates(
         except Exception as exc:
             logger.warning("RAG query for templates failed: %s", exc)
 
-    # ── 3. Gemini: generate templates ─────────────────────────────────────────
+    # ── 4. Gemini: generate NLP-enhanced templates ───────────────────────────
     templates: list[dict] = []
     if api_key:
         try:
-            templates = await _call_gemini_templates(brief, rag_chunks, api_key)
+            templates = await _call_gemini_templates_nlp(brief, rag_chunks, api_key, analysis)
         except Exception as exc:
-            logger.error("Gemini template generation failed: %s", exc)
+            logger.error("Gemini NLP-enhanced template generation failed: %s", exc)
 
     # Fall back to mock if generation failed
     if not templates:
         templates = _mock_templates(market_id, brief)
 
-    # ── 4. Persist to Supabase templates table ────────────────────────────────
+    # ── 5. Persist to Supabase templates table ────────────────────────────────
     template_id: Optional[str] = None
     if supabase is not None:
         try:
@@ -166,51 +189,95 @@ async def generate_market_templates(
         for t in templates:
             t.setdefault("template_db_id", template_id)
 
-    # ── 5. Write to Redis ─────────────────────────────────────────────────────
+    # ── 6. Write to Redis ─────────────────────────────────────────────────────
+    cache_payload = {
+        "templates": templates,
+        "nlp_analysis": analysis.model_dump() if analysis else None,
+        "chunk_count": len(rag_chunks),
+    }
     if redis_client is not None:
         try:
-            await redis_client.set(cache_key, json.dumps(templates), ttl=TEMPLATE_CACHE_TTL)
+            await redis_client.set(cache_key, json.dumps(cache_payload), ttl=TEMPLATE_CACHE_TTL)
         except Exception as exc:
             logger.warning("Redis template cache write failed: %s", exc)
 
-    return templates
+    return cache_payload
 
 
-async def _call_gemini_templates(
-    brief: str, chunks: list[dict], api_key: str
+async def _call_gemini_templates_nlp(
+    brief: str, chunks: list[dict], api_key: str, analysis: BriefAnalysis
 ) -> list[dict]:
-    """Call Gemini to generate 3-5 template variants from brief + RAG context."""
-    from google import genai as google_genai  # type: ignore[import-not-found]
+    """
+    NLP-enhanced Gemini template generation.
+
+    The prompt is enriched with:
+    - Detected tone → guides the creative direction
+    - Detected intent → guides layout selection
+    - Extracted keywords → mandatory inclusions
+    - Extracted entities → product/audience grounding
+    - RAG chunks → brand knowledge context
+    """
+    from google import genai as google_genai
+    from app.config import settings
 
     client = google_genai.Client(api_key=api_key)
+    model = settings.gemini_model or "gemini-2.5-flash"
 
+    # Build RAG context block
     context_text = ""
     if chunks:
         context_text = "\n\n---\nBRAND KNOWLEDGE (from ingested documents):\n"
         for c in chunks[:8]:
             context_text += f"\n- {c.get('chunk_text', '')[:400]}"
 
-    prompt = f"""You are an expert ad creative strategist. Generate exactly 5 distinct ad template variants for the following brief.
+    # Build NLP intelligence block
+    nlp_block = f"""
+NLP ANALYSIS (extracted from brief preprocessing):
+- Detected Tone: {analysis.tone}
+- Campaign Intent: {analysis.intent}
+- Industry: {analysis.industry_vertical}
+- Key Keywords: {', '.join(analysis.keywords[:8])}
+- Key Phrases: {', '.join(analysis.bigrams[:4])}
+- Product Names: {', '.join(analysis.entities.product_names) or 'Not specified'}
+- Target Audience: {', '.join(analysis.entities.audience_segments) or 'Not specified'}
+- Campaign Goals: {', '.join(analysis.entities.goals) or 'General'}
+- Value Propositions: {', '.join(analysis.entities.value_propositions) or 'Not specified'}
+- Pain Points: {', '.join(analysis.entities.pain_points) or 'Not specified'}
+- Suggested Layouts: {', '.join(analysis.suggested_layout_hints)}
+- Brief Quality Score: {analysis.brief_quality_score}/1.0
+"""
+
+    prompt = f"""You are an expert ad creative strategist with deep NLP training.
+Generate exactly 5 distinct ad template variants for the following brief.
+
+IMPORTANT: Use the NLP analysis below to guide your creative decisions.
+- Match the DETECTED TONE in your copy style
+- Prioritize the SUGGESTED LAYOUTS in your layout_hint choices
+- Incorporate the KEY KEYWORDS naturally into headlines and subtext
+- Address the TARGET AUDIENCE directly
+- Highlight the VALUE PROPOSITIONS
+- Address the PAIN POINTS
 
 BRIEF: {brief}
+{nlp_block}
 {context_text}
 
 Return ONLY a JSON array with 5 objects. Each object must have these exact keys:
 - index (int 1-5)
-- headline (str, max 60 chars, punchy)
-- subtext (str, max 120 chars, benefit-focused)
-- cta (str, max 20 chars, action verb)
+- headline (str, max 60 chars, punchy, must reflect the detected tone: {analysis.tone})
+- subtext (str, max 120 chars, benefit-focused, must address the target audience)
+- cta (str, max 20 chars, action verb matching the campaign intent: {analysis.intent})
 - layout_hint (str, one of: hero_left_text, split_screen, urgency_banner, centered_card, social_proof, minimal_product, lifestyle_overlay)
-- color_palette (array of 3 hex color strings, brand-appropriate)
+- color_palette (array of 3 hex color strings, brand-appropriate for {analysis.industry_vertical} industry)
 - image_prompt (str, max 150 chars, detailed image generation prompt)
+- tone_tag (str, the tone used for this variant: {analysis.tone})
+- target_audience (str, who this variant is aimed at)
+- brief_similarity_score (float 0.0–1.0, how closely this template variant aligns with the original brief — consider keyword overlap, audience match, tone alignment, and intent coverage. Be honest: a template that closely mirrors the brief's product, audience, and goal should score 0.85+, while a more creative stretch should score 0.5–0.7)
 
-Ensure each variant has a clearly different angle (urgency, social proof, luxury, minimal, lifestyle).
+Ensure each variant has a clearly different creative angle.
 Return only the JSON array, no markdown, no explanation."""
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
+    response = client.models.generate_content(model=model, contents=prompt)
     raw = (response.text or "").strip().strip("`")
     if raw.startswith("json"):
         raw = raw[4:].strip()

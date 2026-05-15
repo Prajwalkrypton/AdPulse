@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useCallback } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Brain, Sparkles, TrendingUp, Globe, Copy, ArrowRight,
   Target, Zap, Loader2, Check, BookOpen, Megaphone, PenLine,
-  LayoutTemplate, ChevronDown, ChevronUp,
+  LayoutTemplate, ChevronDown, ChevronUp, Wand2, Hash,
+  AlertTriangle, MousePointerClick, Palette, Image as ImageIcon,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -12,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { useDiscoverTrends, useBoilerplates, useGenerateFromUrl } from "@/hooks/useApiHooks";
+import { useDiscoverTrends, useBoilerplates, useGenerateFromUrl, useAnalyzeBrief, useGenerateTemplates } from "@/hooks/useApiHooks";
 import { FloatingCrystal } from "@/components/ap/three-scenes";
 
 export const Route = createFileRoute("/dashboard/boilerplates")({
@@ -52,7 +54,7 @@ function CopyButton({ text, className }: { text: string; className?: string }) {
 
 // ── Template card ─────────────────────────────────────────────────────────────
 
-function TemplateCard({ tpl, index }: { tpl: any; index: number }) {
+function TemplateCard({ tpl, index, onUseInStudio }: { tpl: any; index: number; onUseInStudio: (blueprint: string) => void }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <motion.div
@@ -102,11 +104,9 @@ function TemplateCard({ tpl, index }: { tpl: any; index: number }) {
 
           {/* Actions */}
           <div className="flex items-center gap-2 pt-1">
-            <Link to="/dashboard/ads" search={{ connected: "" }} className="flex-1">
-              <Button className="w-full h-9 bg-emerald-gradient text-black text-xs font-bold hover:opacity-90">
-                <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Use in Ad Studio
-              </Button>
-            </Link>
+            <Button className="flex-1 h-9 bg-emerald-gradient text-black text-xs font-bold hover:opacity-90" onClick={() => onUseInStudio(`TEMPLATE: ${tpl.title}\nTYPE: ${tpl.type}\nSTRUCTURE: ${tpl.structure}\nUSAGE: ${tpl.usage_tip ?? ''}`)}>
+              <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Use in Ad Studio
+            </Button>
             <Link to="/dashboard/campaigns">
               <Button variant="outline" size="sm" className="h-9 glass border-white/10 text-xs">
                 <Megaphone className="h-3.5 w-3.5 mr-1" /> Campaign
@@ -126,7 +126,7 @@ function TemplateCard({ tpl, index }: { tpl: any; index: number }) {
 
 // ── Winning boilerplate hero ───────────────────────────────────────────────────
 
-function WinningBoilerplate({ tpl }: { tpl: any }) {
+function WinningBoilerplate({ tpl, onUseInStudio }: { tpl: any; onUseInStudio: (blueprint: string) => void }) {
   return (
     <GlassCard className="p-0 overflow-hidden border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 to-transparent">
       <div className="flex items-center gap-2 px-5 py-3 border-b border-emerald-500/10">
@@ -145,11 +145,9 @@ function WinningBoilerplate({ tpl }: { tpl: any }) {
           <p className="text-sm text-emerald-300/80 font-mono leading-relaxed">{tpl.structure}</p>
         </div>
         <div className="flex gap-2">
-          <Link to="/dashboard/ads" search={{ connected: "" }} className="flex-1">
-            <Button className="w-full h-9 bg-emerald-gradient text-black text-xs font-bold">
-              <ArrowRight className="h-3.5 w-3.5 mr-1.5" /> Deploy to Ad Studio
-            </Button>
-          </Link>
+          <Button className="flex-1 h-9 bg-emerald-gradient text-black text-xs font-bold" onClick={() => onUseInStudio(`TOP BLUEPRINT: ${tpl.name}\n${tpl.description}\nSTRUCTURE: ${tpl.structure}`)}>
+            <ArrowRight className="h-3.5 w-3.5 mr-1.5" /> Deploy to Ad Studio
+          </Button>
           <Link to="/dashboard/workflow">
             <Button variant="outline" size="sm" className="h-9 glass border-white/10 text-xs">
               <Zap className="h-3.5 w-3.5 mr-1" /> Workflow
@@ -164,6 +162,7 @@ function WinningBoilerplate({ tpl }: { tpl: any }) {
 // ── URL Crawler ───────────────────────────────────────────────────────────────
 
 function UrlCrawler() {
+  const navigate = useNavigate();
   const [url, setUrl] = useState("");
   const [prompt, setPrompt] = useState("");
   const [result, setResult] = useState<any>(null);
@@ -251,9 +250,7 @@ function UrlCrawler() {
               </a>
             )}
             <div className="flex gap-2 pt-1">
-              <Link to="/dashboard/ads" search={{ connected: "" }} className="flex-1">
-                <Button size="sm" className="w-full h-8 bg-emerald-gradient text-black text-xs font-bold">Use in Ad Studio</Button>
-              </Link>
+              <Button size="sm" className="flex-1 h-8 bg-emerald-gradient text-black text-xs font-bold" onClick={() => { const bp = `URL CRAWL TEMPLATE: ${result.title ?? ''}\nHEADLINE: ${result.headline ?? ''}\nBODY: ${result.body_copy ?? ''}\nCTA: ${result.cta ?? ''}\nTONE: ${result.tone ?? ''}\nSTRUCTURE: ${result.structure ?? ''}`; navigate({ to: '/dashboard/ads', search: { connected: '' }, state: { blueprint: bp } as any }); }}>Use in Ad Studio</Button>
               <Link to="/dashboard/boilerplates">
                 <Button size="sm" variant="outline" className="h-8 glass border-white/10 text-xs">
                   <BookOpen className="h-3 w-3 mr-1" /> Save
@@ -267,6 +264,88 @@ function UrlCrawler() {
   );
 }
 
+// ── NLP Brief Analyzer Card ──────────────────────────────────────────────────
+
+const TONE_COLORS: Record<string, string> = {
+  urgent: "text-red-400 bg-red-500/10 ring-red-400/20",
+  aspirational: "text-violet-400 bg-violet-500/10 ring-violet-400/20",
+  educational: "text-blue-400 bg-blue-500/10 ring-blue-400/20",
+  playful: "text-yellow-400 bg-yellow-500/10 ring-yellow-400/20",
+  luxury: "text-amber-300 bg-amber-500/10 ring-amber-400/20",
+  professional: "text-emerald-400 bg-emerald-500/10 ring-emerald-400/20",
+};
+
+const LAYOUT_LABELS: Record<string, string> = {
+  hero_left_text: "Hero / Left Text", split_screen: "Split Screen",
+  urgency_banner: "Urgency Banner", centered_card: "Centered Card",
+  social_proof: "Social Proof", minimal_product: "Minimal Product",
+  lifestyle_overlay: "Lifestyle Overlay",
+};
+
+function NLPTemplateCard({ t, i, onUseInStudio }: { t: any; i: number; onUseInStudio: (blueprint: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const palette: string[] = t.color_palette ?? ["#10b981", "#f0fdf4", "#064e3b"];
+  const simScore = Math.round((t.brief_similarity_score ?? 0) * 100);
+  const simColor = simScore >= 80 ? "text-emerald-400" : simScore >= 55 ? "text-amber-400" : "text-red-400";
+  const simRing = simScore >= 80 ? "ring-emerald-400/30" : simScore >= 55 ? "ring-amber-400/30" : "ring-red-400/30";
+  return (
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
+      <div className="rounded-2xl border border-white/5 bg-white/[0.025] hover:border-emerald-400/20 transition-all">
+        <div className="flex h-1.5 overflow-hidden rounded-t-2xl">
+          {palette.map((c: string, j: number) => <div key={j} className="flex-1" style={{ backgroundColor: c }} />)}
+        </div>
+        <div className="p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium text-gray-400 ring-1 ring-white/10">
+                {LAYOUT_LABELS[t.layout_hint] ?? t.layout_hint}
+              </span>
+              {t.tone_tag && (
+                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium ring-1", TONE_COLORS[t.tone_tag] ?? TONE_COLORS.professional)}>
+                  {t.tone_tag}
+                </span>
+              )}
+            </div>
+            {/* Similarity Score Ring */}
+            <div className={cn("flex flex-col items-center justify-center h-10 w-10 rounded-full ring-2 shrink-0", simRing)}>
+              <span className={cn("text-xs font-black leading-none", simColor)}>{simScore}</span>
+              <span className="text-[7px] text-gray-500 leading-none">sim</span>
+            </div>
+          </div>
+          <h4 className="text-sm font-semibold text-white line-clamp-2">{t.headline}</h4>
+          <p className="mt-1 text-xs text-gray-400 line-clamp-2">{t.subtext}</p>
+          {t.target_audience && <p className="mt-1 text-[10px] text-emerald-300/70 italic">Audience: {t.target_audience}</p>}
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-400/20">
+            <MousePointerClick className="h-3 w-3" /> {t.cta}
+          </div>
+          <button onClick={() => setOpen(!open)} className="mt-2 flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-300 transition-colors">
+            {open ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />} Details
+          </button>
+          <AnimatePresence>
+            {open && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                <div className="mt-2 space-y-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5 text-[11px]">
+                  <div className="flex gap-2"><ImageIcon className="mt-0.5 h-3 w-3 shrink-0 text-violet-400" /><p className="text-gray-300">{t.image_prompt}</p></div>
+                  <div className="flex items-center gap-1.5">
+                    <Palette className="h-3 w-3 shrink-0 text-amber-400" />
+                    {palette.map((c: string, j: number) => <span key={j} className="h-4 w-4 rounded-full border border-white/10" style={{ backgroundColor: c }} title={c} />)}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div className="mt-3 flex gap-2">
+            <Button size="sm" className="flex-1 h-8 bg-emerald-gradient text-black text-xs font-bold" onClick={() => onUseInStudio(`NLP TEMPLATE\nHEADLINE: ${t.headline}\nSUBTEXT: ${t.subtext}\nCTA: ${t.cta}\nTONE: ${t.tone_tag ?? ''}\nLAYOUT: ${t.layout_hint ?? ''}\nAUDIENCE: ${t.target_audience ?? ''}\nIMAGE DIRECTION: ${t.image_prompt ?? ''}`)}>
+              <Sparkles className="h-3 w-3 mr-1" /> Ad Studio
+            </Button>
+            <CopyButton text={`${t.headline}\n${t.subtext}\nCTA: ${t.cta}`} />
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 const LOADING_MSGS = [
@@ -276,21 +355,52 @@ const LOADING_MSGS = [
   "Finalising market intelligence…",
 ];
 
+const DEMO_MARKET_ID = "00000000-0000-0000-0000-000000000000";
+
 function BoilerplateEngine() {
   const [industry, setIndustry]   = useState("E-commerce");
   const [niche, setNiche]         = useState("Skincare");
   const [trigger, setTrigger]     = useState(0);
   const [loadingStep, setStep]    = useState(0);
 
+  // NLP Brief state
+  const [brief, setBrief] = useState("");
+  const [nlpAnalysis, setNlpAnalysis] = useState<any>(null);
+  const [nlpTemplates, setNlpTemplates] = useState<any[]>([]);
+
   const { data: trends, isLoading: tl } = useDiscoverTrends(trigger > 0 ? industry : "", trigger > 0 ? niche : "");
   const { data: templates, isLoading: tmpl } = useBoilerplates(trigger > 0 ? industry : "");
+  const { mutate: analyzeBrief, isPending: isAnalyzing } = useAnalyzeBrief();
+  const { mutate: generateTemplates, isPending: isGeneratingNlp, reset: resetNlp } = useGenerateTemplates();
   const isLoading = tl || tmpl;
   const isIdle    = trigger === 0;
+  const navigate = useNavigate();
+
+  const onUseInStudio = useCallback((blueprint: string) => {
+    navigate({ to: '/dashboard/ads', search: { connected: '' }, state: { blueprint } as any });
+  }, [navigate]);
 
   const handleSearch = () => {
     setTrigger((p) => p + 1);
     setStep(0);
     [1500, 3500, 6000].forEach((ms, i) => setTimeout(() => setStep(i + 1), ms));
+  };
+
+  const handleAnalyze = useCallback(() => {
+    if (!brief.trim() || brief.length < 10) return;
+    analyzeBrief({ brief }, { onSuccess: (data) => setNlpAnalysis(data) });
+  }, [brief, analyzeBrief]);
+
+  const handleGenerateNlp = () => {
+    if (!brief.trim()) return;
+    resetNlp();
+    setNlpTemplates([]);
+    generateTemplates({ market_id: DEMO_MARKET_ID, brief }, {
+      onSuccess: (data) => {
+        setNlpTemplates(data?.templates ?? []);
+        if (data?.nlp_analysis) setNlpAnalysis(data.nlp_analysis);
+      },
+    });
   };
 
   return (
@@ -323,6 +433,96 @@ function BoilerplateEngine() {
           </div>
         </div>
       </GlassCard>
+
+      {/* ── Brief Your Campaign ──────────────────────────────────────────── */}
+      <GlassCard className="p-5 space-y-4 border-emerald-500/15 bg-gradient-to-br from-emerald-500/[0.03] to-transparent">
+        <div className="flex items-center gap-2 justify-between">
+          <div className="flex items-center gap-2">
+            <div className="rounded-lg bg-emerald-500/10 p-1.5">
+              <Wand2 className="h-3.5 w-3.5 text-emerald-400" />
+            </div>
+            <div>
+              <span className="text-sm font-bold text-white">Brief Your Campaign</span>
+              <p className="text-[10px] text-gray-500 mt-0.5">Describe your product and goals — our NLP engine does the rest</p>
+            </div>
+          </div>
+          <span className="text-[10px] uppercase tracking-wider text-gray-600 font-medium hidden md:block">NLP-Powered · Similarity Scoring</span>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-3">
+            <div>
+              <Label className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Campaign Brief</Label>
+              <Textarea
+                className="mt-1.5 glass border-white/10 focus:border-emerald-500/40 resize-none text-sm min-h-[120px]"
+                placeholder={"Describe the campaign goal, target audience, key message…\n\ne.g. Launch a summer campaign for Aurora Glow Serum targeting women 25-35 who value clean beauty. Focus on the 7-day visible glow guarantee."}
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
+              />
+              <div className="mt-1.5 flex items-center justify-between">
+                <span className="text-[10px] text-gray-600">{brief.split(/\s+/).filter(Boolean).length} words</span>
+                <button onClick={handleAnalyze} disabled={isAnalyzing || brief.length < 10} className="text-[10px] text-emerald-400 hover:text-emerald-300 disabled:text-gray-600 flex items-center gap-1 transition-colors">
+                  {isAnalyzing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Brain className="h-3 w-3" />} Analyze Brief
+                </button>
+              </div>
+            </div>
+            <Button className="w-full h-11 bg-emerald-gradient text-black font-black hover:opacity-90 glow-emerald" onClick={handleGenerateNlp} disabled={isGeneratingNlp || !brief.trim()}>
+              {isGeneratingNlp ? (<span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Running NLP Pipeline…</span>) : (<span className="flex items-center gap-2"><Wand2 className="h-4 w-4" /> Generate Ad Templates</span>)}
+            </Button>
+          </div>
+          <AnimatePresence>
+            {nlpAnalysis && (
+              <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="space-y-3">
+                <div className="rounded-xl border border-emerald-400/15 bg-emerald-500/5 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="text-gray-500 font-bold uppercase tracking-wider">Brief Quality</span>
+                    <span className={cn("font-black text-sm", (nlpAnalysis.brief_quality_score ?? 0) >= 0.7 ? "text-emerald-400" : (nlpAnalysis.brief_quality_score ?? 0) >= 0.4 ? "text-amber-400" : "text-red-400")}>{Math.round((nlpAnalysis.brief_quality_score ?? 0) * 100)}%</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                    <motion.div className={cn("h-full rounded-full", (nlpAnalysis.brief_quality_score ?? 0) >= 0.7 ? "bg-emerald-400" : (nlpAnalysis.brief_quality_score ?? 0) >= 0.4 ? "bg-amber-400" : "bg-red-400")} initial={{ width: 0 }} animate={{ width: `${Math.round((nlpAnalysis.brief_quality_score ?? 0) * 100)}%` }} transition={{ duration: 0.6 }} />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium ring-1", TONE_COLORS[nlpAnalysis.tone] ?? TONE_COLORS.professional)}>{nlpAnalysis.tone}</span>
+                  <span className="rounded-full px-2 py-0.5 text-[10px] font-medium text-cyan-400 bg-cyan-500/10 ring-1 ring-cyan-400/20">{nlpAnalysis.intent?.replace("_", " ")}</span>
+                  {nlpAnalysis.industry_vertical && nlpAnalysis.industry_vertical !== "general" && (<span className="rounded-full px-2 py-0.5 text-[10px] font-medium text-pink-400 bg-pink-500/10 ring-1 ring-pink-400/20">{nlpAnalysis.industry_vertical}</span>)}
+                </div>
+                {nlpAnalysis.keywords?.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] text-gray-500 flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> TF-IDF Keywords</span>
+                    <div className="flex flex-wrap gap-1">{nlpAnalysis.keywords.slice(0, 6).map((kw: string, i: number) => (<span key={i} className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-gray-300 ring-1 ring-white/10">{kw}</span>))}</div>
+                  </div>
+                )}
+                <div className="space-y-1 text-[10px]">
+                  {nlpAnalysis.entities?.product_names?.length > 0 && (<div className="flex gap-1.5"><Target className="h-3 w-3 shrink-0 text-emerald-400 mt-0.5" /><span className="text-gray-300">{nlpAnalysis.entities.product_names.join(", ")}</span></div>)}
+                  {nlpAnalysis.entities?.audience_segments?.length > 0 && (<div className="flex gap-1.5"><Zap className="h-3 w-3 shrink-0 text-amber-400 mt-0.5" /><span className="text-gray-300">{nlpAnalysis.entities.audience_segments.join(", ")}</span></div>)}
+                </div>
+                {nlpAnalysis.missing_elements?.length > 0 && (
+                  <div className="rounded-lg border border-amber-400/15 bg-amber-500/5 p-2 space-y-0.5">
+                    <span className="text-[10px] font-medium text-amber-300 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Improve</span>
+                    {nlpAnalysis.missing_elements.map((m: string, i: number) => (<p key={i} className="text-[10px] text-amber-200/70 pl-4">• {m}</p>))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </GlassCard>
+
+      {/* Generated Ad Templates */}
+      <AnimatePresence>
+        {nlpTemplates.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-emerald-500/10" />
+              <h3 className="text-xs font-black text-emerald-400 uppercase tracking-widest flex items-center gap-2"><Wand2 className="h-3.5 w-3.5" /> Generated Ad Templates</h3>
+              <div className="h-px flex-1 bg-emerald-500/10" />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {nlpTemplates.map((t: any, i: number) => (<NLPTemplateCard key={t.id ?? i} t={t} i={i} onUseInStudio={onUseInStudio} />))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── Two-column: Discovery + URL Crawler ─────────────────────────── */}
       <div className="grid gap-5 lg:grid-cols-2">
@@ -448,7 +648,7 @@ function BoilerplateEngine() {
           </div>
 
           {/* Winning boilerplate hero */}
-          {trends.winning_boilerplate && <WinningBoilerplate tpl={trends.winning_boilerplate} />}
+          {trends.winning_boilerplate && <WinningBoilerplate tpl={trends.winning_boilerplate} onUseInStudio={onUseInStudio} />}
 
           {/* Trending hooks */}
           <div>
@@ -499,7 +699,7 @@ function BoilerplateEngine() {
               <p className="text-xs text-gray-600 text-center -mt-2 mb-4">Deploy these directly to Ad Studio, Campaigns, or Canvas</p>
               <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-1 xl:grid-cols-1">
                 {templates.map((tpl: any, i: number) => (
-                  <TemplateCard key={i} tpl={tpl} index={i} />
+                  <TemplateCard key={i} tpl={tpl} index={i} onUseInStudio={onUseInStudio} />
                 ))}
               </div>
             </div>

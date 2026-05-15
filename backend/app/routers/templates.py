@@ -1,9 +1,11 @@
 """
-Market Template Router
+Market Template Router (NLP-Enhanced)
 
-POST /api/v1/templates/generate  — generate 3-5 ad templates for a market + brief
-GET  /api/v1/templates/{market_id} — list cached/stored templates for a market
+POST /api/v1/templates/generate        — NLP-analyze brief + generate 5 tone-aware templates
+POST /api/v1/templates/analyze-brief   — Run NLP analysis only (returns entities, keywords, tone, quality)
+GET  /api/v1/templates/{market_id}     — list cached/stored templates for a market
 GET  /api/v1/templates/item/{template_id} — get a single template by DB id
+GET  /api/v1/templates/context/{market_id} — get context manifest for a market
 
 All queries are scoped by market_id — no cross-market data leakage.
 """
@@ -31,8 +33,38 @@ class GenerateTemplatesRequest(BaseModel):
     num_variants: int = 5
 
 
+class AnalyzeBriefRequest(BaseModel):
+    brief: str
+
+
 def _brief_hash(brief: str) -> str:
     return hashlib.sha256(brief.encode()).hexdigest()[:16]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# POST /analyze-brief — NLP-only analysis (no template generation)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+@router.post("/analyze-brief")
+async def analyze_brief(
+    payload: AnalyzeBriefRequest,
+    _user: str = Depends(get_current_user),
+):
+    """
+    Run NLP preprocessing on a campaign brief without generating templates.
+    Returns extracted entities, keywords, tone, intent, and quality score.
+    Use this for real-time feedback in the UI as the user types.
+    """
+    from app.services.nlp_brief_analyzer import brief_analyzer
+
+    analysis = await brief_analyzer.analyze(payload.brief)
+    return analysis.model_dump()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# POST /generate — Full NLP-enhanced template generation
+# ─────────────────────────────────────────────────────────────────────────────
 
 
 @router.post("/generate")
@@ -41,35 +73,59 @@ async def generate_templates(
     _user: str = Depends(get_current_user),
 ):
     """
-    Generate 3-5 ad templates grounded in the market's knowledge base.
-    Returns cached result immediately if the brief was already processed.
+    Generate 5 NLP-enhanced ad templates grounded in the market's knowledge base.
+
+    Pipeline:
+    1. NLP Brief Analyzer extracts entities, keywords, tone, and intent
+    2. Refined RAG query (keywords-only) retrieves relevant knowledge chunks
+    3. Gemini generates 5 tone-aware, audience-targeted template variants
+    4. Results cached in Redis for 1hr per brief
+
+    Returns: templates[], nlp_analysis{}, chunk_count
     """
     if settings.use_mock_data:
         from app.services.template_service import _mock_templates
+        from app.services.nlp_brief_analyzer import brief_analyzer
+
+        # Still run NLP analysis even in mock mode — showcases the feature
+        analysis = await brief_analyzer.analyze(payload.brief)
         templates = _mock_templates(payload.market_id, payload.brief)
         return {
             "market_id": payload.market_id,
             "templates": templates,
+            "nlp_analysis": analysis.model_dump(),
             "from_cache": False,
             "chunk_count": 0,
         }
 
+    from app.services.nlp_brief_analyzer import brief_analyzer
     from app.services.template_service import generate_market_templates
 
-    templates = await generate_market_templates(
+    # Run NLP analysis first
+    analysis = await brief_analyzer.analyze(payload.brief)
+
+    # Pass analysis to template generator
+    result = await generate_market_templates(
         market_id=payload.market_id,
         brief=payload.brief,
         supabase=supabase,
         redis_client=redis_client,
         api_key=settings.gemini_api_key,
+        analysis=analysis,
     )
 
     return {
         "market_id": payload.market_id,
-        "templates": templates,
+        "templates": result.get("templates", []),
+        "nlp_analysis": result.get("nlp_analysis") or analysis.model_dump(),
         "from_cache": False,
-        "chunk_count": len(templates),
+        "chunk_count": result.get("chunk_count", 0),
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GET /{market_id} — List stored templates
+# ─────────────────────────────────────────────────────────────────────────────
 
 
 @router.get("/{market_id}")
@@ -114,6 +170,11 @@ async def list_templates(
         raise HTTPException(status_code=500, detail=f"Failed to list templates: {exc}")
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# GET /item/{template_id}
+# ─────────────────────────────────────────────────────────────────────────────
+
+
 @router.get("/item/{template_id}")
 async def get_template(
     template_id: str,
@@ -133,6 +194,11 @@ async def get_template(
     if not result.data:
         raise HTTPException(status_code=404, detail="Template not found")
     return result.data
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GET /context/{market_id}
+# ─────────────────────────────────────────────────────────────────────────────
 
 
 @router.get("/context/{market_id}")

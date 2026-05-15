@@ -279,6 +279,7 @@ async def publish_to_twitter(request: PublishRequest, _current_user_id: str = De
             }
         except Exception as exc:
             err = str(exc)
+            logger.error("Twitter publish failed", error=err)
             if "403" in err or "not configured with the appropriate oauth1 app permissions" in err.lower() or "forbidden" in err.lower():
                 raise HTTPException(
                     status_code=403,
