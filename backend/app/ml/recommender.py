@@ -330,7 +330,7 @@ async def build_product_context(
     structured brand context for Gemini ad generation.
 
     Steps:
-    1. Embed the query using text-embedding-004
+    1. Embed the query using gemini-embedding-2
     2. Vector search knowledge_chunks via pgvector RPC
     3. Parse entities from chunk metadata and de-duplicate
     4. Return structured context dict

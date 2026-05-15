@@ -251,7 +251,8 @@ function AdStudio() {
   const selectedVariant = variants[selectedVariantIdx] ?? variants[0];
 
   return (
-    <div className="space-y-5">
+    <>
+      <div className="space-y-5">
       {/* Header with 3D */}
       <GlassCard className="relative overflow-hidden p-6">
         <HologramScreen className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-80" />

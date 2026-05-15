@@ -23,7 +23,13 @@ export async function fetchApi<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail ?? `API ${res.status} ${res.statusText}`);
+    let msg = "An unexpected error occurred";
+    if (typeof body.detail === "string") {
+      msg = body.detail;
+    } else if (typeof body.detail === "object" && body.detail !== null) {
+      msg = body.detail.message || body.detail.error || JSON.stringify(body.detail);
+    }
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -109,9 +115,12 @@ export const api = {
       token,
     ),
 
-  // ── Market Templates ──────────────────────────────────────────────────────
+  // ── Market Templates (NLP-Enhanced) ─────────────────────────────────────
   generateTemplates: (data: { market_id: string; brief: string; num_variants?: number }, token?: string | null) =>
     fetchApi<any>("/templates/generate", { method: "POST", body: JSON.stringify(data) }, token),
+
+  analyzeBrief: (data: { brief: string }, token?: string | null) =>
+    fetchApi<any>("/templates/analyze-brief", { method: "POST", body: JSON.stringify(data) }, token),
 
   listTemplates: (marketId: string, token?: string | null) =>
     fetchApi<any>(`/templates/${marketId}`, {}, token),
