@@ -1,253 +1,82 @@
-from playwright.async_api import async_playwright
-import re
+"""
+Twitter/X scraper — launches twitter_scrape_worker.py in a subprocess.
+
+Why subprocess instead of asyncio.to_thread + sync_playwright?
+  uvicorn on Windows uses SelectorEventLoop, which sets the process-wide
+  asyncio policy.  sync_playwright() creates its own loop using that same
+  policy, and SelectorEventLoop.create_subprocess_exec() raises
+  NotImplementedError on Windows.  A subprocess gets a fresh Python runtime
+  with the default ProactorEventLoop policy, so Playwright works correctly.
+"""
+import asyncio
+import json
+import logging
+import os
+import sys
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+SESSION_DIR = Path(__file__).parent.parent.parent / "playwright_session"
+WORKER_SCRIPT = Path(__file__).parent / "twitter_scrape_worker.py"
 
 
 class TwitterAnalyzer:
 
-    def parse_metric(self, value: str) -> int:
-
-        value = value.strip().upper()
-
-        if value.endswith("K"):
-            return int(float(value[:-1]) * 1000)
-
-        if value.endswith("M"):
-            return int(float(value[:-1]) * 1000000)
-
-        try:
-            return int(value.replace(",", ""))
-        except:
-            return 0
-
-    async def scrape_comments(
-        self,
-        page,
-        tweet_url: str,
-        max_comments: int = 5
-    ):
-
-        comments = []
-
-        try:
-
-            await page.goto(tweet_url)
-
-            await page.wait_for_selector("article", timeout=15000)
-
-            articles = await page.query_selector_all("article")
-
-            # Skip original tweet
-            for article in articles[1:max_comments + 1]:
-
-                try:
-
-                    text_element = await article.query_selector(
-                        '[data-testid="tweetText"]'
-                    )
-
-                    text = (
-                        await text_element.inner_text()
-                        if text_element else ""
-                    )
-
-                    user_element = await article.query_selector(
-                        '[data-testid="User-Name"]'
-                    )
-
-                    raw_username = (
-                        await user_element.inner_text()
-                        if user_element else "unknown"
-                    )
-
-                    match = re.search(r'@\w+', raw_username)
-
-                    username = (
-                        match.group(0)
-                        if match
-                        else raw_username.split("\n")[0]
-                    )
-
-                    comments.append({
-                        "username": username,
-                        "text": text
-                    })
-
-                except Exception as e:
-                    print("Comment parse error:", str(e))
-                    continue
-
-        except Exception as e:
-            print("Comment scrape error:", str(e))
-
-        return comments
-
     async def scrape_tweets(
-        self,
-        query: str,
-        mode: str = "term",
-        max_tweets: int = 1
-    ):
-
-        tweets = []
-
-        search_query = query
-
-        if mode == "hashtag":
-
-            search_query = f"%23{query}"
-
-            url = f"https://x.com/search?q={search_query}&src=typed_query"
-
-        elif mode == "user":
-
-            username = query.replace("@", "")
-
-            url = f"https://x.com/{username}"
-
-        else:
-
-            url = f"https://x.com/search?q={search_query}&src=typed_query"
-
-    
-
-        async with async_playwright() as p:
-
-            context = await p.chromium.launch_persistent_context(
-                user_data_dir="playwright_session",
-                headless=True
+        self, query: str, mode: str = "term", max_tweets: int = 5
+    ) -> list[dict]:
+        """Launch the worker script in a subprocess and return parsed tweets."""
+        if not SESSION_DIR.exists():
+            logger.warning(
+                "Playwright session dir not found: %s — run setup_twitter_session.py first",
+                SESSION_DIR,
             )
+            return []
 
-            page = context.pages[0] if context.pages else await context.new_page()
+        headless = os.environ.get("PLAYWRIGHT_HEADLESS", "0") != "0"
 
-            await page.goto(url)
+        def _run() -> list[dict]:
+            import subprocess  # noqa: PLC0415
 
-            print("Current URL:", page.url)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(WORKER_SCRIPT),
+                    query,
+                    mode,
+                    str(max_tweets),
+                    str(headless).lower(),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            if result.stderr:
+                for line in result.stderr.strip().splitlines():
+                    logger.debug("[scraper worker] %s", line)
 
-            await page.wait_for_selector("article", timeout=15000)
+            if result.returncode != 0:
+                logger.warning(
+                    "Scraper worker exited %d: %s",
+                    result.returncode,
+                    result.stderr[-400:],
+                )
+                return []
 
-            articles = await page.query_selector_all("article")
+            stdout = result.stdout.strip()
+            if not stdout:
+                logger.warning("Scraper worker produced no output")
+                return []
 
-            print("Articles found:", len(articles))
+            try:
+                return json.loads(stdout)
+            except json.JSONDecodeError as exc:
+                logger.warning("Scraper worker bad JSON (%s): %s", exc, stdout[:200])
+                return []
 
-            for article in articles[:max_tweets]:
+        return await asyncio.to_thread(_run)
 
-                try:
-
-                    # Tweet text
-                    text_element = await article.query_selector(
-                        '[data-testid="tweetText"]'
-                    )
-
-                    text = (
-                        await text_element.inner_text()
-                        if text_element else ""
-                    )
-
-                    # Username
-                    user_element = await article.query_selector(
-                        '[data-testid="User-Name"]'
-                    )
-
-                    raw_username = (
-                        await user_element.inner_text()
-                        if user_element else "unknown"
-                    )
-
-                    match = re.search(r'@\w+', raw_username)
-
-                    username = (
-                        match.group(0)
-                        if match
-                        else raw_username.split("\n")[0]
-                    )
-
-                    # Likes
-                    like_element = await article.query_selector(
-                        '[data-testid="like"]'
-                    )
-
-                    likes = (
-                        await like_element.inner_text()
-                        if like_element else "0"
-                    )
-
-                    # Replies
-                    reply_element = await article.query_selector(
-                        '[data-testid="reply"]'
-                    )
-
-                    replies = (
-                        await reply_element.inner_text()
-                        if reply_element else "0"
-                    )
-
-                    # Retweets
-                    retweet_element = await article.query_selector(
-                        '[data-testid="retweet"]'
-                    )
-
-                    retweets = (
-                        await retweet_element.inner_text()
-                        if retweet_element else "0"
-                    )
-
-                    # Timestamp
-                    time_element = await article.query_selector("time")
-
-                    timestamp = (
-                        await time_element.get_attribute("datetime")
-                        if time_element else None
-                    )
-
-                    # Tweet URL
-                    tweet_url = None
-
-                    links = await article.query_selector_all('a[href*="/status/"]')
-
-                    for link in links:
-
-                        href = await link.get_attribute("href")
-
-                        if href and "/status/" in href:
-
-                            tweet_url = "https://x.com" + href
-                            print("Tweet URL:", tweet_url)
-                            break
-
-                    # Hashtags
-                    hashtags = re.findall(r"#\w+", text)
-
-                    # Scrape comments/replies
-                    comments = []
-
-                    if tweet_url:
-
-                        comment_page = await context.new_page()
-
-                        comments = await self.scrape_comments(
-                            comment_page,
-                            tweet_url,
-                            max_comments=5
-                        )
-
-                        await comment_page.close()
-
-                    tweets.append({
-                        "username": username,
-                        "text": text,
-                        "likes": self.parse_metric(likes),
-                        "retweets": self.parse_metric(retweets),
-                        "replies": self.parse_metric(replies),
-                        "timestamp": timestamp,
-                        "url": tweet_url,
-                        "hashtags": hashtags,
-                        "comments": comments
-                    })
-
-                except Exception as e:
-                    print("Tweet parse error:", str(e))
-                    continue
-
-            await context.close()
-
-        return tweets
+    # Legacy compat — kept so existing callers don't break
+    async def scrape_comments(self, page, tweet_url: str, max_comments: int = 5) -> list[dict]:
+        return []

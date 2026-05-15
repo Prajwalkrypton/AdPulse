@@ -17,6 +17,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as SignUpSsoCallbackRouteImport } from './routes/sign-up.sso-callback'
 import { Route as SignInSsoCallbackRouteImport } from './routes/sign-in.sso-callback'
+import { Route as FeedbackFormIdRouteImport } from './routes/feedback.$formId'
 import { Route as DashboardWorkflowRouteImport } from './routes/dashboard.workflow'
 import { Route as DashboardTwitter_analyticsRouteImport } from './routes/dashboard.twitter_analytics'
 import { Route as DashboardTemplatesRouteImport } from './routes/dashboard.templates'
@@ -73,6 +74,11 @@ const SignInSsoCallbackRoute = SignInSsoCallbackRouteImport.update({
   id: '/sso-callback',
   path: '/sso-callback',
   getParentRoute: () => SignInRoute,
+} as any)
+const FeedbackFormIdRoute = FeedbackFormIdRouteImport.update({
+  id: '/feedback/$formId',
+  path: '/feedback/$formId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardWorkflowRoute = DashboardWorkflowRouteImport.update({
   id: '/workflow',
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/templates': typeof DashboardTemplatesRoute
   '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
   '/dashboard/workflow': typeof DashboardWorkflowRoute
+  '/feedback/$formId': typeof FeedbackFormIdRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/dashboard/templates': typeof DashboardTemplatesRoute
   '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
   '/dashboard/workflow': typeof DashboardWorkflowRoute
+  '/feedback/$formId': typeof FeedbackFormIdRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/dashboard/templates': typeof DashboardTemplatesRoute
   '/dashboard/twitter_analytics': typeof DashboardTwitter_analyticsRoute
   '/dashboard/workflow': typeof DashboardWorkflowRoute
+  '/feedback/$formId': typeof FeedbackFormIdRoute
   '/sign-in/sso-callback': typeof SignInSsoCallbackRoute
   '/sign-up/sso-callback': typeof SignUpSsoCallbackRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -258,6 +267,7 @@ export interface FileRouteTypes {
     | '/dashboard/templates'
     | '/dashboard/twitter_analytics'
     | '/dashboard/workflow'
+    | '/feedback/$formId'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard/'
@@ -283,6 +293,7 @@ export interface FileRouteTypes {
     | '/dashboard/templates'
     | '/dashboard/twitter_analytics'
     | '/dashboard/workflow'
+    | '/feedback/$formId'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/dashboard/templates'
     | '/dashboard/twitter_analytics'
     | '/dashboard/workflow'
+    | '/feedback/$formId'
     | '/sign-in/sso-callback'
     | '/sign-up/sso-callback'
     | '/dashboard/'
@@ -320,6 +332,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRouteWithChildren
   SignUpRoute: typeof SignUpRouteWithChildren
   SsoCallbackRoute: typeof SsoCallbackRoute
+  FeedbackFormIdRoute: typeof FeedbackFormIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -379,6 +392,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-in/sso-callback'
       preLoaderRoute: typeof SignInSsoCallbackRouteImport
       parentRoute: typeof SignInRoute
+    }
+    '/feedback/$formId': {
+      id: '/feedback/$formId'
+      path: '/feedback/$formId'
+      fullPath: '/feedback/$formId'
+      preLoaderRoute: typeof FeedbackFormIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dashboard/workflow': {
       id: '/dashboard/workflow'
@@ -567,6 +587,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRouteWithChildren,
   SignUpRoute: SignUpRouteWithChildren,
   SsoCallbackRoute: SsoCallbackRoute,
+  FeedbackFormIdRoute: FeedbackFormIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

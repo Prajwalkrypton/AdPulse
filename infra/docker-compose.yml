@@ -140,7 +140,8 @@ services:
     image: confluentinc/cp-kafka:7.5.0
     depends_on:
       - kafka
-    entrypoint: ["/bin/sh", "-c", "/opt/create-topics.sh"]
+    entrypoint: ["/bin/bash", "/opt/create-topics.sh"]
+    restart: on-failure
     volumes:
       - ./kafka/create-topics.sh:/opt/create-topics.sh
     networks:

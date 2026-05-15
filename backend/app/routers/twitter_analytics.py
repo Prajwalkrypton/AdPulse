@@ -2,6 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import List
 from datetime import datetime, timezone
+import asyncio
+import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 from app.config import settings
 from app.db.supabase_client import supabase
@@ -40,6 +45,7 @@ class CaptionResponse(BaseModel):
 
 class PublishRequest(BaseModel):
     content: str
+    image_url: str | None = None
 
 
 def _linked_twitter_account(current_user_id: str) -> dict:
@@ -170,36 +176,71 @@ async def analyze_tweets(request: AnalyzeRequest, _current_user_id: str = Depend
     if not user_id:
         raise HTTPException(400, "Could not determine Twitter user ID")
 
-    # ── Fetch tweets (cached 15 min to stay within rate limits) ──────────────
+    # ── Fetch tweets — Playwright first (free tier can't read timelines via API) ─
     max_results = max(5, min(request.max_tweets, 100))
     _fallback_reason: str | None = None
+    tweets: list[dict] = []
 
-    try:
-        if caps["can_read"]:
-            tweets = await connector.get_tweets_v1(user_id, max_results)
-        else:
-            account = _linked_twitter_account(_current_user_id)
-            tweets = await connector.get_recent_tweets(account, max_tweets=max_results, profile=profile)
-    except Exception as exc:
-        err = str(exc)
-        if "429" in err or "rate limit" in err.lower():
-            _fallback_reason = "Rate limit hit — showing cached sample data. Results refresh every 15 min."
-            tweets = []
-        elif "402" in err or "Payment Required" in err or "credits" in err.lower():
-            _fallback_reason = "Twitter Basic tier required for timeline reads ($100/mo). Showing sample data. Posting still works."
-            tweets = []
-        else:
-            _fallback_reason = f"Could not fetch tweets ({exc}). Showing sample data."
-            tweets = []
+    username_to_scrape = profile.get("platform_username", "")
+
+    # 1. Playwright scraper — works on free tier, uses saved browser session
+    if username_to_scrape:
+        try:
+            from app.services.twitter_scraper import TwitterAnalyzer as ScraperAnalyzer
+            scraper = ScraperAnalyzer()
+            scraped = await scraper.scrape_tweets(
+                query=username_to_scrape, mode="user", max_tweets=max_results
+            )
+            if scraped:
+                tweets = scraped
+                logger.info("Playwright scraper returned %d tweets for @%s", len(tweets), username_to_scrape)
+            else:
+                logger.warning("Playwright scraper returned 0 tweets for @%s — session may be logged out", username_to_scrape)
+                _fallback_reason = "Playwright scraper returned no tweets — Twitter session may have expired. Re-run setup_twitter_session.py."
+        except Exception as exc:
+            logger.warning("Playwright scraper failed: %s", exc)
+            _fallback_reason = f"Playwright unavailable ({exc})"
+
+    # 2. Bearer Token / OAuth 2.0 fallback (likely 403 on free tier but worth trying)
+    if not tweets:
+        try:
+            if caps["can_read"]:
+                tweets = await connector.get_tweets_v1(user_id, max_results)
+            else:
+                account = _linked_twitter_account(_current_user_id)
+                tweets = await connector.get_recent_tweets(account, max_tweets=max_results, profile=profile)
+        except Exception as exc:
+            err = str(exc)
+            if "429" in err or "rate limit" in err.lower():
+                _fallback_reason = "Rate limit hit — showing sample data."
+            elif "402" in err or "Payment Required" in err or "403" in err or "Forbidden" in err:
+                _fallback_reason = "Twitter free tier can't read timelines via API. Showing sample data — Playwright session is the recommended path."
+            else:
+                _fallback_reason = f"Tweet fetch failed: {exc}"
 
     # Fall back to sample data if real fetch failed or account has no tweets
     if not tweets:
         tweets_data = _MOCK_ANALYSIS_TWEETS[:max_results]
         normalized = tweets_data
         if not _fallback_reason:
-            _fallback_reason = "No tweets found on this account — showing sample data."
+            _fallback_reason = "No tweets found — showing sample data. Set USE_MOCK_DATA=false and ensure OAuth 1.0a keys are set."
     else:
         normalized = _normalize_tweets(tweets, profile)
+
+    # ── Comment sentiment analysis (one Groq call per tweet with comments) ──────
+    async def _enrich_comment_sentiment(tweet: dict) -> dict:
+        comments = tweet.get("comments", [])
+        if not comments:
+            return tweet
+        try:
+            sentiment = await analyzer.analyze_comments(comments)
+            return {**tweet, "comment_sentiment": sentiment}
+        except Exception:
+            return tweet
+
+    normalized = list(
+        await asyncio.gather(*[_enrich_comment_sentiment(t) for t in normalized])
+    )
 
     analysis = await analyzer.analyze_tweets(normalized)
 
@@ -211,6 +252,20 @@ async def analyze_tweets(request: AnalyzeRequest, _current_user_id: str = Depend
         "listed_count": metrics.get("listed_count", 0),
     }
 
+    # ── Persist to Supabase + MinIO (async, fire-and-forget) ─────────────────
+    if not _fallback_reason:
+        try:
+            from app.services.twitter_storage import save_analysis
+            await asyncio.to_thread(
+                save_analysis,
+                profile_username=profile.get("platform_username", ""),
+                tweets=normalized,
+                analysis=analysis,
+            )
+        except Exception:
+            pass
+
+    # Update Supabase social_accounts last_sync_at
     if supabase is not None and not _fallback_reason:
         try:
             resolved = resolve_internal_user_id(_current_user_id)
@@ -225,7 +280,7 @@ async def analyze_tweets(request: AnalyzeRequest, _current_user_id: str = Depend
         "audience": audience,
         "tweets": normalized,
         "analysis": analysis,
-        "fallback_reason": _fallback_reason,  # non-null → frontend shows sample-data notice
+        "fallback_reason": _fallback_reason,
     }
 
 
@@ -248,8 +303,13 @@ async def generate_caption(request: CaptionRequest, _current_user_id: str = Depe
 
 @router.post("/publish")
 async def publish_to_twitter(request: PublishRequest, _current_user_id: str = Depends(get_current_user)):
-    """Publish a tweet — prefers OAuth 1.0a static credentials, falls back to linked account."""
+    """Publish a text-only tweet.
 
+    Try order:
+      1. OAuth 2.0 PKCE linked account (user authenticated via Settings) — free tier compatible
+      2. OAuth 1.0a static env credentials — free tier compatible if app has Read+Write
+    Images are not posted (media upload requires paid Twitter API credits).
+    """
     if settings.use_mock_data:
         return {
             "success": True,
@@ -260,9 +320,112 @@ async def publish_to_twitter(request: PublishRequest, _current_user_id: str = De
         }
 
     connector = TwitterConnector()
-    caps = await connector.check_credentials()
 
-    # ── Path A: OAuth 1.0a static credentials ────────────────────────────────
+    def _store_published(tweet_id: str, tweet_url: str, username: str):
+        """Fire-and-forget: save to Redis so the Feed tab shows it."""
+        import asyncio
+        async def _save():
+            try:
+                raw = await redis_client.get("twitter:published:tweets")
+                lst = json.loads(raw) if raw else []
+                lst.insert(0, {
+                    "tweet_id": tweet_id,
+                    "tweet_url": tweet_url,
+                    "posted_at": datetime.now(timezone.utc).isoformat(),
+                    "username": username,
+                })
+                await redis_client.set("twitter:published:tweets", json.dumps(lst[:20]))
+            except Exception:
+                pass
+        asyncio.create_task(_save())
+
+    def _raise_from_error(exc: Exception):
+        err = str(exc)
+        if "402" in err or "Payment Required" in err or "credits" in err.lower():
+            raise HTTPException(
+                status_code=402,
+                detail={
+                    "error": "billing_required",
+                    "message": "Twitter requires a payment method on your developer account to use the API, even on the free tier.",
+                    "fix": [
+                        "1. Go to developer.twitter.com → your app → Overview",
+                        "2. Set up a payment method (free tier still has no monthly charge)",
+                        "3. Ensure App Permissions are set to 'Read and Write'",
+                        "4. Regenerate Access Token & Secret after changing permissions",
+                        "5. Update TWITTER_ACCESS_TOKEN / TWITTER_ACCESS_TOKEN_SECRET in backend/.env",
+                        "6. Restart the backend and try again",
+                    ],
+                },
+            )
+        if "403" in err or "forbidden" in err.lower() or "not configured with the appropriate oauth1 app permissions" in err.lower():
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "permissions_not_set",
+                    "message": "App has Read-only permissions — Write access is required to post.",
+                    "fix": [
+                        "1. developer.twitter.com → Projects & Apps → your app → User auth settings",
+                        "2. Change App permissions: Read → Read and Write → Save",
+                        "3. Keys & Tokens tab → Access Token and Secret → Regenerate",
+                        "4. Update TWITTER_ACCESS_TOKEN and TWITTER_ACCESS_TOKEN_SECRET in backend/.env",
+                        "5. Restart the backend",
+                    ],
+                },
+            )
+        if "401" in err or "unauthorized" in err.lower():
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "error": "oauth_invalid",
+                    "message": "OAuth credentials are invalid or expired.",
+                    "fix": [
+                        "Regenerate Access Token & Secret in Twitter Dev Portal",
+                        "Update TWITTER_ACCESS_TOKEN + TWITTER_ACCESS_TOKEN_SECRET in .env",
+                        "Restart the backend",
+                    ],
+                },
+            )
+        raise HTTPException(status_code=502, detail={"error": "api_error", "message": f"Twitter API error: {exc}", "fix": []})
+
+    # ── Path A: Playwright browser session (FREE — no API credits needed) ───────
+    pw_error: str | None = None
+    try:
+        pw_result = await connector.publish_with_playwright(request.content)
+        if pw_result.get("ok"):
+            tweet_id = pw_result.get("tweet_id") or "unknown"
+            tweet_url_out = pw_result.get("tweet_url") or "https://x.com"
+            username = "twitter"
+            try:
+                profile = await connector.get_my_profile_v1()
+                username = profile.get("platform_username", "twitter")
+                if tweet_id and tweet_id != "unknown":
+                    tweet_url_out = f"https://x.com/{username}/status/{tweet_id}"
+            except Exception:
+                pass
+            _store_published(tweet_id, tweet_url_out, username)
+            return {"success": True, "tweet_id": tweet_id, "tweet_url": tweet_url_out, "platform_username": username}
+        pw_error = pw_result.get("error", "Playwright posting failed")
+        logger.warning("Playwright post failed: %s", pw_error)
+    except Exception as exc:
+        pw_error = str(exc)
+        logger.warning("Playwright publish raised: %s", pw_error)
+
+    # ── Path B: OAuth 2.0 PKCE linked account ────────────────────────────────
+    try:
+        account = _linked_twitter_account(_current_user_id)
+        try:
+            tweet_id = await connector.publish_post(account=account, content=request.content)
+            username = account.get("platform_username", "twitter")
+            tweet_url_out = f"https://x.com/{username}/status/{tweet_id}"
+            _store_published(tweet_id, tweet_url_out, username)
+            return {"success": True, "tweet_id": tweet_id, "tweet_url": tweet_url_out, "platform_username": username}
+        except Exception as exc:
+            logger.warning("PKCE publish failed (%s), trying OAuth 1.0a…", exc)
+    except HTTPException:
+        pass  # no linked account
+
+    # ── Path C: OAuth 1.0a static credentials ────────────────────────────────
+    caps = await connector.check_credentials()
     if caps["can_post"]:
         try:
             tweet_id = await connector.publish_with_oauth1a(request.content)
@@ -271,91 +434,29 @@ async def publish_to_twitter(request: PublishRequest, _current_user_id: str = De
                 username = profile.get("platform_username", "twitter")
             except Exception:
                 username = "twitter"
-            return {
-                "success": True,
-                "tweet_id": tweet_id,
-                "tweet_url": f"https://x.com/{username}/status/{tweet_id}",
-                "platform_username": username,
-            }
-        except Exception as exc:
-            err = str(exc)
-            if "403" in err or "not configured with the appropriate oauth1 app permissions" in err.lower() or "forbidden" in err.lower():
-                raise HTTPException(
-                    status_code=403,
-                    detail={
-                        "error": "permissions_not_set",
-                        "message": "App has Read-only permissions. You need to enable Write access in the Twitter Developer Portal.",
-                        "fix": [
-                            "1. Go to developer.twitter.com → Projects & Apps → your app",
-                            "2. Click 'Edit' under User authentication settings",
-                            "3. Change App permissions from 'Read' to 'Read and Write'",
-                            "4. Save, then go to Keys & Tokens tab",
-                            "5. Under 'Access Token and Secret' → click Regenerate",
-                            "6. Copy the NEW Access Token and Access Token Secret into backend/.env",
-                            "7. Update: TWITTER_ACCESS_TOKEN=<new> and TWITTER_ACCESS_TOKEN_SECRET=<new>",
-                            "8. Restart the backend — posting will then work on the free tier",
-                        ],
-                    },
-                )
-            if "401" in err or "unauthorized" in err.lower():
-                raise HTTPException(
-                    status_code=401,
-                    detail={
-                        "error": "oauth_invalid",
-                        "message": "OAuth 1.0a credentials are invalid or expired. Regenerate your Access Token.",
-                        "fix": [
-                            "Twitter Dev Portal → Keys & Tokens → Regenerate Access Token & Secret",
-                            "Update TWITTER_ACCESS_TOKEN and TWITTER_ACCESS_TOKEN_SECRET in .env",
-                            "Restart the backend",
-                        ],
-                    },
-                )
-            raise HTTPException(status_code=502, detail={"error": "api_error", "message": f"Twitter API error: {exc}", "fix": []})
+            tweet_url_out = f"https://x.com/{username}/status/{tweet_id}"
+            _store_published(tweet_id, tweet_url_out, username)
+            return {"success": True, "tweet_id": tweet_id, "tweet_url": tweet_url_out, "platform_username": username}
+        except HTTPException:
+            raise
+        except Exception:
+            pass  # fall through to Playwright error below
 
-    # ── Path B: OAuth 2.0 PKCE account (Supabase linked) ────────────────────
-    try:
-        account = _linked_twitter_account(_current_user_id)
-    except HTTPException:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "error": "no_account",
-                "message": "No Twitter posting credentials available.",
-                "fix": [
-                    "Recommended: add OAuth 1.0a keys to backend/.env:",
-                    "  TWITTER_API_KEY=<Consumer Key>",
-                    "  TWITTER_API_SECRET=<Consumer Secret>",
-                    "  TWITTER_ACCESS_TOKEN=<Access Token>",
-                    "  TWITTER_ACCESS_TOKEN_SECRET=<Access Token Secret>",
-                    "Alternative: connect Twitter via Settings → Social Accounts (requires ngrok for local dev)",
-                ],
-            },
-        )
-
-    try:
-        tweet_id = await connector.publish_post(account=account, content=request.content)
-    except Exception as exc:
-        err = str(exc)
-        if "401" in err or "403" in err:
-            raise HTTPException(
-                status_code=401,
-                detail={
-                    "error": "oauth_invalid",
-                    "message": "Twitter token is invalid or expired.",
-                    "fix": [
-                        "Go to Settings → Social Accounts → Disconnect Twitter, then reconnect",
-                        "Or add static OAuth 1.0a keys to .env instead (no reconnect needed)",
-                    ],
-                },
-            )
-        raise HTTPException(status_code=502, detail={"error": "api_error", "message": f"Twitter API error: {exc}", "fix": []})
-
-    return {
-        "success": True,
-        "tweet_id": tweet_id,
-        "tweet_url": f"https://x.com/{account.get('platform_username', 'twitter')}/status/{tweet_id}",
-        "platform_username": account.get("platform_username", ""),
-    }
+    # All paths failed — surface the Playwright error (root cause)
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "error": "playwright_session_issue",
+            "message": pw_error or "Playwright session unavailable — cannot post without API billing.",
+            "fix": [
+                "The free posting path uses your saved browser session.",
+                "Run: python backend/scripts/setup_twitter_session.py",
+                "Log in to Twitter in the browser window that opens.",
+                "Close the window — the session is saved automatically.",
+                "Then try posting again.",
+            ],
+        },
+    )
 
 
 # ── Profile ───────────────────────────────────────────────────────────────────
@@ -471,3 +572,65 @@ async def run_twitter_pipeline(
         "sentiment": analysis.get("sentiment_overview", ""),
         "ran_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+# ── Validate OAuth 1.0a (live API call) ──────────────────────────────────────
+
+@router.get("/validate")
+async def validate_twitter_credentials():
+    """Actually call Twitter API via tweepy to verify OAuth 1.0a keys work."""
+    connector = TwitterConnector()
+    caps = await connector.check_credentials()
+    if not caps["can_post"]:
+        return {
+            "valid": False,
+            "can_post": False,
+            "can_read": caps["can_read"],
+            "error": "Missing OAuth 1.0a keys in backend/.env (TWITTER_API_KEY, TWITTER_API_SECRET, TWITTER_ACCESS_TOKEN, TWITTER_ACCESS_TOKEN_SECRET)",
+        }
+    try:
+        profile = await connector.get_my_profile_v1()
+        return {
+            "valid": True,
+            "can_post": True,
+            "can_read": caps["can_read"],
+            "username": profile.get("platform_username"),
+            "name": profile.get("name"),
+            "followers": profile.get("public_metrics", {}).get("followers_count", 0),
+        }
+    except Exception as exc:
+        return {
+            "valid": False,
+            "can_post": False,
+            "can_read": caps["can_read"],
+            "error": str(exc),
+        }
+
+
+# ── oEmbed proxy (Twitter embeds — free, no auth) ────────────────────────────
+
+@router.get("/oembed")
+async def get_tweet_oembed(tweet_url: str = Query(..., description="Full URL of the tweet to embed")):
+    """Proxy Twitter's oEmbed API — returns embeddable HTML. No rate limit on free tier."""
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.get(
+                "https://publish.twitter.com/oembed",
+                params={"url": tweet_url, "theme": "dark", "dnt": "true", "omit_script": "true"},
+            )
+            resp.raise_for_status()
+            return resp.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"oEmbed fetch failed: {exc}")
+
+
+# ── Published tweets list (from AdPulse Redis store) ─────────────────────────
+
+@router.get("/published")
+async def get_published_tweets():
+    """Return tweet IDs/URLs published through AdPulse (stored in Redis after each post)."""
+    raw = await redis_client.get("twitter:published:tweets")
+    if not raw:
+        return {"tweets": []}
+    return {"tweets": json.loads(raw)}

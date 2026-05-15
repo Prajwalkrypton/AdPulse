@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, Wand2, Loader2, LayoutTemplate, ChevronDown, ChevronRight,
   CheckCircle2, Copy, Palette, Type, MousePointerClick, Image as ImageIcon,
-  RefreshCw, BookOpen,
+  RefreshCw, BookOpen, Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useGenerateTemplates, useTemplates, useMarketContextManifest } from "@/hooks/useApiHooks";
+import { PublishModal, type PublishPayload } from "@/components/ap/publish-modal";
 
 export const Route = createFileRoute("/dashboard/templates")({
   head: () => ({ meta: [{ title: "Market Templates â€” AdPulse" }] }),
@@ -186,6 +187,7 @@ function TemplatesPage() {
   const [brief, setBrief] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [publishPayload, setPublishPayload] = useState<PublishPayload | null>(null);
 
   const { data: manifestData } = useMarketContextManifest(DEMO_MARKET_ID);
   const { data: existingData, isLoading: isLoadingExisting } = useTemplates(DEMO_MARKET_ID);
@@ -306,6 +308,24 @@ function TemplatesPage() {
                       {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                     </Button>
                   </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2 w-full glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10"
+                    onClick={() => {
+                      const caption = [selectedTemplate.headline, selectedTemplate.subtext]
+                        .filter(Boolean)
+                        .join("\n\n");
+                      setPublishPayload({
+                        caption,
+                        headline: selectedTemplate.headline,
+                        productName: selectedTemplate.cta,
+                      });
+                    }}
+                  >
+                    <Send className="mr-1.5 h-3.5 w-3.5" />
+                    Post to X
+                  </Button>
                 </GlassCard>
               </motion.div>
             )}
@@ -391,8 +411,11 @@ function TemplatesPage() {
           )}
         </div>
       </div>
+      <PublishModal
+        open={!!publishPayload}
+        onClose={() => setPublishPayload(null)}
+        payload={publishPayload ?? { caption: "" }}
+      />
     </div>
   );
 }
-
-

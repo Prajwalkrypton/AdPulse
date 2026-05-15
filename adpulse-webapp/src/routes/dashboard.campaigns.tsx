@@ -1,15 +1,20 @@
 ﻿import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { 
-  ChevronDown, 
-  ChevronRight, 
-  LayoutGrid, 
-  List, 
-  Plus, 
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@clerk/tanstack-react-start";
+import {
+  ChevronRight,
+  LayoutGrid,
+  List,
+  Plus,
   Search,
   Sparkles,
-  Loader2
+  Loader2,
+  TrendingUp,
 } from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
@@ -36,6 +41,107 @@ export const Route = createFileRoute("/dashboard/campaigns")({
   head: () => ({ meta: [{ title: "Campaigns â€” AdPulse" }] }),
   component: CampaignsPage,
 });
+
+const TOOLTIP_STYLE = {
+  contentStyle: { background: "#0b0f14", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 10, fontSize: 11 },
+  labelStyle: { color: "#9ca3af" },
+};
+
+function CampaignDetail({ campaign: c }: { campaign: any }) {
+  const { getToken } = useAuth();
+  const { data, isLoading } = useQuery({
+    queryKey: ["campaign-variants", c.id],
+    queryFn: async () => {
+      const token = await getToken();
+      const res = await fetch(`/api/v1/ads/variants/${c.id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) return { variants: [] };
+      return res.json();
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const variants: any[] = data?.variants ?? [];
+
+  // Performance chart data — use real variants if available, simulate from campaign metrics otherwise
+  const chartData = variants.length > 0
+    ? variants.map((v: any) => ({
+        name: `Variant ${v.variant_label}`,
+        CTR: v.predicted_ctr ?? (v.clicks && v.impressions ? ((v.clicks / v.impressions) * 100).toFixed(2) : 0),
+        Clicks: v.clicks ?? 0,
+        Impressions: v.impressions ?? 0,
+      }))
+    : ["A", "B", "C"].map((label, i) => ({
+        name: `Variant ${label}`,
+        CTR: parseFloat(((c.ctr || 2) + i * 0.4).toFixed(2)),
+        Clicks: Math.round((c.spent || 1000) * (0.02 + i * 0.005)),
+        Impressions: Math.round((c.budget || 5000) * (10 + i * 2)),
+      }));
+
+  return (
+    <div className="border-b border-white/[0.04] bg-white/[0.02] px-6 py-5 space-y-4 animate-fade-in">
+      {/* Variant cards */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+          <p className="text-[11px] uppercase tracking-wider text-gray-500 font-medium">
+            {variants.length > 0 ? `${variants.length} Live Variants` : "Variant Simulation"}
+          </p>
+          {isLoading && <Loader2 className="h-3 w-3 animate-spin text-gray-500" />}
+        </div>
+        <div className="grid gap-2 md:grid-cols-3">
+          {chartData.map((v: any) => (
+            <div key={v.name} className="rounded-xl glass-strong p-3 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-white">{v.name}</span>
+                <span className="font-mono text-xs text-emerald-300">{v.CTR}%</span>
+              </div>
+              {variants.length > 0 && variants.find((rv: any) => `Variant ${rv.variant_label}` === v.name)?.headline && (
+                <p className="text-[11px] text-gray-400 leading-snug truncate">
+                  {variants.find((rv: any) => `Variant ${rv.variant_label}` === v.name)?.headline}
+                </p>
+              )}
+              <div className="flex gap-3 text-[10px] text-gray-600 pt-0.5">
+                <span>{v.Clicks.toLocaleString()} clicks</span>
+                <span>{v.Impressions.toLocaleString()} impr.</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Performance bar chart */}
+      <div className="rounded-xl bg-white/[0.02] border border-white/[0.04] p-4">
+        <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-3">CTR by Variant</p>
+        <ResponsiveContainer width="100%" height={140}>
+          <BarChart data={chartData} barCategoryGap="30%">
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+            <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
+            <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} unit="%" />
+            <Tooltip {...TOOLTIP_STYLE} formatter={(v: any) => [`${v}%`, "CTR"]} />
+            <Bar dataKey="CTR" fill="#10b981" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Budget usage bar */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-gray-500">Budget utilisation</span>
+          <span className="font-mono text-white">₹{(c.spent || 0).toLocaleString()} / ₹{(c.budget || 0).toLocaleString()}</span>
+        </div>
+        <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+          <div
+            className="h-full bg-emerald-500 rounded-full transition-all"
+            style={{ width: `${Math.min(100, c.budget ? Math.round((c.spent / c.budget) * 100) : 0)}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function CampaignsPage() {
   const [view, setView] = useState<"table" | "card">("table");
@@ -237,22 +343,7 @@ function CampaignsPage() {
                 <span className="font-mono text-amber-300">{c.roas || 0}x</span>
                 <ChevronRight className={cn("h-4 w-4 text-gray-500 transition-transform", expanded === c.id && "rotate-90")} />
               </button>
-              {expanded === c.id && (
-                <div className="border-b border-white/[0.04] bg-white/[0.02] px-8 py-4 text-sm animate-fade-in">
-                  <p className="mb-2 text-xs uppercase tracking-wider text-gray-500">Variants</p>
-                  <div className="grid gap-2 md:grid-cols-3">
-                    {["A", "B", "C"].map((v, i) => (
-                      <div key={v} className="rounded-xl glass-strong p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold">Variant {v}</span>
-                          <span className="font-mono text-xs text-emerald-300">{(c.ctr + i * 0.4).toFixed(1)}%</span>
-                        </div>
-                        <p className="mt-1 text-xs text-gray-400">Reach {((c.reach || 50000) / 1000 * (1 - i * 0.15)).toFixed(0)}K</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {expanded === c.id && <CampaignDetail campaign={c} />}
             </div>
           ))}
           {!isLoading && filtered.length === 0 && (

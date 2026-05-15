@@ -47,6 +47,19 @@ async def generate_templates(
     if settings.use_mock_data:
         from app.services.template_service import _mock_templates
         templates = _mock_templates(payload.market_id, payload.brief)
+        # Persist to Redis so list endpoint can retrieve them
+        brief_hash = _brief_hash(payload.brief)
+        cache_key = f"templates:{payload.market_id}:{brief_hash}"
+        latest_key = f"templates_latest:{payload.market_id}"
+        try:
+            await redis_client.set(cache_key, json.dumps(templates), ttl=3600)
+            existing_raw = await redis_client.get(latest_key)
+            existing: list = json.loads(existing_raw) if existing_raw else []
+            ids_seen = {t["id"] for t in templates}
+            merged = templates + [t for t in existing if t.get("id") not in ids_seen]
+            await redis_client.set(latest_key, json.dumps(merged[:50]), ttl=86400)
+        except Exception:
+            pass
         return {
             "market_id": payload.market_id,
             "templates": templates,
@@ -78,40 +91,49 @@ async def list_templates(
     limit: int = Query(default=20, le=100),
     _user: str = Depends(get_current_user),
 ):
-    """List recent templates stored for a market (from Supabase or mock)."""
-    if settings.use_mock_data or supabase is None:
-        from app.services.template_service import _mock_templates
-        return {
-            "market_id": market_id,
-            "templates": _mock_templates(market_id, "example brief"),
-            "total": 5,
-        }
-
+    """List recent templates — reads Redis first, then Supabase, then static mock."""
+    # 1. Redis (populated by generate endpoint, works in all modes)
     try:
-        result = (
-            supabase.table("templates")
-            .select("id, market_id, brief_text, variants, chunk_count, created_at")
-            .eq("market_id", market_id)
-            .order("created_at", desc=True)
-            .limit(limit)
-            .execute()
-        )
-        rows = result.data or []
-        all_variants = []
-        for row in rows:
-            variants = row.get("variants") or []
-            if isinstance(variants, str):
-                try:
-                    variants = json.loads(variants)
-                except Exception:
-                    variants = []
-            for v in variants:
-                v["source_brief"] = row.get("brief_text", "")
-                v["source_template_id"] = row.get("id")
-            all_variants.extend(variants)
-        return {"market_id": market_id, "templates": all_variants, "total": len(all_variants)}
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to list templates: {exc}")
+        latest_key = f"templates_latest:{market_id}"
+        cached = await redis_client.get(latest_key)
+        if cached:
+            templates = json.loads(cached)
+            return {"market_id": market_id, "templates": templates[:limit], "total": len(templates), "from_cache": True}
+    except Exception:
+        pass
+
+    # 2. Supabase (real mode only)
+    if not settings.use_mock_data and supabase is not None:
+        try:
+            result = (
+                supabase.table("templates")
+                .select("id, market_id, brief_text, variants, chunk_count, created_at")
+                .eq("market_id", market_id)
+                .order("created_at", desc=True)
+                .limit(limit)
+                .execute()
+            )
+            rows = result.data or []
+            all_variants: list = []
+            for row in rows:
+                variants = row.get("variants") or []  # type: ignore[union-attr]
+                if isinstance(variants, str):
+                    try:
+                        variants = json.loads(variants)
+                    except Exception:
+                        variants = []
+                for v in variants:
+                    v["source_brief"] = row.get("brief_text", "")  # type: ignore[union-attr]
+                    v["source_template_id"] = row.get("id")  # type: ignore[union-attr]
+                all_variants.extend(variants)
+            return {"market_id": market_id, "templates": all_variants, "total": len(all_variants)}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to list templates: {exc}")
+
+    # 3. Static mock fallback
+    from app.services.template_service import _mock_templates
+    fallback = _mock_templates(market_id, "example brief")
+    return {"market_id": market_id, "templates": fallback, "total": len(fallback)}
 
 
 @router.get("/item/{template_id}")

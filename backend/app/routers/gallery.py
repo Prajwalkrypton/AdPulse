@@ -175,17 +175,32 @@ async def generate_gallery_image(
             context,
         )
 
-    # Generate and upload
-    image_bytes, _content_type, gen_source = await asyncio.to_thread(
-        generate_image_bytes, image_prompt
-    )
-    url, _status = await asyncio.to_thread(upload_to_supabase, image_bytes)
+    # Generate image bytes (returns list of tuples)
+    results = await asyncio.to_thread(generate_image_bytes, image_prompt)
+    image_bytes_raw, _content_type, gen_source = results[0] if results else (b"", "image/png", "failed")
+
+    # Upload to Supabase Storage (primary) and MinIO (secondary)
+    url, _status = await asyncio.to_thread(upload_to_supabase, image_bytes_raw)
     image_url = url or "https://placehold.co/1080x1080/0B0F14/10b981?text=AdPulse+Creative"
+
+    minio_path: Optional[str] = None
+    if image_bytes_raw:
+        try:
+            from app.services.minio_service import upload_file as _minio_upload
+            minio_path = _minio_upload(
+                data=image_bytes_raw,
+                object_path=f"gallery/{item_id}.png",
+                content_type="image/png",
+            )
+        except Exception:
+            pass
 
     item = {
         "id": item_id,
         "market_id": req.market_id,
+        "session_id": None,
         "image_url": image_url,
+        "minio_path": minio_path,
         "headline": req.headline or req.brief[:80],
         "template_id": req.template_id,
         "label": req.label or "ai-generated",
@@ -195,13 +210,13 @@ async def generate_gallery_image(
         "created_at": now,
     }
 
-    if not settings.use_mock_data:
-        supabase = get_supabase()
-        if supabase is not None:
-            try:
-                supabase.table("gallery_items").insert(item).execute()
-            except Exception:
-                logger.exception("Failed to persist gallery_item")
+    # Always save to Supabase if available (regardless of mock mode)
+    supabase_client = get_supabase()
+    if supabase_client is not None:
+        try:
+            supabase_client.table("gallery_items").insert(item).execute()
+        except Exception:
+            logger.exception("Failed to persist gallery_item to Supabase")
 
     return {"item": item, "source": gen_source}
 
@@ -227,10 +242,19 @@ async def save_canvas_image(
     url, _status = await asyncio.to_thread(upload_to_supabase, image_bytes)
     image_url = url or "https://placehold.co/1080x1080/0B0F14/10b981?text=Canvas+Save"
 
+    minio_path: Optional[str] = None
+    try:
+        from app.services.minio_service import upload_file as _minio_upload
+        minio_path = _minio_upload(data=image_bytes, object_path=f"gallery/canvas/{item_id}.png", content_type="image/png")
+    except Exception:
+        pass
+
     item = {
         "id": item_id,
         "market_id": req.market_id,
+        "session_id": None,
         "image_url": image_url,
+        "minio_path": minio_path,
         "headline": req.headline or "Canvas Creation",
         "template_id": None,
         "label": req.label or "canvas",
@@ -240,13 +264,12 @@ async def save_canvas_image(
         "created_at": now,
     }
 
-    if not settings.use_mock_data:
-        supabase = get_supabase()
-        if supabase is not None:
-            try:
-                supabase.table("gallery_items").insert(item).execute()
-            except Exception:
-                logger.exception("Failed to persist canvas gallery_item")
+    supabase_client = get_supabase()
+    if supabase_client is not None:
+        try:
+            supabase_client.table("gallery_items").insert(item).execute()
+        except Exception:
+            logger.exception("Failed to persist canvas gallery_item to Supabase")
 
     return {"item": item}
 

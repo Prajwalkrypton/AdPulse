@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,8 +11,9 @@ import {
   Twitter, RefreshCw, Download, Loader2, Send, Sparkles,
   TrendingUp, Heart, Repeat2, MessageCircle, Users, BarChart2,
   Brain, Megaphone, ChevronRight, AlertTriangle, CheckCircle2,
-  ExternalLink, Copy, Eye, Zap,
+  ExternalLink, Eye, Zap, ChevronDown, ChevronUp, MessageSquare,
 } from "lucide-react";
+import { PieChart, Pie, Cell } from "recharts";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
 import { Textarea } from "@/components/ui/textarea";
@@ -163,35 +164,106 @@ function StatCard({ icon: Icon, label, value, color = "text-emerald-400" }: any)
 const TABS = ["Overview", "Charts", "Data", "Feed", "AI Insights", "Publish"] as const;
 type Tab = typeof TABS[number];
 
+const SENTIMENT_STYLE: Record<string, { color: string; bg: string; border: string; emoji: string }> = {
+  positive: { color: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-400/20", emoji: "😊" },
+  negative: { color: "text-rose-400",    bg: "bg-rose-500/10",    border: "border-rose-400/20",    emoji: "😞" },
+  neutral:  { color: "text-amber-400",   bg: "bg-amber-500/10",   border: "border-amber-400/20",   emoji: "😐" },
+  mixed:    { color: "text-purple-400",  bg: "bg-purple-500/10",  border: "border-purple-400/20",  emoji: "🔀" },
+};
+
 function TweetCard({ tweet, username }: { tweet: any; username: string }) {
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const date = tweet.created_at
     ? new Date(tweet.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     : "";
+
+  const sentiment = tweet.comment_sentiment;
+  const sentimentKey: string = sentiment?.overall_sentiment ?? "";
+  const sentStyle = SENTIMENT_STYLE[sentimentKey] ?? null;
+  const breakdown: Record<string, number> = sentiment?.sentiment_breakdown ?? {};
+  const breakdownTotal = Object.values(breakdown).reduce((s, v) => s + v, 0) || 1;
+  const comments: { username: string; text: string }[] = tweet.comments ?? [];
+
   return (
     <div className="rounded-2xl border border-[#1d9bf0]/15 bg-[#0d1117] p-4 space-y-3 hover:border-[#1d9bf0]/30 transition-colors">
+      {/* Header */}
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 rounded-full bg-gradient-to-br from-[#1d9bf0] to-[#0d5f9e] flex items-center justify-center shrink-0">
           <Twitter className="h-4 w-4 text-white" />
         </div>
-        <div>
+        <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-white">@{username || "user"}</p>
           <p className="text-[11px] text-gray-500">{date}</p>
         </div>
+        {sentStyle && (
+          <span className={cn("shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full border", sentStyle.bg, sentStyle.border, sentStyle.color)}>
+            {sentStyle.emoji} {sentimentKey}
+          </span>
+        )}
       </div>
+
+      {/* Tweet text */}
       <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap">{tweet.text}</p>
+
+      {/* Comment sentiment breakdown bar */}
+      {breakdown && breakdownTotal > 1 && (
+        <div className="space-y-1">
+          <p className="text-[10px] text-gray-600 uppercase tracking-wider">Comment sentiment</p>
+          <div className="flex h-1.5 rounded-full overflow-hidden gap-px">
+            {breakdown.positive > 0 && (
+              <div className="bg-emerald-500" style={{ width: `${(breakdown.positive / breakdownTotal) * 100}%` }} title={`${breakdown.positive} positive`} />
+            )}
+            {breakdown.neutral > 0 && (
+              <div className="bg-amber-500" style={{ width: `${(breakdown.neutral / breakdownTotal) * 100}%` }} title={`${breakdown.neutral} neutral`} />
+            )}
+            {breakdown.negative > 0 && (
+              <div className="bg-rose-500" style={{ width: `${(breakdown.negative / breakdownTotal) * 100}%` }} title={`${breakdown.negative} negative`} />
+            )}
+          </div>
+          <div className="flex gap-3 text-[10px] text-gray-600">
+            {breakdown.positive > 0 && <span className="text-emerald-500">{breakdown.positive} pos</span>}
+            {breakdown.neutral > 0  && <span className="text-amber-500">{breakdown.neutral} neu</span>}
+            {breakdown.negative > 0 && <span className="text-rose-500">{breakdown.negative} neg</span>}
+          </div>
+        </div>
+      )}
+
+      {/* AI insights from comments */}
+      {(sentiment?.positive_signals?.length > 0 || sentiment?.common_concerns?.length > 0) && (
+        <div className="text-[11px] space-y-0.5">
+          {sentiment.positive_signals?.slice(0, 2).map((s: string, i: number) => (
+            <p key={i} className="text-emerald-400/70">+ {s}</p>
+          ))}
+          {sentiment.common_concerns?.slice(0, 1).map((s: string, i: number) => (
+            <p key={i} className="text-rose-400/70">− {s}</p>
+          ))}
+        </div>
+      )}
+
+      {/* Engagement row */}
       <div className="flex items-center gap-5 pt-1 border-t border-white/[0.04]">
         <span className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-rose-400 transition-colors cursor-default">
-          <Heart className="h-3.5 w-3.5" /> {tweet.likes ?? 0}
+          <Heart className="h-3.5 w-3.5" /> {(tweet.likes ?? 0).toLocaleString()}
         </span>
         <span className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-emerald-400 transition-colors cursor-default">
-          <Repeat2 className="h-3.5 w-3.5" /> {tweet.retweets ?? 0}
+          <Repeat2 className="h-3.5 w-3.5" /> {(tweet.retweets ?? 0).toLocaleString()}
         </span>
         <span className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#1d9bf0] transition-colors cursor-default">
-          <MessageCircle className="h-3.5 w-3.5" /> {tweet.replies ?? 0}
+          <MessageCircle className="h-3.5 w-3.5" /> {(tweet.replies ?? 0).toLocaleString()}
         </span>
-        {tweet.id && (
+        {comments.length > 0 && (
+          <button
+            onClick={() => setCommentsOpen((v) => !v)}
+            className="flex items-center gap-1 text-[11px] text-gray-600 hover:text-[#1d9bf0] transition-colors"
+          >
+            <MessageSquare className="h-3 w-3" />
+            {comments.length} comment{comments.length !== 1 ? "s" : ""}
+            {commentsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          </button>
+        )}
+        {tweet.id && !tweet.id.startsWith("t") && (
           <a
-            href={`https://x.com/${username}/status/${tweet.id}`}
+            href={tweet.url || `https://x.com/${username}/status/${tweet.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className="ml-auto text-[11px] text-[#1d9bf0]/60 hover:text-[#1d9bf0] transition-colors"
@@ -200,6 +272,30 @@ function TweetCard({ tweet, username }: { tweet: any; username: string }) {
           </a>
         )}
       </div>
+
+      {/* Expandable comments */}
+      <AnimatePresence>
+        {commentsOpen && comments.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="border-t border-white/[0.04] pt-3 space-y-2">
+              {comments.slice(0, 5).map((c, i) => (
+                <div key={i} className="flex gap-2 text-xs">
+                  <span className="text-[#1d9bf0]/70 font-medium shrink-0">{c.username}</span>
+                  <span className="text-gray-400 leading-relaxed">{c.text}</span>
+                </div>
+              ))}
+              {comments.length > 5 && (
+                <p className="text-[10px] text-gray-600">&hellip; {comments.length - 5} more comments</p>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -279,6 +375,93 @@ function OAuthGuide({ errors, title }: { errors?: string[]; title?: string }) {
   );
 }
 
+// ── Official Twitter timeline embed ──────────────────────────────────────────
+
+function TwitterTimeline({ username, tweetLimit = 8 }: { username: string; tweetLimit?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!username) return;
+    const create = () => {
+      const tw = (window as any).twttr;
+      if (tw?.widgets && ref.current) {
+        ref.current.innerHTML = "";
+        tw.widgets.createTimeline(
+          { sourceType: "profile", screenName: username },
+          ref.current,
+          { theme: "dark", dnt: true, tweetLimit, chrome: "nofooter noborders transparent" }
+        );
+      }
+    };
+    if ((window as any).twttr?.widgets) {
+      create();
+    } else {
+      if (!document.getElementById("twitter-wjs")) {
+        const s = document.createElement("script");
+        s.id = "twitter-wjs";
+        s.src = "https://platform.twitter.com/widgets.js";
+        s.async = true;
+        document.body.appendChild(s);
+      }
+      document.getElementById("twitter-wjs")?.addEventListener("load", create);
+    }
+  }, [username, tweetLimit]);
+
+  if (!username) return null;
+  return (
+    <div>
+      <div ref={ref} className="min-h-[500px] [&>iframe]:!w-full [&>iframe]:!rounded-2xl" />
+    </div>
+  );
+}
+
+// ── Real Twitter oEmbed embed ─────────────────────────────────────────────────
+
+function EmbeddedTweet({ tweetUrl }: { tweetUrl: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [html, setHtml] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!document.getElementById("twitter-wjs")) {
+      const s = document.createElement("script");
+      s.id = "twitter-wjs";
+      s.src = "https://platform.twitter.com/widgets.js";
+      s.async = true;
+      document.body.appendChild(s);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetch(`/api/v1/twitter/oembed?tweet_url=${encodeURIComponent(tweetUrl)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setHtml(d.html ?? ""))
+      .catch(() => setFailed(true));
+  }, [tweetUrl]);
+
+  useEffect(() => {
+    if (html) {
+      const tw = (window as any).twttr;
+      if (tw?.widgets) tw.widgets.load(ref.current);
+      else {
+        const onLoad = () => (window as any).twttr?.widgets?.load(ref.current);
+        document.getElementById("twitter-wjs")?.addEventListener("load", onLoad);
+      }
+    }
+  }, [html]);
+
+  if (failed) return null;
+  if (!html)
+    return <div className="h-32 rounded-2xl bg-white/[0.04] animate-pulse border border-[#1d9bf0]/10" />;
+  return (
+    <div
+      ref={ref}
+      dangerouslySetInnerHTML={{ __html: html }}
+      className="[&>blockquote]:!max-w-full [&>blockquote]:!mx-0"
+    />
+  );
+}
+
 function TwitterAnalyticsPage() {
   const { getToken } = useAuth();
   const [tab, setTab] = useState<Tab>("Overview");
@@ -306,8 +489,35 @@ function TwitterAnalyticsPage() {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const canRead = statusData?.can_read ?? true;   // optimistic default
+  const canRead = statusData?.can_read ?? true;
   const canPost = statusData?.can_post ?? false;
+
+  // ── Live OAuth 1.0a validation (actual API call, cached 5 min) ─────────────
+  const { data: validateData } = useQuery({
+    queryKey: ["twitter-validate"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/twitter/validate");
+      if (!res.ok) return null;
+      return res.json();
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+    enabled: canPost,  // only run if keys exist
+  });
+
+  // ── Tweets published through AdPulse (stored in Redis) ────────────────────
+  const { data: publishedData } = useQuery({
+    queryKey: ["twitter-published"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/twitter/published");
+      if (!res.ok) return { tweets: [] };
+      return res.json();
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+  const publishedTweets: { tweet_id: string; tweet_url: string; posted_at: string; username: string }[] =
+    publishedData?.tweets ?? [];
 
   const fetchAnalytics = async () => {
     const token = await getToken();
@@ -520,6 +730,24 @@ function TwitterAnalyticsPage() {
                     : "No Twitter credentials detected — showing sample data. Add TWITTER_BEARER_TOKEN to backend/.env"}
                 </div>
               )}
+              {/* Live OAuth 1.0a validation result */}
+              {validateData && (
+                <div className={cn(
+                  "flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px]",
+                  validateData.valid
+                    ? "border-emerald-400/20 bg-emerald-500/5 text-emerald-400"
+                    : "border-rose-400/20 bg-rose-500/5 text-rose-400"
+                )}>
+                  {validateData.valid
+                    ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    : <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />}
+                  <span>
+                    {validateData.valid
+                      ? <>OAuth 1.0a verified — posting as <strong className="font-semibold">@{validateData.username}</strong> · {validateData.followers?.toLocaleString()} followers</>
+                      : <>OAuth 1.0a invalid: {validateData.error}</>}
+                  </span>
+                </div>
+              )}
               {fallbackReason && (
                 <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-400/90">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -620,56 +848,98 @@ function TwitterAnalyticsPage() {
           {/* ── CHARTS ───────────────────────────────────────────────────── */}
           {tab === "Charts" && (
             <div className="space-y-4">
-              <>
-                  <GlassCard className="p-4">
-                    <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Engagement Timeline</p>
-                    <ResponsiveContainer width="100%" height={200}>
-                      <AreaChart data={engagementData} {...CHART_TOOLTIP_STYLE}>
-                        <defs>
-                          <linearGradient id="glikes"    x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f43f5e" stopOpacity={0.4}/><stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/></linearGradient>
-                          <linearGradient id="grts"      x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/><stop offset="95%" stopColor="#10b981" stopOpacity={0}/></linearGradient>
-                          <linearGradient id="greplies"  x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#1d9bf0" stopOpacity={0.4}/><stop offset="95%" stopColor="#1d9bf0" stopOpacity={0}/></linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
-                        <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} />
-                        <Tooltip {...CHART_TOOLTIP_STYLE} />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Area type="monotone" dataKey="likes"    stroke="#f43f5e" fill="url(#glikes)"   strokeWidth={2} />
-                        <Area type="monotone" dataKey="retweets" stroke="#10b981" fill="url(#grts)"     strokeWidth={2} />
-                        <Area type="monotone" dataKey="replies"  stroke="#1d9bf0" fill="url(#greplies)" strokeWidth={2} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </GlassCard>
+              {/* Engagement Timeline */}
+              <GlassCard className="p-4">
+                <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Engagement Timeline</p>
+                <ResponsiveContainer width="100%" height={220}>
+                  <AreaChart data={engagementData}>
+                    <defs>
+                      <linearGradient id="glikes"   x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f43f5e" stopOpacity={0.4}/><stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/></linearGradient>
+                      <linearGradient id="grts"     x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#10b981" stopOpacity={0.4}/><stop offset="95%" stopColor="#10b981" stopOpacity={0}/></linearGradient>
+                      <linearGradient id="greplies" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#1d9bf0" stopOpacity={0.4}/><stop offset="95%" stopColor="#1d9bf0" stopOpacity={0}/></linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <Tooltip contentStyle={{ background: "#0b0f14", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, fontSize: 11 }} labelStyle={{ color: "#9ca3af" }} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Area type="monotone" dataKey="likes"    stroke="#f43f5e" fill="url(#glikes)"   strokeWidth={2} />
+                    <Area type="monotone" dataKey="retweets" stroke="#10b981" fill="url(#grts)"     strokeWidth={2} />
+                    <Area type="monotone" dataKey="replies"  stroke="#1d9bf0" fill="url(#greplies)" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </GlassCard>
 
-                  <GlassCard className="p-4">
-                    <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Total Engagement per Tweet</p>
-                    <ResponsiveContainer width="100%" height={160}>
-                      <BarChart data={engagementData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
-                        <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} />
-                        <Tooltip {...CHART_TOOLTIP_STYLE} />
-                        <Bar dataKey="total" fill="#1d9bf0" radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </GlassCard>
+              {/* Total Engagement per Tweet */}
+              <GlassCard className="p-4">
+                <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Total Engagement per Tweet</p>
+                <ResponsiveContainer width="100%" height={180}>
+                  <BarChart data={engagementData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <Tooltip contentStyle={{ background: "#0b0f14", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, fontSize: 11 }} labelStyle={{ color: "#9ca3af" }} />
+                    <Bar dataKey="likes"    stackId="a" fill="#f43f5e" radius={[0,0,0,0]} />
+                    <Bar dataKey="retweets" stackId="a" fill="#10b981" radius={[0,0,0,0]} />
+                    <Bar dataKey="replies"  stackId="a" fill="#1d9bf0" radius={[4,4,0,0]} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </GlassCard>
 
+              {/* Likes vs Retweets line */}
+              <GlassCard className="p-4">
+                <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Likes vs Retweets</p>
+                <ResponsiveContainer width="100%" height={180}>
+                  <LineChart data={engagementData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} />
+                    <Tooltip contentStyle={{ background: "#0b0f14", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 12, fontSize: 11 }} labelStyle={{ color: "#9ca3af" }} />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Line type="monotone" dataKey="likes"    stroke="#f43f5e" strokeWidth={2} dot={{ r: 3, fill: "#f43f5e" }} />
+                    <Line type="monotone" dataKey="retweets" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: "#10b981" }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </GlassCard>
+
+              {/* Comment Sentiment Distribution */}
+              {(() => {
+                const sentCounts = { positive: 0, neutral: 0, negative: 0, mixed: 0 };
+                tweets.forEach((t: any) => {
+                  const s = t.comment_sentiment?.overall_sentiment;
+                  if (s && s in sentCounts) sentCounts[s as keyof typeof sentCounts]++;
+                });
+                const pieData = [
+                  { name: "Positive", value: sentCounts.positive, fill: "#10b981" },
+                  { name: "Neutral",  value: sentCounts.neutral,  fill: "#f59e0b" },
+                  { name: "Negative", value: sentCounts.negative, fill: "#f43f5e" },
+                  { name: "Mixed",    value: sentCounts.mixed,    fill: "#a855f7" },
+                ].filter((d) => d.value > 0);
+                if (pieData.length === 0) return null;
+                return (
                   <GlassCard className="p-4">
-                    <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Likes vs Retweets (Stock-Style)</p>
-                    <ResponsiveContainer width="100%" height={160}>
-                      <LineChart data={engagementData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} />
-                        <YAxis tick={{ fontSize: 10, fill: "#6b7280" }} />
-                        <Tooltip {...CHART_TOOLTIP_STYLE} />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Line type="monotone" dataKey="likes"    stroke="#f43f5e" strokeWidth={2} dot={{ r: 3, fill: "#f43f5e" }} />
-                        <Line type="monotone" dataKey="retweets" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: "#10b981" }} />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Comment Sentiment Distribution</p>
+                    <div className="flex items-center gap-8">
+                      <PieChart width={140} height={140}>
+                        <Pie data={pieData} cx={65} cy={65} innerRadius={40} outerRadius={65} paddingAngle={3} dataKey="value">
+                          {pieData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                        </Pie>
+                        <Tooltip contentStyle={{ background: "#0b0f14", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, fontSize: 11 }} />
+                      </PieChart>
+                      <div className="space-y-2">
+                        {pieData.map((d) => (
+                          <div key={d.name} className="flex items-center gap-2 text-xs">
+                            <span className="h-2 w-2 rounded-full shrink-0" style={{ background: d.fill }} />
+                            <span className="text-gray-400">{d.name}</span>
+                            <span className="font-mono text-white ml-auto pl-4">{d.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </GlassCard>
-              </>
+                );
+              })()}
             </div>
           )}
 
@@ -735,30 +1005,94 @@ function TwitterAnalyticsPage() {
           )}
 
           {/* ── FEED ─────────────────────────────────────────────────────── */}
-          {tab === "Feed" && (
-            <div className="space-y-3 max-w-xl">
-              {(fallbackReason || (!isLive && !fallbackReason)) && (
-                <div className={cn("rounded-xl border px-3 py-2 text-[11px]",
-                  fallbackReason
-                    ? "border-amber-400/20 bg-amber-500/5 text-amber-400/90"
-                    : "border-[#1d9bf0]/20 bg-[#1d9bf0]/5 text-[#1d9bf0]/80"
-                )}>
-                  {fallbackReason ?? "Sample tweets — run analysis to load your real feed."}
+          {tab === "Feed" && (() => {
+            // Use real username from OAuth validation (available before full analyze runs)
+            const realUsername: string =
+              validateData?.username ||
+              (isLive ? profile?.platform_username : null) ||
+              "";
+            return (
+            <div className="space-y-5 max-w-xl">
+
+              {/* ── Official Twitter timeline (real tweets, real likes/comments) ─ */}
+              {realUsername ? (
+                <GlassCard className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Twitter className="h-3.5 w-3.5 text-[#1d9bf0]" />
+                    <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                      Live Timeline — @{realUsername}
+                    </p>
+                    <a
+                      href={`https://x.com/${realUsername}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ml-auto text-[10px] text-[#1d9bf0]/60 hover:text-[#1d9bf0]"
+                    >
+                      View on X ↗
+                    </a>
+                  </div>
+                  <TwitterTimeline username={realUsername} tweetLimit={8} />
+                </GlassCard>
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-8 text-center text-sm text-gray-500">
+                  Click <strong className="text-white">Run Analysis</strong> to load your Twitter profile
                 </div>
               )}
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-xs text-gray-500 uppercase tracking-wider font-medium">
-                  {tweets.length} tweet{tweets.length !== 1 ? "s" : ""} · @{profile?.platform_username}
-                </p>
-                <Button size="sm" variant="outline" className="glass border-white/10 text-xs h-7" onClick={() => exportCSV(sortedTweets)} disabled={!tweets.length}>
-                  <Download className="mr-1 h-3 w-3" /> Export CSV
-                </Button>
+
+              {/* ── Tweets published through AdPulse — oEmbed ─────────────────── */}
+              {publishedTweets.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    <p className="text-[11px] font-medium text-emerald-400 uppercase tracking-wider">
+                      Posted via AdPulse
+                    </p>
+                  </div>
+                  {publishedTweets.map((pt) => (
+                    <EmbeddedTweet key={pt.tweet_id} tweetUrl={pt.tweet_url} />
+                  ))}
+                </div>
+              )}
+
+              {/* ── Real tweets from Playwright scraper — oEmbed ──────────────── */}
+              {isLive && tweets.some((t: any) => t.url || (t.id && !/^t\d*$/.test(t.id))) && (
+                <div className="space-y-3">
+                  <p className="text-[10px] text-gray-600 uppercase tracking-wider">Scraped tweets — live embeds</p>
+                  {tweets
+                    .filter((t: any) => t.url || (t.id && !/^t\d*$/.test(t.id)))
+                    .slice(0, 10)
+                    .map((t: any, i: number) => {
+                      const url = t.url || `https://x.com/${profile?.platform_username}/status/${t.id}`;
+                      return <EmbeddedTweet key={t.id ?? i} tweetUrl={url} />;
+                    })}
+                </div>
+              )}
+
+              {/* ── Fallback notice ───────────────────────────────────────────── */}
+              {fallbackReason && (
+                <div className="rounded-xl border border-amber-400/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-400/90 flex items-start gap-2">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span>{fallbackReason}</span>
+                </div>
+              )}
+
+              {/* ── Analytics TweetCards (with AI sentiment) ─────────────────── */}
+              <div className="border-t border-white/[0.05] pt-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] text-gray-600 uppercase tracking-wider">
+                    AI analysis feed · {tweets.length} tweets
+                  </p>
+                  <Button size="sm" variant="outline" className="glass border-white/10 text-xs h-7" onClick={() => exportCSV(sortedTweets)} disabled={!tweets.length}>
+                    <Download className="mr-1 h-3 w-3" /> Export CSV
+                  </Button>
+                </div>
+                {tweets.map((t: any, i: number) => (
+                  <TweetCard key={t.id ?? i} tweet={t} username={realUsername || profile?.platform_username || ""} />
+                ))}
               </div>
-              {tweets.map((t: any, i: number) => (
-                <TweetCard key={t.id ?? i} tweet={t} username={profile?.platform_username ?? ""} />
-              ))}
             </div>
-          )}
+            );
+          })()}
 
           {/* ── AI INSIGHTS ──────────────────────────────────────────────── */}
           {tab === "AI Insights" && (

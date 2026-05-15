@@ -416,23 +416,42 @@ async def generate_voiceover(payload: VoiceoverRequest):
         voice_config={"voice": payload.voice, "speaking_rate": payload.speaking_rate},
     )
 
-    # Persist voiceover to gallery_items so it shows up alongside generated ads
+    # Persist voiceover to gallery_items so it shows up in the Gallery
     if supabase is not None and audio_url:
         try:
             now = datetime.now(timezone.utc).isoformat()
             supabase.table("gallery_items").insert({
                 "id": str(_uuid.uuid4()),
                 "market_id": _DEMO_STORE_ID,
+                "session_id": None,
                 "image_url": None,
+                "audio_url": audio_url,
+                "minio_path": None,
                 "headline": payload.script[:80],
                 "label": "voiceover",
                 "tags": ["ad-studio", "voiceover"],
                 "source": "voiceover",
-                "image_prompt": None,
+                "image_prompt": payload.script[:500],
                 "created_at": now,
             }).execute()
         except Exception as e:
             logger.warning("Failed to save voiceover to gallery_items: %s", e)
+
+    # Also save audio to MinIO if available
+    if audio_url:
+        try:
+            import httpx as _httpx
+            from app.services.minio_service import upload_file as _minio_upload
+            async with _httpx.AsyncClient(timeout=15) as _hclient:
+                _resp = await _hclient.get(audio_url)
+                if _resp.status_code == 200:
+                    _minio_upload(
+                        data=_resp.content,
+                        object_path=f"voiceovers/{str(_uuid.uuid4())}.mp3",
+                        content_type="audio/mpeg",
+                    )
+        except Exception:
+            pass
 
     return VoiceoverResponse(audio_url=audio_url)
 

@@ -82,6 +82,22 @@ class Settings(BaseSettings):
     hubspot_client_secret: str = ""
     hubspot_redirect_uri: str = "http://localhost:8000/api/v1/auth/hubspot/callback"
 
+    # Brevo (email)
+    brevo_api_key: str = ""
+    brevo_sender_email: str = "noreply@adpulse.ai"
+    brevo_sender_name: str = "AdPulse"
+
+    # PostHog (analytics)
+    posthog_api_key: str = ""
+    posthog_host: str = "https://app.posthog.com"
+
+    # Meta / Instagram
+    meta_access_token: str = ""
+    meta_ad_account_id: str = ""
+
+    # App public URL (for shareable links)
+    app_public_url: str = "http://localhost:5173"
+
     # Razorpay
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""

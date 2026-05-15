@@ -2,8 +2,10 @@
 import base64
 import hashlib
 import json
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Optional
 
 import httpx
@@ -152,23 +154,31 @@ class TwitterConnector(BaseSocialConnector):
         user_id = stored["user_id"]
 
         try:
+            body = {
+                "code": code,
+                "grant_type": "authorization_code",
+                "client_id": settings.twitter_client_id,
+                "redirect_uri": settings.twitter_redirect_uri,
+                "code_verifier": code_verifier,
+            }
+            # Confidential clients (with a secret) use HTTP Basic Auth.
+            # Public clients (PKCE-only, no secret) must NOT send Basic Auth.
+            use_basic_auth = bool(settings.twitter_client_secret)
             async with httpx.AsyncClient(timeout=10) as client:
-                response = await client.post(
-                    TWITTER_TOKEN_URL,
-                    data={
-                        "code": code,
-                        "grant_type": "authorization_code",
-                        "client_id": settings.twitter_client_id,
-                        "redirect_uri": settings.twitter_redirect_uri,
-                        "code_verifier": code_verifier,
-                    },
-                    auth=(settings.twitter_client_id, settings.twitter_client_secret),
-                )
+                kwargs: dict = {
+                    "data": body,
+                    **({"auth": (settings.twitter_client_id, settings.twitter_client_secret)} if use_basic_auth else {}),
+                }
+                response = await client.post(TWITTER_TOKEN_URL, **kwargs)
+                if response.status_code == 401 and use_basic_auth:
+                    # Retry as public client — some apps registered without confidential flag
+                    logger.warning("Basic-auth token exchange returned 401, retrying as public client")
+                    response = await client.post(TWITTER_TOKEN_URL, data=body)
                 response.raise_for_status()
                 tokens = response.json()
         except httpx.HTTPStatusError as he:
             logger.error("Twitter token exchange failed", status_code=he.response.status_code, body=he.response.text)
-            raise ValueError("Failed to exchange authorization code")
+            raise ValueError(f"Token exchange failed ({he.response.status_code}): check TWITTER_CLIENT_ID/SECRET and redirect URI match")
         except Exception as exc:
             logger.exception("Twitter token exchange error", error=str(exc))
             raise
@@ -385,8 +395,46 @@ class TwitterConnector(BaseSocialConnector):
         await redis_client.set(cache_key, json.dumps(tweets), ttl=900)  # 15-min aligned with Twitter's window
         return tweets
 
+    async def publish_with_playwright(self, content: str) -> dict:
+        """Post a tweet via the Playwright browser session (no API credits required).
+
+        Uses the same persistent Chromium session as the scraper.
+        Returns {"ok": True, "tweet_url": ..., "tweet_id": ...} on success,
+        or {"ok": False, "error": ...} on failure.
+        """
+        import asyncio
+        import base64
+        import json
+        import subprocess
+        import sys
+
+        WORKER = Path(__file__).parent / "twitter_post_worker.py"
+        headless = os.environ.get("PLAYWRIGHT_HEADLESS", "0") != "0"
+
+        content_b64 = base64.b64encode(content.encode("utf-8")).decode("ascii")
+
+        def _run() -> dict:
+            result = subprocess.run(
+                [sys.executable, str(WORKER), content_b64, str(headless).lower()],
+                capture_output=True, text=True, timeout=60,
+            )
+            for line in result.stderr.splitlines():
+                logger.debug("[pw-post worker] %s", line)
+            if not result.stdout.strip():
+                return {"ok": False, "error": f"Worker produced no output. stderr: {result.stderr[-300:]}"}
+            try:
+                return json.loads(result.stdout)
+            except Exception:
+                return {"ok": False, "error": f"Worker output unparseable: {result.stdout[:200]}"}
+
+        return await asyncio.to_thread(_run)
+
     async def publish_with_oauth1a(self, content: str) -> str:
-        """Post a tweet using OAuth 1.0a static credentials. Returns tweet ID."""
+        """Post a text-only tweet using OAuth 1.0a static credentials. Returns tweet ID.
+
+        Media upload is omitted — it requires paid Twitter API credits.
+        Text-only v2 create_tweet with OAuth 1.0a user auth works on the free tier.
+        """
         import asyncio
         import tweepy  # type: ignore
 

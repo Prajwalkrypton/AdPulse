@@ -22,6 +22,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { toast } from "sonner";
+import { PublishModal } from "@/components/ap/publish-modal";
 
 export const Route = createFileRoute("/dashboard/gallery")({
   head: () => ({ meta: [{ title: "Gallery — AdPulse" }] }),
@@ -54,36 +55,9 @@ function Lightbox({
   onNext: () => void;
   canPost: boolean;
 }) {
-  const { getToken } = useAuth();
-  const [posting, setPosting] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
   const item = items[index];
   const src  = SOURCE_LABELS[item?.source] ?? SOURCE_LABELS.mock;
-
-  const handlePostToX = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setPosting(true);
-    const text = `${item.headline}${item.label ? `\n\n#${item.label.replace(/-/g, "")}` : ""}`.slice(0, 280);
-    try {
-      const token = await getToken();
-      const res = await fetch("/api/v1/twitter/publish", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ content: text }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        const detail = data.detail;
-        const msg = typeof detail === "object" ? detail.message : detail ?? "Failed to post";
-        toast.error("Post failed", { description: msg });
-      } else {
-        toast.success("Posted to X!", { description: data.tweet_url ? `View at ${data.tweet_url}` : `@${data.platform_username || "twitter"}` });
-      }
-    } catch (e: any) {
-      toast.error("Network error", { description: e.message });
-    } finally {
-      setPosting(false);
-    }
-  };
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -170,12 +144,11 @@ function Lightbox({
             </Link>
             {canPost && (
               <button
-                onClick={handlePostToX}
-                disabled={posting}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1d9bf0]/15 border border-[#1d9bf0]/30 py-2.5 text-xs font-semibold text-[#1d9bf0] hover:bg-[#1d9bf0]/25 transition-colors disabled:opacity-60"
+                onClick={() => setPublishOpen(true)}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1d9bf0]/15 border border-[#1d9bf0]/30 py-2.5 text-xs font-semibold text-[#1d9bf0] hover:bg-[#1d9bf0]/25 transition-colors"
               >
-                {posting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Twitter className="h-3.5 w-3.5" />}
-                {posting ? "Posting…" : "Post to X"}
+                <Send className="h-3.5 w-3.5" />
+                Publish Post
               </button>
             )}
             <a
@@ -198,6 +171,20 @@ function Lightbox({
           <X className="h-4 w-4 text-white" />
         </button>
       </motion.div>
+
+      {/* Publish modal */}
+      {item && (
+        <PublishModal
+          open={publishOpen}
+          onClose={() => setPublishOpen(false)}
+          payload={{
+            imageUrl: item.image_url,
+            caption: item.headline ?? "",
+            hashtags: item.label ? [item.label.replace(/-/g, "")] : [],
+            productName: item.label ?? undefined,
+          }}
+        />
+      )}
     </motion.div>
   );
 }
