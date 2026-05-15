@@ -22,6 +22,15 @@ import { PublishModal } from "@/components/ap/publish-modal";
 
 type Platform = "instagram" | "facebook" | "x";
 
+interface AdVariant {
+  variant_label: string;
+  headline: string;
+  ad_copy: string;
+  cta_text: string;
+  image_url?: string;
+  predicted_ctr?: number;
+}
+
 const STORE_ID = "00000000-0000-0000-0000-000000000000";
 const DUMMY_PRODUCT_UUID = "00000000-0000-0000-0000-000000000001";
 const TONES = ["Playful", "Bold", "Minimalist", "Luxury", "Urgent"];
@@ -166,7 +175,6 @@ function AdStudio() {
   const [selectedProductIdx, setSelectedProductIdx] = useState(0);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [selectedCampaignId, setSelectedCampaignId] = useState("");
-  const [postingVariant, setPostingVariant] = useState<string | null>(null);
   const [publishPayload, setPublishPayload] = useState<{ caption: string; imageUrl?: string; headline?: string } | null>(null);
 
   const { data: productsData } = useProducts();
@@ -179,6 +187,15 @@ function AdStudio() {
   const { mutate: generateVoiceover, data: voiceoverData, isPending: isGeneratingVoice } = useVoiceover();
   const { mutate: refine, isPending: isRefining } = useRefineVoice();
   const { mutate: saveVariant, isPending: isSaving } = useCreateVariant();
+
+  // Compute variants early to bypass Temporal Dead Zone (TDZ) for internal reference hooks
+  const variants: AdVariant[] = generatedData?.variants ?? [
+    { variant_label: "A", headline: "Glow brighter", ad_copy: "Click Generate to create AI-powered variants.", cta_text: "Shop Now" },
+    { variant_label: "B", headline: "Shine different", ad_copy: "Powered by Gemini 2.5 Flash.", cta_text: "Learn More" },
+    { variant_label: "C", headline: "Aurora awaits", ad_copy: "Platform-optimized copy, generated in seconds.", cta_text: "Try Now" },
+  ];
+
+  const selectedVariant = variants[selectedVariantIdx] ?? variants[0];
 
   const togglePlatform = (p: Platform) =>
     setPlatforms((arr) => (arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]));
@@ -207,7 +224,7 @@ function AdStudio() {
     });
   };
 
-  const openPublish = (variant: typeof variants[0]) => {
+  const openPublish = (variant: AdVariant) => {
     const caption = `${variant.headline}\n\n${variant.ad_copy} ${cta}`;
     setPublishPayload({
       caption,
@@ -235,324 +252,310 @@ function AdStudio() {
     );
   };
 
-  const variants: Array<{
-    variant_label: string;
-    headline: string;
-    ad_copy: string;
-    cta_text: string;
-    image_url?: string;
-    predicted_ctr?: number;
-  }> = generatedData?.variants ?? [
-    { variant_label: "A", headline: "Glow brighter", ad_copy: "Click Generate to create AI-powered variants.", cta_text: "Shop Now" },
-    { variant_label: "B", headline: "Shine different", ad_copy: "Powered by Gemini 2.5 Flash.", cta_text: "Learn More" },
-    { variant_label: "C", headline: "Aurora awaits", ad_copy: "Platform-optimized copy, generated in seconds.", cta_text: "Try Now" },
-  ];
-
-  const selectedVariant = variants[selectedVariantIdx] ?? variants[0];
-
   return (
     <>
       <div className="space-y-5">
-      {/* Header with 3D */}
-      <GlassCard className="relative overflow-hidden p-6">
-        <HologramScreen className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-80" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
-        <div className="relative flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-emerald-300">AI-Powered</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">Ad Studio</h1>
-            <p className="mt-1 text-sm text-gray-400">Generate, edit, and publish platform-perfect ads with AI.</p>
-          </div>
-          <Button
-            className="shrink-0 bg-emerald-gradient text-black hover:opacity-90 glow-emerald disabled:opacity-60"
-            onClick={handleGenerate}
-            disabled={isGenerating || platforms.length === 0}
-          >
-            {isGenerating
-              ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…</>
-              : <><Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI</>}
-          </Button>
-        </div>
-      </GlassCard>
-
-      <div className="grid gap-5 xl:grid-cols-[320px_1fr]">
-        {/* ── Config panel ──────────────────────────────────── */}
-        <div className="space-y-4">
-          {blueprint && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
-              <GlassCard className="border-emerald-500/30 bg-emerald-500/5 p-4">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-emerald-400">
-                    <FileText className="h-4 w-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">Blueprint Active</span>
-                  </div>
-                  <button onClick={() => setBlueprint(null)} className="text-gray-500 hover:text-white">
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-                <p className="line-clamp-2 text-[10px] italic text-gray-400">"{blueprint}"</p>
-              </GlassCard>
-            </motion.div>
-          )}
-
-          <GlassCard className="space-y-4 p-5">
-            <h3 className="text-sm font-semibold">Configuration</h3>
-
-            {/* Product selector */}
+        {/* Header with 3D */}
+        <GlassCard className="relative overflow-hidden p-6">
+          <HologramScreen className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-80" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
+          <div className="relative flex items-end justify-between gap-4">
             <div>
-              <Label className="text-xs">Product</Label>
-              <select
-                className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white"
-                value={selectedProductIdx}
-                onChange={(e) => { setSelectedProductIdx(Number(e.target.value)); reset(); }}
-              >
-                {products.length > 0
-                  ? products.map((p: any, i: number) => (
-                      <option key={p.id} value={i} className="bg-gray-900">{p.name ?? p.title}</option>
-                    ))
-                  : <>
-                      <option value={0} className="bg-gray-900">Aurora Glow Serum</option>
-                      <option value={1} className="bg-gray-900">Aurora Sleep Tea</option>
-                    </>}
-              </select>
+              <p className="text-[10px] font-medium uppercase tracking-widest text-emerald-300">AI-Powered</p>
+              <h1 className="mt-1 text-3xl font-bold tracking-tight">Ad Studio</h1>
+              <p className="mt-1 text-sm text-gray-400">Generate, edit, and publish platform-perfect ads with AI.</p>
             </div>
-
-            {/* Tone */}
-            <div>
-              <Label className="text-xs">Tone</Label>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {TONES.map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setTone(t)}
-                    className={cn(
-                      "rounded-full px-3 py-1 text-xs ring-1 transition-all",
-                      tone === t
-                        ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/30"
-                        : "bg-white/[0.03] text-gray-400 ring-white/10 hover:text-white",
-                    )}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Platform toggles */}
-            <div>
-              <Label className="text-xs">Platforms</Label>
-              <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {(["x", "instagram", "facebook"] as Platform[]).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => togglePlatform(p)}
-                    className={cn(
-                      "flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] ring-1 transition-all",
-                      platforms.includes(p)
-                        ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30"
-                        : "bg-white/[0.03] text-gray-400 ring-white/10 hover:ring-white/20",
-                    )}
-                  >
-                    <PlatformIcon platform={p as any} />
-                    {p === "x" ? "X" : p.charAt(0).toUpperCase() + p.slice(1)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Brand voice */}
-            <div>
-              <div className="flex items-center justify-between">
-                <Label className="text-xs">Brand Voice</Label>
-                <Button
-                  variant="ghost" size="sm"
-                  className="h-7 gap-1 px-2 text-[10px] text-emerald-500 hover:bg-emerald-500/10"
-                  onClick={handleRefine} disabled={isRefining}
-                >
-                  {isRefining ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
-                  Refine
-                </Button>
-              </div>
-              <Textarea
-                className="mt-1.5 h-24 glass border-white/5 text-sm"
-                value={brandVoice}
-                onChange={(e) => setBrandVoice(e.target.value)}
-                placeholder="How should your brand sound?"
-              />
-            </div>
-
-            {/* CTA text */}
-            <div>
-              <Label className="text-xs">CTA</Label>
-              <Input
-                className="mt-1.5 glass border-white/10"
-                value={cta}
-                onChange={(e) => setCta(e.target.value)}
-                placeholder="Shop the drop"
-              />
-            </div>
-
-            {/* Campaign selector */}
-            <div>
-              <Label className="text-xs">Save to Campaign</Label>
-              <select
-                className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white"
-                value={selectedCampaignId}
-                onChange={(e) => setSelectedCampaignId(e.target.value)}
-              >
-                <option value="">Select campaign…</option>
-                {campaigns.map((c: any) => (
-                  <option key={c.id} value={c.id} className="bg-gray-900">{c.name}</option>
-                ))}
-              </select>
-            </div>
-
             <Button
+              className="shrink-0 bg-emerald-gradient text-black hover:opacity-90 glow-emerald disabled:opacity-60"
               onClick={handleGenerate}
               disabled={isGenerating || platforms.length === 0}
-              className="h-11 w-full bg-emerald-gradient font-bold text-black hover:opacity-90"
             >
               {isGenerating
-                ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating…</>
-                : <><Sparkles className="mr-2 h-4 w-4" /> Generate Creatives</>}
+                ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…</>
+                : <><Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI</>}
             </Button>
+          </div>
+        </GlassCard>
 
-            {generatedData && (
-              <Button
-                variant="outline"
-                onClick={handleSaveToCampaign}
-                disabled={isSaving || !selectedCampaignId}
-                className="h-11 w-full border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
-              >
-                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
-                Save to Campaign
-              </Button>
-            )}
-          </GlassCard>
-
-          {/* Voiceover */}
-          <GlassCard className="p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover
-              </h3>
-              <Button
-                size="sm" variant="ghost"
-                className="h-7 text-[10px] uppercase text-emerald-300 hover:bg-emerald-500/10"
-                disabled={isGeneratingVoice || !selectedVariant?.ad_copy}
-                onClick={() => generateVoiceover({ script: selectedVariant.ad_copy, voice: "en-US-Neural2-F" })}
-              >
-                {isGeneratingVoice ? <Loader2 className="h-3 w-3 animate-spin" /> : "Generate"}
-              </Button>
-            </div>
-            <Waveform audioUrl={voiceoverData?.audio_url} />
-          </GlassCard>
-        </div>
-
-        {/* ── Preview + Variants ─────────────────────────────── */}
-        <div className="space-y-5">
-          {/* Platform previews */}
-          <div className={cn("grid gap-4", platforms.length === 1 ? "grid-cols-1 max-w-sm" : platforms.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
-            {platforms.map((p) => (
-              <motion.div key={p} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                <PreviewMock
-                  platform={p}
-                  headline={selectedVariant?.headline}
-                  body={selectedVariant?.ad_copy}
-                  imageUrl={selectedVariant?.image_url}
-                />
+        <div className="grid gap-5 xl:grid-cols-[320px_1fr]">
+          {/* ── Config panel ──────────────────────────────────── */}
+          <div className="space-y-4">
+            {blueprint && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+                <GlassCard className="border-emerald-500/30 bg-emerald-500/5 p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-emerald-400">
+                      <FileText className="h-4 w-4" />
+                      <span className="text-xs font-bold uppercase tracking-wider">Blueprint Active</span>
+                    </div>
+                    <button onClick={() => setBlueprint(null)} className="text-gray-500 hover:text-white">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="line-clamp-2 text-[10px] italic text-gray-400">"{blueprint}"</p>
+                </GlassCard>
               </motion.div>
-            ))}
+            )}
+
+            <GlassCard className="space-y-4 p-5">
+              <h3 className="text-sm font-semibold">Configuration</h3>
+
+              {/* Product selector */}
+              <div>
+                <Label className="text-xs">Product</Label>
+                <select
+                  className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white"
+                  value={selectedProductIdx}
+                  onChange={(e) => { setSelectedProductIdx(Number(e.target.value)); reset(); }}
+                >
+                  {products.length > 0
+                    ? products.map((p: any, i: number) => (
+                        <option key={p.id} value={i} className="bg-gray-900">{p.name ?? p.title}</option>
+                      ))
+                    : <>
+                        <option value={0} className="bg-gray-900">Aurora Glow Serum</option>
+                        <option value={1} className="bg-gray-900">Aurora Sleep Tea</option>
+                      </>}
+                </select>
+              </div>
+
+              {/* Tone */}
+              <div>
+                <Label className="text-xs">Tone</Label>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {TONES.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTone(t)}
+                      className={cn(
+                        "rounded-full px-3 py-1 text-xs ring-1 transition-all",
+                        tone === t
+                          ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/30"
+                          : "bg-white/[0.03] text-gray-400 ring-white/10 hover:text-white",
+                      )}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Platform toggles */}
+              <div>
+                <Label className="text-xs">Platforms</Label>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {(["x", "instagram", "facebook"] as Platform[]).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => togglePlatform(p)}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] ring-1 transition-all",
+                        platforms.includes(p)
+                          ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30"
+                          : "bg-white/[0.03] text-gray-400 ring-white/10 hover:ring-white/20",
+                      )}
+                    >
+                      <PlatformIcon platform={p as any} />
+                      {p === "x" ? "X" : p.charAt(0).toUpperCase() + p.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Brand voice */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs">Brand Voice</Label>
+                  <Button
+                    variant="ghost" size="sm"
+                    className="h-7 gap-1 px-2 text-[10px] text-emerald-500 hover:bg-emerald-500/10"
+                    onClick={handleRefine} disabled={isRefining}
+                  >
+                    {isRefining ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                    Refine
+                  </Button>
+                </div>
+                <Textarea
+                  className="mt-1.5 h-24 glass border-white/5 text-sm"
+                  value={brandVoice}
+                  onChange={(e) => setBrandVoice(e.target.value)}
+                  placeholder="How should your brand sound?"
+                />
+              </div>
+
+              {/* CTA text */}
+              <div>
+                <Label className="text-xs">CTA</Label>
+                <Input
+                  className="mt-1.5 glass border-white/10"
+                  value={cta}
+                  onChange={(e) => setCta(e.target.value)}
+                  placeholder="Shop the drop"
+                />
+              </div>
+
+              {/* Campaign selector */}
+              <div>
+                <Label className="text-xs">Save to Campaign</Label>
+                <select
+                  className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white"
+                  value={selectedCampaignId}
+                  onChange={(e) => setSelectedCampaignId(e.target.value)}
+                >
+                  <option value="">Select campaign…</option>
+                  {campaigns.map((c: any) => (
+                    <option key={c.id} value={c.id} className="bg-gray-900">{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <Button
+                onClick={handleGenerate}
+                disabled={isGenerating || platforms.length === 0}
+                className="h-11 w-full bg-emerald-gradient font-bold text-black hover:opacity-90"
+              >
+                {isGenerating
+                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating…</>
+                  : <><Sparkles className="mr-2 h-4 w-4" /> Generate Creatives</>}
+              </Button>
+
+              {generatedData && (
+                <Button
+                  variant="outline"
+                  onClick={handleSaveToCampaign}
+                  disabled={isSaving || !selectedCampaignId}
+                  className="h-11 w-full border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                >
+                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
+                  Save to Campaign
+                </Button>
+              )}
+            </GlassCard>
+
+            {/* Voiceover */}
+            <GlassCard className="p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover
+                </h3>
+                <Button
+                  size="sm" variant="ghost"
+                  className="h-7 text-[10px] uppercase text-emerald-300 hover:bg-emerald-500/10"
+                  disabled={isGeneratingVoice || !selectedVariant?.ad_copy}
+                  onClick={() => generateVoiceover({ script: selectedVariant.ad_copy, voice: "en-US-Neural2-F" })}
+                >
+                  {isGeneratingVoice ? <Loader2 className="h-3 w-3 animate-spin" /> : "Generate"}
+                </Button>
+              </div>
+              <Waveform audioUrl={voiceoverData?.audio_url} />
+            </GlassCard>
           </div>
 
-          {/* Benchmarks */}
-          <GlassCard className="p-4">
-            <p className="mb-3 text-xs font-semibold text-gray-400">Platform Benchmarks</p>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { label: "Avg CTR",     value: "2.1%",          note: "all platforms" },
-                { label: "Best Reach",  value: platforms.includes("instagram") ? "Instagram" : platforms.includes("facebook") ? "Facebook" : "X", note: "highest engagement" },
-                { label: "Char limit",  value: platforms.length ? CHAR_LIMITS[platforms[0]].toLocaleString() : "—", note: platforms[0] ?? "—" },
-              ].map(({ label, value, note }) => (
-                <div key={label} className="rounded-xl bg-white/[0.03] p-3 text-center">
-                  <p className="text-[9px] uppercase tracking-wider text-gray-600">{label}</p>
-                  <p className="mt-1 text-sm font-semibold">{value}</p>
-                  <p className="text-[10px] text-gray-500">{note}</p>
-                </div>
+          {/* ── Preview + Variants ─────────────────────────────── */}
+          <div className="space-y-5">
+            {/* Platform previews */}
+            <div className={cn("grid gap-4", platforms.length === 1 ? "grid-cols-1 max-w-sm" : platforms.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+              {platforms.map((p) => (
+                <motion.div key={p} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                  <PreviewMock
+                    platform={p}
+                    headline={selectedVariant?.headline}
+                    body={selectedVariant?.ad_copy}
+                    imageUrl={selectedVariant?.image_url}
+                  />
+                </motion.div>
               ))}
             </div>
-          </GlassCard>
 
-          {/* Variant cards */}
-          <div>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
-                Generated Variants
-                {isGenerating && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin text-emerald-300" />}
-              </h3>
-              {generatedData && (
-                <button onClick={handleGenerate} className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors">
-                  <RefreshCw className="h-3 w-3" /> Regenerate
-                </button>
-              )}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <AnimatePresence>
-                {variants.map((v, i) => (
-                  <motion.div
-                    key={v.variant_label}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.07 }}
-                  >
-                    <GlassCard className="p-4">
-                      <div className="relative mb-3 flex h-28 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-emerald-500/25 via-amber-500/15 to-rose-500/20">
-                        {isGenerating ? (
-                          <Loader2 className="h-6 w-6 animate-spin text-white/60" />
-                        ) : v.image_url ? (
-                          <img src={v.image_url} alt={`Variant ${v.variant_label}`} className="absolute inset-0 h-full w-full object-cover" />
-                        ) : (
-                          <ImageIcon className="h-8 w-8 text-white/30" />
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold">Variant {v.variant_label}</p>
-                        {v.predicted_ctr != null && (
-                          <span className="font-mono text-xs text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
-                        )}
-                      </div>
-                      <p className="mt-1 line-clamp-2 text-xs text-gray-500">{v.ad_copy}</p>
-                      <div className="mt-3 flex gap-2">
-                        <Button
-                          size="sm"
-                          className={cn(
-                            "flex-1 transition-all",
-                            selectedVariantIdx === i
-                              ? "bg-emerald-500 text-black glow-emerald"
-                              : "bg-white/5 text-white hover:bg-white/10",
-                          )}
-                          onClick={() => setSelectedVariantIdx(i)}
-                        >
-                          <Check className={cn("mr-1 h-3 w-3", selectedVariantIdx !== i && "opacity-0")} />
-                          {selectedVariantIdx === i ? "Selected" : "Use"}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10"
-                          onClick={() => openPublish(v)}
-                          title="Publish this variant"
-                        >
-                          <Send className="h-3 w-3" />
-                        </Button>
-                        <Button size="sm" variant="outline" className="glass border-white/10" onClick={handleGenerate}>
-                          <RefreshCw className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </GlassCard>
-                  </motion.div>
+            {/* Benchmarks */}
+            <GlassCard className="p-4">
+              <p className="mb-3 text-xs font-semibold text-gray-400">Platform Benchmarks</p>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: "Avg CTR",     value: "2.1%",          note: "all platforms" },
+                  { label: "Best Reach",  value: platforms.includes("instagram") ? "Instagram" : platforms.includes("facebook") ? "Facebook" : "X", note: "highest engagement" },
+                  { label: "Char limit",  value: platforms.length ? CHAR_LIMITS[platforms[0]]?.toLocaleString() : "—", note: platforms[0] ?? "—" },
+                ].map(({ label, value, note }) => (
+                  <div key={label} className="rounded-xl bg-white/[0.03] p-3 text-center">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-600">{label}</p>
+                    <p className="mt-1 text-sm font-semibold">{value}</p>
+                    <p className="text-[10px] text-gray-500">{note}</p>
+                  </div>
                 ))}
-              </AnimatePresence>
+              </div>
+            </GlassCard>
+
+            {/* Variant cards */}
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold">
+                  Generated Variants
+                  {isGenerating && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin text-emerald-300" />}
+                </h3>
+                {generatedData && (
+                  <button onClick={handleGenerate} className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors">
+                    <RefreshCw className="h-3 w-3" /> Regenerate
+                  </button>
+                )}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <AnimatePresence>
+                  {variants.map((v, i) => (
+                    <motion.div
+                      key={v.variant_label}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.07 }}
+                    >
+                      <GlassCard className="p-4">
+                        <div className="relative mb-3 flex h-28 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-emerald-500/25 via-amber-500/15 to-rose-500/20">
+                          {isGenerating ? (
+                            <Loader2 className="h-6 w-6 animate-spin text-white/60" />
+                          ) : v.image_url ? (
+                            <img src={v.image_url} alt={`Variant ${v.variant_label}`} className="absolute inset-0 h-full w-full object-cover" />
+                          ) : (
+                            <ImageIcon className="h-8 w-8 text-white/30" />
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold">Variant {v.variant_label}</p>
+                          {v.predicted_ctr != null && (
+                            <span className="font-mono text-xs text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
+                          )}
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-gray-500">{v.ad_copy}</p>
+                        <div className="mt-3 flex gap-2">
+                          <Button
+                            size="sm"
+                            className={cn(
+                              "flex-1 transition-all",
+                              selectedVariantIdx === i
+                                ? "bg-emerald-500 text-black glow-emerald"
+                                : "bg-white/5 text-white hover:bg-white/10",
+                            )}
+                            onClick={() => setSelectedVariantIdx(i)}
+                          >
+                            <Check className={cn("mr-1 h-3 w-3", selectedVariantIdx !== i && "opacity-0")} />
+                            {selectedVariantIdx === i ? "Selected" : "Use"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10"
+                            onClick={() => openPublish(v)}
+                            title="Publish this variant"
+                          >
+                            <Send className="h-3 w-3" />
+                          </Button>
+                          <Button size="sm" variant="outline" className="glass border-white/10" onClick={handleGenerate}>
+                            <RefreshCw className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </GlassCard>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
         </div>
@@ -563,6 +566,6 @@ function AdStudio() {
         onClose={() => setPublishPayload(null)}
         payload={publishPayload ?? { caption: "" }}
       />
-    </div>
+    </>
   );
 }

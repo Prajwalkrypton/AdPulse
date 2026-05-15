@@ -1,526 +1,572 @@
-import { useState, useCallback } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { QuantumDots } from "@/components/ap/three-scenes";
+import { useState, useEffect, useRef } from "react";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
+import { HologramScreen } from "@/components/ap/three-scenes";
 import {
-  Sparkles, Wand2, Loader2, LayoutTemplate, ChevronDown, ChevronRight,
-  CheckCircle2, Copy, Palette, Type, MousePointerClick, Image as ImageIcon,
-  RefreshCw, BookOpen, Send,
+  Sparkles, Pause, Play, RefreshCw, Wand2,
+  Image as ImageIcon, Check, Loader2, FileText, X, Send,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { GlassCard } from "@/components/ap/glass-card";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { GlassCard } from "@/components/ap/glass-card";
+import { PlatformIcon } from "@/components/ap/platform-icon";
+import {
+  useGenerateAds, useProducts, useVoiceover,
+  useCampaigns, useCreateVariant, useRefineVoice,
+} from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
-import { useGenerateTemplates, useTemplates, useMarketContextManifest } from "@/hooks/useApiHooks";
-import { PublishModal, type PublishPayload } from "@/components/ap/publish-modal";
+import { toast } from "sonner";
+import { PublishModal } from "@/components/ap/publish-modal";
+
+type Platform = "x" | "instagram" | "facebook";
+
+interface AdVariant {
+  variant_label: string;
+  headline: string;
+  ad_copy: string;
+  cta_text: string;
+  image_url?: string;
+  predicted_ctr?: number;
+}
+
+const STORE_ID = "00000000-0000-0000-0000-000000000000";
+const DUMMY_PRODUCT_UUID = "00000000-0000-0000-0000-000000000001";
+const TONES = ["Playful", "Bold", "Minimalist", "Luxury", "Urgent"];
+
+const CHAR_LIMITS: Record<Platform, number> = {
+  x: 280,
+  instagram: 2200,
+  facebook: 63206,
+};
 
 export const Route = createFileRoute("/dashboard/templates")({
-  head: () => ({ meta: [{ title: "Market Templates — AdPulse" }] }),
-  component: TemplatesPage,
+  head: () => ({ meta: [{ title: "Ad Studio — AdPulse" }] }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    connected: (s.connected as string) || "",
+  }),
+  component: AdStudio,
 });
 
-const DEMO_MARKET_ID = "00000000-0000-0000-0000-000000000000";
+// ── Platform preview ──────────────────────────────────────────────────────────
 
-const LAYOUT_LABELS: Record<string, string> = {
-  hero_left_text:     "Hero / Left Text",
-  split_screen:       "Split Screen",
-  urgency_banner:     "Urgency Banner",
-  centered_card:      "Centered Card",
-  social_proof:       "Social Proof",
-  minimal_product:    "Minimal Product",
-  lifestyle_overlay:  "Lifestyle Overlay",
-};
-
-const TONE_COLORS: Record<string, string> = {
-  urgent:       "text-red-400 bg-red-500/10 ring-red-400/20",
-  aspirational: "text-violet-400 bg-violet-500/10 ring-violet-400/20",
-  educational:  "text-blue-400 bg-blue-500/10 ring-blue-400/20",
-  playful:      "text-yellow-400 bg-yellow-500/10 ring-yellow-400/20",
-  luxury:       "text-amber-300 bg-amber-500/10 ring-amber-400/20",
-  professional: "text-emerald-400 bg-emerald-500/10 ring-emerald-400/20",
-};
-
-/* ── NLP Analysis Panel ─────────────────────────────────────────────────── */
-
-function NLPAnalysisPanel({ analysis }: { analysis: any }) {
-  if (!analysis) return null;
-  const score = Math.round((analysis.brief_quality_score ?? 0) * 100);
-  const scoreColor = score >= 70 ? "text-emerald-400" : score >= 40 ? "text-amber-400" : "text-red-400";
-  const scoreBg = score >= 70 ? "bg-emerald-400" : score >= 40 ? "bg-amber-400" : "bg-red-400";
-  const toneStyle = TONE_COLORS[analysis.tone] ?? TONE_COLORS.professional;
+function PreviewMock({
+  platform, headline, body, imageUrl,
+}: {
+  platform: Platform; headline?: string; body?: string; imageUrl?: string;
+}) {
+  const label = { x: "X (Twitter)", instagram: "Instagram", facebook: "Facebook" }[platform];
+  const text = [headline, body].filter(Boolean).join(" — ") || "Your ad preview will appear here…";
+  const remaining = CHAR_LIMITS[platform] - text.length;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-      <GlassCard className="p-4 space-y-3">
-        <h3 className="text-xs font-semibold flex items-center gap-2">
-          <Brain className="h-3.5 w-3.5 text-violet-400" /> NLP Brief Analysis
-        </h3>
-
-        {/* Quality Score Bar */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-[10px]">
-            <span className="text-gray-500">Brief Quality</span>
-            <span className={cn("font-bold", scoreColor)}>{score}%</span>
-          </div>
-          <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
-            <motion.div
-              className={cn("h-full rounded-full", scoreBg)}
-              initial={{ width: 0 }}
-              animate={{ width: `${score}%` }}
-              transition={{ duration: 0.6, ease: "easeOut" }}
-            />
-          </div>
-        </div>
-
-        {/* Tone + Intent + Industry */}
-        <div className="flex flex-wrap gap-1.5">
-          <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium ring-1", toneStyle)}>
-            {analysis.tone}
-          </span>
-          <span className="rounded-full px-2 py-0.5 text-[10px] font-medium text-cyan-400 bg-cyan-500/10 ring-1 ring-cyan-400/20">
-            {analysis.intent?.replace("_", " ")}
-          </span>
-          {analysis.industry_vertical && analysis.industry_vertical !== "general" && (
-            <span className="rounded-full px-2 py-0.5 text-[10px] font-medium text-pink-400 bg-pink-500/10 ring-1 ring-pink-400/20">
-              {analysis.industry_vertical}
-            </span>
-          )}
-        </div>
-
-        {/* Extracted Keywords */}
-        {analysis.keywords?.length > 0 && (
-          <div className="space-y-1">
-            <span className="text-[10px] text-gray-500 flex items-center gap-1">
-              <Hash className="h-2.5 w-2.5" /> TF-IDF Keywords
-            </span>
-            <div className="flex flex-wrap gap-1">
-              {analysis.keywords.slice(0, 8).map((kw: string, i: number) => (
-                <span key={i} className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-gray-300 ring-1 ring-white/10">
-                  {kw}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Entities */}
-        {analysis.entities && (
-          <div className="space-y-1.5 text-[10px]">
-            {analysis.entities.product_names?.length > 0 && (
-              <div className="flex gap-1.5 items-start">
-                <Target className="h-3 w-3 mt-0.5 shrink-0 text-emerald-400" />
-                <span className="text-gray-300">Products: {analysis.entities.product_names.join(", ")}</span>
-              </div>
-            )}
-            {analysis.entities.audience_segments?.length > 0 && (
-              <div className="flex gap-1.5 items-start">
-                <Zap className="h-3 w-3 mt-0.5 shrink-0 text-amber-400" />
-                <span className="text-gray-300">Audience: {analysis.entities.audience_segments.join(", ")}</span>
-              </div>
-            )}
-            {analysis.entities.goals?.length > 0 && (
-              <div className="flex gap-1.5 items-start">
-                <CheckCircle2 className="h-3 w-3 mt-0.5 shrink-0 text-cyan-400" />
-                <span className="text-gray-300">Goals: {analysis.entities.goals.join(", ")}</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Missing Elements */}
-        {analysis.missing_elements?.length > 0 && (
-          <div className="rounded-lg border border-amber-400/15 bg-amber-500/5 p-2 space-y-1">
-            <span className="text-[10px] font-medium text-amber-300 flex items-center gap-1">
-              <AlertTriangle className="h-3 w-3" /> Suggestions to improve
-            </span>
-            {analysis.missing_elements.map((m: string, i: number) => (
-              <p key={i} className="text-[10px] text-amber-200/70 pl-4">• {m}</p>
-            ))}
-          </div>
-        )}
-      </GlassCard>
-    </motion.div>
-  );
-}
-
-/* ── Template Card ──────────────────────────────────────────────────────── */
-
-function TemplateCard({ template, selected, onSelect }: { template: any; selected: boolean; onSelect: () => void }) {
-  const [open, setOpen] = useState(false);
-  const palette: string[] = template.color_palette ?? ["#10b981", "#f0fdf4", "#064e3b"];
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={cn(
-        "rounded-2xl border transition-all cursor-pointer",
-        selected
-          ? "border-emerald-400/50 ring-2 ring-emerald-400/20 bg-emerald-500/5"
-          : "border-white/5 bg-white/[0.025] hover:border-white/10 hover:bg-white/[0.04]"
-      )}
-      onClick={onSelect}
-    >
-      <div className="flex h-1.5 overflow-hidden rounded-t-2xl">
-        {palette.map((c: string, i: number) => (
-          <div key={i} className="flex-1" style={{ backgroundColor: c }} />
-        ))}
-      </div>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-medium text-gray-400 ring-1 ring-white/10">
-                {LAYOUT_LABELS[template.layout_hint] ?? template.layout_hint}
-              </span>
-              {template.tone_tag && (
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium ring-1", TONE_COLORS[template.tone_tag] ?? TONE_COLORS.professional)}>
-                  {template.tone_tag}
-                </span>
-              )}
-              {selected && (
-                <span className="flex items-center gap-1 text-[10px] text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" /> Selected
-                </span>
-              )}
-            </div>
-            <h3 className="mt-2 text-sm font-semibold leading-snug text-white line-clamp-2">
-              {template.headline}
-            </h3>
-          </div>
-          <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-lg bg-white/5">
-            <span className="text-xs font-bold text-gray-300">#{template.index ?? "?"}</span>
-          </div>
-        </div>
-        <p className="mt-2 text-xs text-gray-400 line-clamp-2">{template.subtext}</p>
-        {template.target_audience && (
-          <p className="mt-1 text-[10px] text-violet-300/70 italic">Audience: {template.target_audience}</p>
-        )}
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-400/20">
-          <MousePointerClick className="h-3 w-3" />
-          {template.cta}
-        </div>
-        <button
-          onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
-          className="mt-3 flex items-center gap-1 text-[10px] text-gray-500 hover:text-gray-300 transition-colors"
-        >
-          {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-          Image prompt & palette
-        </button>
-        <AnimatePresence>
-          {open && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="mt-2 space-y-2 rounded-xl border border-white/5 bg-white/[0.02] p-2.5 text-[11px]">
-                <div className="flex gap-2">
-                  <ImageIcon className="mt-0.5 h-3 w-3 shrink-0 text-violet-400" />
-                  <p className="text-gray-300 leading-relaxed">{template.image_prompt}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Palette className="h-3 w-3 shrink-0 text-amber-400" />
-                  <div className="flex gap-1">
-                    {palette.map((c: string, i: number) => (
-                      <span key={i} className="h-4 w-4 rounded-full border border-white/10" style={{ backgroundColor: c }} title={c} />
-                    ))}
-                    <span className="text-gray-500 ml-1">{palette.join(", ")}</span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.div>
-  );
-}
-
-/* ── Context Manifest Panel ─────────────────────────────────────────────── */
-
-function ContextManifestPanel({ manifest }: { manifest: any }) {
-  const [open, setOpen] = useState(false);
-  if (!manifest || manifest.source_count === 0) return null;
-  return (
-    <div className="rounded-xl border border-emerald-400/15 bg-emerald-500/5 p-3">
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-xs text-emerald-300">
-        <BookOpen className="h-3.5 w-3.5" />
-        <span className="font-medium">Knowledge Base loaded</span>
-        <span className="ml-auto text-[10px] text-emerald-400/70">
-          {manifest.source_count} sources · {manifest.total_chunks} chunks
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <PlatformIcon platform={platform as any} />
+        <span className="text-xs font-semibold text-gray-400">{label} Preview</span>
+        <span className={cn("ml-auto font-mono text-[10px]", remaining < 20 ? "text-rose-400" : "text-gray-500")}>
+          {remaining.toLocaleString()} left
         </span>
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden">
-            <div className="mt-2 space-y-1 border-t border-emerald-400/10 pt-2">
-              {manifest.sources?.map((s: any) => (
-                <div key={s.source_id} className="flex items-center gap-2 text-[10px] text-gray-400">
-                  <span className={cn("h-1.5 w-1.5 rounded-full", s.status === "complete" ? "bg-emerald-400" : "bg-amber-400")} />
-                  <span className="flex-1 truncate">{s.summary}</span>
-                  <span className="text-gray-600">{s.chunk_count} chunks</span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
+      </div>
+      <div className="relative mt-2 h-40 overflow-hidden rounded-xl bg-gradient-to-br from-emerald-500/25 via-amber-500/15 to-rose-500/20">
+        {imageUrl ? (
+          <img src={imageUrl} alt="Ad" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <ImageIcon className="h-8 w-8 text-white/20" />
+          </div>
         )}
-      </AnimatePresence>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        <p className="absolute bottom-3 left-3 right-3 line-clamp-2 text-sm font-bold text-white drop-shadow">
+          {headline || "Your headline here"}
+        </p>
+      </div>
+      <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-gray-400">
+        {body || "Ad copy will appear here after generation."}
+      </p>
     </div>
   );
 }
 
-/* ── Main Page ──────────────────────────────────────────────────────────── */
+// ── Waveform player ───────────────────────────────────────────────────────────
 
-function TemplatesPage() {
-  const [brief, setBrief] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [publishPayload, setPublishPayload] = useState<PublishPayload | null>(null);
+function Waveform({ audioUrl }: { audioUrl?: string }) {
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [time, setTime] = useState(0);
 
-  const { data: manifestData } = useMarketContextManifest(DEMO_MARKET_ID);
-  const { data: existingData, isLoading: isLoadingExisting } = useTemplates(DEMO_MARKET_ID);
-  const { mutate: generate, data: generated, isPending: isGenerating, reset } = useGenerateTemplates();
-  const { mutate: analyzeBrief, isPending: isAnalyzing } = useAnalyzeBrief();
+  useEffect(() => {
+    let frame: number;
+    const tick = () => {
+      if (playing) setTime((t) => t + 0.1);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
 
-  const templates: any[] = generated?.templates ?? existingData?.templates ?? [];
-  const selectedTemplate = templates.find((t: any) => t.id === selectedId);
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+      setPlaying(false);
+    }
+  }, [audioUrl]);
 
-  // Update NLP analysis from generation response
-  const displayAnalysis = generated?.nlp_analysis ?? nlpAnalysis;
-
-  const handleGenerate = () => {
-    if (!brief.trim()) return;
-    reset();
-    setSelectedId(null);
-    generate({ market_id: DEMO_MARKET_ID, brief }, {
-      onSuccess: (data) => {
-        if (data?.nlp_analysis) setNlpAnalysis(data.nlp_analysis);
-      },
-    });
-  };
-
-  const handleAnalyze = useCallback(() => {
-    if (!brief.trim() || brief.length < 10) return;
-    analyzeBrief({ brief }, {
-      onSuccess: (data) => setNlpAnalysis(data),
-    });
-  }, [brief, analyzeBrief]);
-
-  const handleCopyPrompt = () => {
-    if (!selectedTemplate?.image_prompt) return;
-    navigator.clipboard.writeText(selectedTemplate.image_prompt);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const togglePlay = () => {
+    if (!audioUrl) return;
+    if (!audioRef.current) {
+      const audio = new Audio(audioUrl);
+      audio.onended = () => setPlaying(false);
+      audioRef.current = audio;
+      audio.play().catch(console.error);
+      setPlaying(true);
+    } else {
+      if (playing) audioRef.current.pause();
+      else audioRef.current.play().catch(console.error);
+      setPlaying(!playing);
+    }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <GlassCard className="relative overflow-hidden p-6">
-        <QuantumDots className="pointer-events-none absolute right-0 top-0 h-full w-56 opacity-75" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
-        <div className="relative">
-          <p className="text-[10px] uppercase tracking-widest text-emerald-300 font-medium">NLP-Enhanced · KB-Grounded</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">Market Templates</h1>
-          <p className="mt-1 text-sm text-gray-400">
-            Generate AI-grounded ad templates with NLP brief analysis — entity extraction, tone classification, and TF-IDF keyword optimization.
-          </p>
-        </div>
-      </GlassCard>
+    <div className="flex items-center gap-3">
+      <button
+        onClick={togglePlay}
+        disabled={!audioUrl}
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-300 disabled:opacity-40",
+          audioUrl ? "bg-emerald-gradient text-black glow-emerald" : "bg-white/10 text-white/40",
+          playing && "ring-4 ring-emerald-500/20",
+        )}
+      >
+        {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-0.5" />}
+      </button>
+      <div className="flex h-10 flex-1 items-center gap-[2px]">
+        {Array.from({ length: 36 }).map((_, i) => {
+          const h = 0.15 + Math.abs(Math.sin(i / 4 + (playing ? time : 0))) * 0.75;
+          return (
+            <motion.div
+              key={i}
+              animate={{ height: `${h * 100}%` }}
+              transition={{ type: "spring", stiffness: 280, damping: 22 }}
+              className={cn("flex-1 rounded-full", playing ? "bg-emerald-400" : "bg-white/15")}
+            />
+          );
+        })}
+      </div>
+      <span className={cn("font-mono text-[10px] uppercase", playing ? "text-emerald-300" : "text-gray-500")}>
+        {playing ? "playing" : audioUrl ? "ready" : "—"}
+      </span>
+    </div>
+  );
+}
 
-      <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
-        {/* Left: Brief form + NLP panel */}
-        <div className="space-y-4">
-          <GlassCard className="p-5">
-            <h3 className="mb-4 text-sm font-semibold flex items-center gap-2">
-              <Type className="h-4 w-4 text-emerald-400" /> Campaign Brief
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <Label className="text-xs">Brief</Label>
-                <Textarea
-                  className="mt-1.5 glass border-white/10 min-h-[140px] text-sm"
-                  placeholder={"Describe the campaign goal, target audience, key message, and any constraints…\n\ne.g. Launch a summer campaign for Aurora Glow Serum targeting women 25-35 who value clean beauty. Focus on the 7-day visible glow guarantee."}
-                  value={brief}
-                  onChange={(e) => setBrief(e.target.value)}
-                />
-                <div className="mt-1.5 flex items-center justify-between">
-                  <span className="text-[10px] text-gray-600">{brief.split(/\s+/).filter(Boolean).length} words</span>
-                  <button
-                    onClick={handleAnalyze}
-                    disabled={isAnalyzing || brief.length < 10}
-                    className="text-[10px] text-violet-400 hover:text-violet-300 disabled:text-gray-600 flex items-center gap-1 transition-colors"
-                  >
-                    {isAnalyzing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Brain className="h-3 w-3" />}
-                    Analyze Brief
-                  </button>
-                </div>
-              </div>
-              <Button
-                className="w-full bg-emerald-gradient text-black hover:opacity-90 glow-emerald disabled:opacity-60"
-                onClick={handleGenerate}
-                disabled={isGenerating || !brief.trim()}
-              >
-                {isGenerating ? (
-                  <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…</>
-                ) : (
-                  <><Wand2 className="mr-1.5 h-4 w-4" /> Generate Templates</>
-                )}
-              </Button>
-              {templates.length > 0 && !isGenerating && (
-                <Button
-                  variant="outline"
-                  className="w-full glass border-white/10 text-xs"
-                  onClick={() => { reset(); setBrief(""); setSelectedId(null); setNlpAnalysis(null); }}
-                >
-                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Start over
-                </Button>
-              )}
+// ── Main AdStudio ─────────────────────────────────────────────────────────────
+
+function AdStudio() {
+  const routerState = useRouterState();
+  const incomingBlueprint = (routerState.location.state as any)?.blueprint;
+  
+  const [tone, setTone] = useState("Playful");
+  const [platforms, setPlatforms] = useState<Platform[]>(["x", "instagram"]);
+  const [brandVoice, setBrandVoice] = useState("Warm, witty, slightly poetic. Avoid jargon.");
+  const [cta, setCta] = useState("Shop the drop");
+  const [blueprint, setBlueprint] = useState<string | null>(incomingBlueprint ?? null);
+  const [selectedProductIdx, setSelectedProductIdx] = useState(0);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [selectedCampaignId, setSelectedCampaignId] = useState("");
+  const [publishPayload, setPublishPayload] = useState<{ caption: string; imageUrl?: string; headline?: string } | null>(null);
+
+  const { data: productsData } = useProducts();
+  const products = productsData?.items ?? [];
+
+  const { data: campaignsData } = useCampaigns();
+  const campaigns = campaignsData?.items ?? [];
+
+  const { mutate: generate, data: generatedData, isPending: isGenerating, reset } = useGenerateAds();
+  const { mutate: generateVoiceover, data: voiceoverData, isPending: isGeneratingVoice } = useVoiceover();
+  const { mutate: refine, isPending: isRefining } = useRefineVoice();
+  const { mutate: saveVariant, isPending: isSaving } = useCreateVariant();
+
+  // ── Compute Variants early to guarantee scope layout ─────────────────────
+  const variants: AdVariant[] = generatedData?.variants ?? [
+    { variant_label: "A", headline: "Glow brighter", ad_copy: "Click Generate to create AI-powered variants.", cta_text: "Shop Now" },
+    { variant_label: "B", headline: "Shine different", ad_copy: "Powered by Gemini 2.5 Flash.", cta_text: "Learn More" },
+    { variant_label: "C", headline: "Aurora awaits", ad_copy: "Platform-optimized copy, generated in seconds.", cta_text: "Try Now" },
+  ];
+
+  const selectedVariant = variants[selectedVariantIdx] ?? variants[0];
+
+  const togglePlatform = (p: Platform) =>
+    setPlatforms((arr) => (arr.includes(p) ? arr.filter((x) => x !== p) : [...arr, p]));
+
+  const handleRefine = () => {
+    if (!brandVoice.trim()) return;
+    refine(
+      { raw_voice: brandVoice },
+      { onSuccess: (data: any) => setBrandVoice(data.refined_voice ?? brandVoice) },
+    );
+  };
+
+  const handleGenerate = () => {
+    const product = products[selectedProductIdx];
+    setSelectedVariantIdx(0);
+    const finalContext = blueprint
+      ? `${brandVoice}\n\nSTRICTLY FOLLOW THIS AD STRUCTURE:\n${blueprint}`
+      : brandVoice;
+    generate({
+      store_id: STORE_ID,
+      product_id: product?.id ?? DUMMY_PRODUCT_UUID,
+      platforms: platforms.map((p) => (p === "x" ? "twitter" : p)),
+      tone: tone.toLowerCase(),
+      brand_voice: finalContext,
+      num_variants: 3,
+    });
+  };
+
+  const openPublish = (variant: AdVariant) => {
+    const caption = `${variant.headline}\n\n${variant.ad_copy} ${cta}`;
+    setPublishPayload({
+      caption,
+      imageUrl: variant.image_url ?? undefined,
+      headline: variant.headline,
+    });
+  };
+
+  const handleSaveToCampaign = () => {
+    if (!selectedCampaignId) { toast.error("Select a campaign first."); return; }
+    const v = variants[selectedVariantIdx];
+    if (!v) return;
+    saveVariant(
+      {
+        campaignId: selectedCampaignId,
+        data: {
+          variant_label: `AI – ${tone}`,
+          headline: v.headline,
+          ad_copy: v.ad_copy,
+          cta_text: v.cta_text,
+          image_url: v.image_url,
+        },
+      },
+      { onSuccess: () => toast.success("Saved to campaign!") },
+    );
+  };
+
+  return (
+    <>
+      <div className="space-y-5">
+        {/* Header with 3D */}
+        <GlassCard className="relative overflow-hidden p-6">
+          <HologramScreen className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-80" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
+          <div className="relative flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-widest text-emerald-300">AI-Powered</p>
+              <h1 className="mt-1 text-3xl font-bold tracking-tight">Ad Studio</h1>
+              <p className="mt-1 text-sm text-gray-400">Generate, edit, and publish platform-perfect ads with AI.</p>
             </div>
-          </GlassCard>
+            <Button
+              className="shrink-0 bg-emerald-gradient text-black hover:opacity-90 glow-emerald disabled:opacity-60"
+              onClick={handleGenerate}
+              disabled={isGenerating || platforms.length === 0}
+            >
+              {isGenerating
+                ? <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…</>
+                : <><Wand2 className="mr-1.5 h-4 w-4" /> Generate with AI</>}
+            </Button>
+          </div>
+        </GlassCard>
 
-          {/* NLP Analysis Panel */}
-          <AnimatePresence>
-            {displayAnalysis && <NLPAnalysisPanel analysis={displayAnalysis} />}
-          </AnimatePresence>
-
-          {/* Context manifest */}
-          {manifestData && <ContextManifestPanel manifest={manifestData} />}
-
-          {/* Selected template action card */}
-          <AnimatePresence>
-            {selectedTemplate && (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}>
-                <GlassCard className="p-4">
-                  <h3 className="mb-3 text-sm font-semibold flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Selected Template
-                  </h3>
-                  <div className="space-y-2 text-xs text-gray-300">
-                    <div>
-                      <span className="text-gray-500">Headline</span>
-                      <p className="font-medium text-white mt-0.5">{selectedTemplate.headline}</p>
+        <div className="grid gap-5 xl:grid-cols-[320px_1fr]">
+          {/* ── Config panel ──────────────────────────────────── */}
+          <div className="space-y-4">
+            {blueprint && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+                <GlassCard className="border-emerald-500/30 bg-emerald-500/5 p-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-emerald-400">
+                      <FileText className="h-4 w-4" />
+                      <span className="text-xs font-bold uppercase tracking-wider">Blueprint Active</span>
                     </div>
-                    <div>
-                      <span className="text-gray-500">CTA</span>
-                      <p className="font-medium text-emerald-300 mt-0.5">{selectedTemplate.cta}</p>
-                    </div>
+                    <button onClick={() => setBlueprint(null)} className="text-gray-500 hover:text-white">
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
-                  <div className="mt-4 flex gap-2">
-                    <Button size="sm" className="flex-1 bg-emerald-gradient text-black hover:opacity-90" asChild>
-                      <a href="/dashboard/ads">Use in Ad Studio</a>
-                    </Button>
-                    <Button size="sm" variant="outline" className="glass border-white/10" onClick={handleCopyPrompt}>
-                      {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                    </Button>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="mt-2 w-full glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10"
-                    onClick={() => {
-                      const caption = [selectedTemplate.headline, selectedTemplate.subtext]
-                        .filter(Boolean)
-                        .join("\n\n");
-                      setPublishPayload({
-                        caption,
-                        headline: selectedTemplate.headline,
-                        productName: selectedTemplate.cta,
-                      });
-                    }}
-                  >
-                    <Send className="mr-1.5 h-3.5 w-3.5" />
-                    Post to X
-                  </Button>
+                  <p className="line-clamp-2 text-[10px] italic text-gray-400">"{blueprint}"</p>
                 </GlassCard>
               </motion.div>
             )}
-          </AnimatePresence>
 
-          {/* Info card */}
-          <GlassCard className="p-4">
-            <div className="flex gap-3">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <GlassCard className="space-y-4 p-5">
+              <h3 className="text-sm font-semibold">Configuration</h3>
+
+              {/* Product selector */}
               <div>
-                <p className="text-xs font-semibold text-white">NLP-Enhanced RAG Templates</p>
-                <p className="mt-1 text-[11px] text-gray-400 leading-relaxed">
-                  Briefs are preprocessed through a 3-layer NLP pipeline: TF-IDF keyword extraction,
-                  Gemini entity recognition, and tone/intent classification. The refined query
-                  optimizes vector search for higher-quality knowledge retrieval.
-                </p>
+                <Label className="text-xs">Product</Label>
+                <select
+                  className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white"
+                  value={selectedProductIdx}
+                  onChange={(e) => { setSelectedProductIdx(Number(e.target.value)); reset(); }}
+                >
+                  {products.length > 0
+                    ? products.map((p: any, i: number) => (
+                        <option key={p.id} value={i} className="bg-gray-900">{p.name ?? p.title}</option>
+                      ))
+                    : <>
+                        <option value={0} className="bg-gray-900">Aurora Glow Serum</option>
+                        <option value={1} className="bg-gray-900">Aurora Sleep Tea</option>
+                      </>}
+                </select>
               </div>
-            </div>
-          </GlassCard>
-        </div>
 
-        {/* Right: Template grid */}
-        <div>
-          {isGenerating ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="rounded-2xl border border-white/5 bg-white/[0.025] p-4 animate-pulse">
-                  <div className="h-1.5 rounded-t bg-white/10 mb-4" />
-                  <div className="h-4 rounded bg-white/10 mb-2 w-2/3" />
-                  <div className="h-3 rounded bg-white/5 mb-1" />
-                  <div className="h-3 rounded bg-white/5 w-3/4" />
+              {/* Tone */}
+              <div>
+                <Label className="text-xs">Tone</Label>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {TONES.map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTone(t)}
+                      className={cn(
+                        "rounded-full px-3 py-1 text-xs ring-1 transition-all",
+                        tone === t
+                          ? "bg-emerald-500/15 text-emerald-300 ring-emerald-400/30"
+                          : "bg-white/[0.03] text-gray-400 ring-white/10 hover:text-white",
+                      )}
+                    >
+                      {t}
+                    </button>
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : templates.length === 0 ? (
-            <GlassCard className="flex flex-col items-center gap-4 p-14 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5">
-                <LayoutTemplate className="h-7 w-7 text-gray-500" />
               </div>
-              {isLoadingExisting ? (
-                <div className="flex items-center gap-2 text-sm text-gray-400">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading existing templates…
+
+              {/* Platform toggles */}
+              <div>
+                <Label className="text-xs">Platforms</Label>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {(["x", "instagram", "facebook"] as Platform[]).map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => togglePlatform(p)}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] ring-1 transition-all",
+                        platforms.includes(p)
+                          ? "bg-emerald-500/10 text-emerald-300 ring-emerald-400/30"
+                          : "bg-white/[0.03] text-gray-400 ring-white/10 hover:ring-white/20",
+                      )}
+                    >
+                      <PlatformIcon platform={p as any} />
+                      {p === "x" ? "X" : p.charAt(0).toUpperCase() + p.slice(1)}
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <>
-                  <p className="text-sm text-gray-400">
-                    Write a campaign brief and click "Generate Templates" to create NLP-enhanced variants.
-                  </p>
-                  <p className="text-xs text-gray-600">
-                    Click "Analyze Brief" first to preview NLP entity extraction and quality scoring.
-                  </p>
-                </>
+              </div>
+
+              {/* Brand voice */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label className="text-xs">Brand Voice</Label>
+                  <Button
+                    variant="ghost" size="sm"
+                    className="h-7 gap-1 px-2 text-[10px] text-emerald-500 hover:bg-emerald-500/10"
+                    onClick={handleRefine} disabled={isRefining}
+                  >
+                    {isRefining ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
+                    Refine
+                  </Button>
+                </div>
+                <Textarea
+                  className="mt-1.5 h-24 glass border-white/5 text-sm"
+                  value={brandVoice}
+                  onChange={(e) => setBrandVoice(e.target.value)}
+                  placeholder="How should your brand sound?"
+                />
+              </div>
+
+              {/* CTA text */}
+              <div>
+                <Label className="text-xs">CTA</Label>
+                <Input
+                  className="mt-1.5 glass border-white/10"
+                  value={cta}
+                  onChange={(e) => setCta(e.target.value)}
+                  placeholder="Shop the drop"
+                />
+              </div>
+
+              {/* Campaign selector */}
+              <div>
+                <Label className="text-xs">Save to Campaign</Label>
+                <select
+                  className="mt-1.5 w-full rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white"
+                  value={selectedCampaignId}
+                  onChange={(e) => setSelectedCampaignId(e.target.value)}
+                >
+                  <option value="">Select campaign…</option>
+                  {campaigns.map((c: any) => (
+                    <option key={c.id} value={c.id} className="bg-gray-900">{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <Button
+                onClick={handleGenerate}
+                disabled={isGenerating || platforms.length === 0}
+                className="h-11 w-full bg-emerald-gradient font-bold text-black hover:opacity-90"
+              >
+                {isGenerating
+                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating…</>
+                  : <><Sparkles className="mr-2 h-4 w-4" /> Generate Creatives</>}
+              </Button>
+
+              {generatedData && (
+                <Button
+                  variant="outline"
+                  onClick={handleSaveToCampaign}
+                  disabled={isSaving || !selectedCampaignId}
+                  className="h-11 w-full border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
+                >
+                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
+                  Save to Campaign
+                </Button>
               )}
             </GlassCard>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">
-                  {templates.length} template{templates.length !== 1 ? "s" : ""} generated
-                </h2>
-                {selectedId && (
-                  <span className="text-[11px] text-emerald-300 font-medium">1 selected</span>
+
+            {/* Voiceover */}
+            <GlassCard className="p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Voiceover
+                </h3>
+                <Button
+                  size="sm" variant="ghost"
+                  className="h-7 text-[10px] uppercase text-emerald-300 hover:bg-emerald-500/10"
+                  disabled={isGeneratingVoice || !selectedVariant?.ad_copy}
+                  onClick={() => generateVoiceover({ script: selectedVariant.ad_copy, voice: "en-US-Neural2-F" })}
+                >
+                  {isGeneratingVoice ? <Loader2 className="h-3 w-3 animate-spin" /> : "Generate"}
+                </Button>
+              </div>
+              <Waveform audioUrl={voiceoverData?.audio_url} />
+            </GlassCard>
+          </div>
+
+          {/* ── Preview + Variants ─────────────────────────────── */}
+          <div className="space-y-5">
+            {/* Platform previews */}
+            <div className={cn("grid gap-4", platforms.length === 1 ? "grid-cols-1 max-w-sm" : platforms.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+              {platforms.map((p) => (
+                <motion.div key={p} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                  <PreviewMock
+                    platform={p}
+                    headline={selectedVariant?.headline}
+                    body={selectedVariant?.ad_copy}
+                    imageUrl={selectedVariant?.image_url}
+                  />
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Benchmarks */}
+            <GlassCard className="p-4">
+              <p className="mb-3 text-xs font-semibold text-gray-400">Platform Benchmarks</p>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: "Avg CTR",     value: "2.1%",          note: "all platforms" },
+                  { label: "Best Reach",  value: platforms.includes("instagram") ? "Instagram" : platforms.includes("facebook") ? "Facebook" : "X", note: "highest engagement" },
+                  { label: "Char limit",  value: platforms.length ? CHAR_LIMITS[platforms[0]]?.toLocaleString() : "—", note: platforms[0] ?? "—" },
+                ].map(({ label, value, note }) => (
+                  <div key={label} className="rounded-xl bg-white/[0.03] p-3 text-center">
+                    <p className="text-[9px] uppercase tracking-wider text-gray-600">{label}</p>
+                    <p className="mt-1 text-sm font-semibold">{value}</p>
+                    <p className="text-[10px] text-gray-500">{note}</p>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+
+            {/* Variant cards */}
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold">
+                  Generated Variants
+                  {isGenerating && <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin text-emerald-300" />}
+                </h3>
+                {generatedData && (
+                  <button onClick={handleGenerate} className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors">
+                    <RefreshCw className="h-3 w-3" /> Regenerate
+                  </button>
                 )}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-3">
                 <AnimatePresence>
-                  {templates.map((t: any, i: number) => (
+                  {variants.map((v, i) => (
                     <motion.div
-                      key={t.id ?? i}
-                      initial={{ opacity: 0, y: 12 }}
+                      key={v.variant_label}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.06 }}
+                      transition={{ delay: i * 0.07 }}
                     >
-                      <TemplateCard
-                        template={t}
-                        selected={selectedId === t.id}
-                        onSelect={() => setSelectedId(t.id === selectedId ? null : t.id)}
-                      />
+                      <GlassCard className="p-4">
+                        <div className="relative mb-3 flex h-28 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-emerald-500/25 via-amber-500/15 to-rose-500/20">
+                          {isGenerating ? (
+                            <Loader2 className="h-6 w-6 animate-spin text-white/60" />
+                          ) : v.image_url ? (
+                            <img src={v.image_url} alt={`Variant ${v.variant_label}`} className="absolute inset-0 h-full w-full object-cover" />
+                          ) : (
+                            <ImageIcon className="h-8 w-8 text-white/30" />
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-semibold">Variant {v.variant_label}</p>
+                          {v.predicted_ctr != null && (
+                            <span className="font-mono text-xs text-emerald-300">{v.predicted_ctr.toFixed(1)}%</span>
+                          )}
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-gray-500">{v.ad_copy}</p>
+                        <div className="mt-3 flex gap-2">
+                          <Button
+                            size="sm"
+                            className={cn(
+                              "flex-1 transition-all",
+                              selectedVariantIdx === i
+                                ? "bg-emerald-500 text-black glow-emerald"
+                                : "bg-white/5 text-white hover:bg-white/10",
+                            )}
+                            onClick={() => setSelectedVariantIdx(i)}
+                          >
+                            <Check className={cn("mr-1 h-3 w-3", selectedVariantIdx !== i && "opacity-0")} />
+                            {selectedVariantIdx === i ? "Selected" : "Use"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10"
+                            onClick={() => openPublish(v)}
+                            title="Publish this variant"
+                          >
+                            <Send className="h-3 w-3" />
+                          </Button>
+                          <Button size="sm" variant="outline" className="glass border-white/10" onClick={handleGenerate}>
+                            <RefreshCw className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </GlassCard>
                     </motion.div>
                   ))}
                 </AnimatePresence>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
+
       <PublishModal
         open={!!publishPayload}
         onClose={() => setPublishPayload(null)}
         payload={publishPayload ?? { caption: "" }}
       />
-    </div>
+    </>
   );
 }
