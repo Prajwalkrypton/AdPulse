@@ -10,13 +10,111 @@ import {
 import {
   Twitter, RefreshCw, Download, Loader2, Send, Sparkles,
   TrendingUp, Heart, Repeat2, MessageCircle, Users, BarChart2,
-  Table, Brain, Megaphone, ChevronRight,
+  Brain, Megaphone, ChevronRight, AlertTriangle, CheckCircle2,
+  ExternalLink, Copy, Eye, Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
 import { Textarea } from "@/components/ui/textarea";
 import { SocialGraph } from "@/components/ap/three-scenes";
 import { cn } from "@/lib/utils";
+
+// ── Static mock data (shown while no live analysis has been run) ──────────────
+
+const MOCK_TWEETS = [
+  { id: "t1", text: "Just launched Aurora Glow Serum 🌟 3K units in the first hour — the community showed up!", likes: 847, retweets: 234, replies: 89, created_at: "2026-05-12T09:23:00Z" },
+  { id: "t2", text: "Thread: How AI transformed our indie brand marketing in 2026 👇\nWe ran 3 ad variants via AdPulse across Instagram & X — here's what we learned.", likes: 1243, retweets: 567, replies: 312, created_at: "2026-05-10T14:15:00Z" },
+  { id: "t3", text: "Aurora Sleep Tea restock is LIVE 🍵✨ — use code SLEEPMORE for 15% off. Limited to 500 units!", likes: 423, retweets: 98, replies: 45, created_at: "2026-05-08T20:30:00Z" },
+  { id: "t4", text: "Behind the scenes: AI-generated campaign for Aurora Linen Set outperformed manual ads by 40% CTR 📈", likes: 634, retweets: 187, replies: 76, created_at: "2026-05-05T11:00:00Z" },
+  { id: "t5", text: "Customer love 💙 'I've been using Aurora products for 3 months and my skin has never looked better' — @skincarebyaanya", likes: 289, retweets: 67, replies: 28, created_at: "2026-05-02T16:45:00Z" },
+  { id: "t6", text: "New drop: Aurora Diffuser with 8 signature scents 🌿 Pre-order open now — ships in 5 days.", likes: 512, retweets: 143, replies: 62, created_at: "2026-04-29T08:00:00Z" },
+  { id: "t7", text: "Rebranding done right. We overhauled Aurora's entire tone of voice using AI voice refinement — here's the before/after.", likes: 389, retweets: 201, replies: 94, created_at: "2026-04-26T12:30:00Z" },
+  { id: "t8", text: "Grateful for 10K followers 🙏 Started this brand in a bedroom with ₹50K. Now shipping to 14 cities. Aurora forever.", likes: 1876, retweets: 812, replies: 445, created_at: "2026-04-22T19:00:00Z" },
+];
+
+// Deterministic activity grid — 16 weeks × 7 days
+const _seed = [3,0,1,2,0,1,4,0,2,3,1,0,2,1,3,2,0,1,0,3,2,1,0,4,1,2,0,1,3,0,2,1,4,0,3,2,1,0,2,1,
+               0,3,1,2,0,1,2,3,0,1,4,2,1,0,3,2,1,0,2,1,3,0,4,1,2,3,1,0,2,1,3,0,2,1,4,2,0,1,3,2,
+               1,0,2,1,3,0,1,2,0,3,1,2,0,1,4,3,2,1,0,2,1,3,4,0,1,2,3,1,0,2,1,4,3];
+const ACTIVITY_WEEKS = 16;
+const ACTIVITY_GRID: { week: number; day: number; count: number }[] = [];
+for (let w = 0; w < ACTIVITY_WEEKS; w++) {
+  for (let d = 0; d < 7; d++) {
+    ACTIVITY_GRID.push({ week: w, day: d, count: _seed[(w * 7 + d) % _seed.length] });
+  }
+}
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// ── Tweet activity heatmap (git-commit style) ─────────────────────────────────
+
+function ActivityGraph() {
+  const cellSize = 13;
+  const gap = 3;
+  const padLeft = 28;
+  const padTop = 16;
+  const w = padLeft + ACTIVITY_WEEKS * (cellSize + gap);
+  const h = padTop + 7 * (cellSize + gap) + 20;
+
+  const colorFor = (count: number) => {
+    if (count === 0) return "rgba(255,255,255,0.04)";
+    if (count === 1) return "rgba(29,155,240,0.25)";
+    if (count === 2) return "rgba(29,155,240,0.45)";
+    if (count === 3) return "rgba(29,155,240,0.70)";
+    return "#1d9bf0";
+  };
+
+  // Generate week labels (last N weeks from today)
+  const now = new Date();
+  const weekLabels = Array.from({ length: ACTIVITY_WEEKS }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(now.getDate() - (ACTIVITY_WEEKS - 1 - i) * 7);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  });
+
+  return (
+    <GlassCard className="p-4">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tweet Activity — Last {ACTIVITY_WEEKS} Weeks</p>
+        <div className="flex items-center gap-1.5 text-[10px] text-gray-600">
+          <span>Less</span>
+          {[0,1,2,3,4].map(c => (
+            <span key={c} style={{ background: colorFor(c), width: 10, height: 10, borderRadius: 2, display: "inline-block" }} />
+          ))}
+          <span>More</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <svg width={w} height={h} style={{ display: "block" }}>
+          {/* Day labels */}
+          {DAY_LABELS.map((label, d) => (
+            d % 2 === 0 && (
+              <text key={label} x={0} y={padTop + d * (cellSize + gap) + cellSize - 2}
+                fontSize={9} fill="#4b5563" fontFamily="monospace">{label}</text>
+            )
+          ))}
+          {/* Cells */}
+          {ACTIVITY_GRID.map(({ week, day, count }) => (
+            <rect
+              key={`${week}-${day}`}
+              x={padLeft + week * (cellSize + gap)}
+              y={padTop + day * (cellSize + gap)}
+              width={cellSize} height={cellSize}
+              rx={2} ry={2}
+              fill={colorFor(count)}
+            >
+              <title>{weekLabels[week]}, {DAY_LABELS[day]}: {count} tweet{count !== 1 ? "s" : ""}</title>
+            </rect>
+          ))}
+          {/* Week labels (sparse) */}
+          {weekLabels.map((label, i) => i % 4 === 0 && (
+            <text key={i} x={padLeft + i * (cellSize + gap)} y={h - 4}
+              fontSize={9} fill="#4b5563" fontFamily="monospace">{label}</text>
+          ))}
+        </svg>
+      </div>
+    </GlassCard>
+  );
+}
 
 export const Route = createFileRoute("/dashboard/twitter_analytics")({
   head: () => ({ meta: [{ title: "Twitter Analytics — AdPulse" }] }),
@@ -106,6 +204,81 @@ function TweetCard({ tweet, username }: { tweet: any; username: string }) {
   );
 }
 
+// ── Tweet preview card (shown before posting) ────────────────────────────────
+
+function TweetPreviewCard({ text, username, name }: { text: string; username: string; name: string }) {
+  const charCount = text.length;
+  const overLimit = charCount > 280;
+  return (
+    <div className="rounded-2xl border border-[#1d9bf0]/25 bg-[#0d1117] p-4 shadow-xl">
+      <div className="flex gap-3">
+        <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#1d9bf0] to-[#0d5f9e] flex items-center justify-center shrink-0">
+          <Twitter className="h-5 w-5 text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-bold text-white text-sm">{name || "Aurora Brand"}</span>
+            <span className="text-gray-500 text-sm">@{username || "aurora_brand"}</span>
+            <span className="text-gray-600 text-xs ml-auto">just now</span>
+          </div>
+          <p className={cn("mt-2 text-sm leading-relaxed whitespace-pre-wrap break-words", overLimit ? "text-rose-300" : "text-white")}>
+            {text || <span className="text-gray-600 italic">Your tweet will appear here…</span>}
+          </p>
+          <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center justify-between">
+            <div className="flex items-center gap-5 text-gray-600 text-xs">
+              <span className="flex items-center gap-1.5 hover:text-[#1d9bf0] cursor-default"><MessageCircle className="h-3.5 w-3.5" />0</span>
+              <span className="flex items-center gap-1.5 hover:text-emerald-400 cursor-default"><Repeat2 className="h-3.5 w-3.5" />0</span>
+              <span className="flex items-center gap-1.5 hover:text-rose-400 cursor-default"><Heart className="h-3.5 w-3.5" />0</span>
+            </div>
+            <span className={cn("font-mono text-[11px]", overLimit ? "text-rose-400 font-bold" : charCount > 240 ? "text-amber-400" : "text-gray-600")}>
+              {charCount}/280
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── OAuth setup guide ─────────────────────────────────────────────────────────
+
+function OAuthGuide({ errors, title }: { errors?: string[]; title?: string }) {
+  const steps = errors?.length ? errors : [
+    "Go to developer.twitter.com → Projects & Apps → Create App",
+    "Under App Settings → User authentication settings → enable OAuth 2.0",
+    "Set Callback URL: http://localhost:8000/api/v1/auth/twitter/callback",
+    "Copy Client ID and Client Secret from the Keys & Tokens tab",
+    "Add to backend .env:  TWITTER_CLIENT_ID=...  TWITTER_CLIENT_SECRET=...",
+    "Restart the backend server, then go to Settings → Connect Twitter",
+  ];
+  return (
+    <div className="rounded-2xl border border-amber-400/25 bg-amber-500/5 p-5 space-y-4">
+      <div className="flex items-center gap-2">
+        <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+        <p className="text-sm font-semibold text-amber-300">{title ?? "Action required"}</p>
+      </div>
+      <p className="text-xs text-gray-400">Follow these steps to resolve the issue:</p>
+      <ol className="space-y-2.5">
+        {steps.map((step, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-xs text-gray-400">
+            <span className="shrink-0 h-5 w-5 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center text-[10px] font-bold mt-0.5">{i + 1}</span>
+            <span className="leading-relaxed font-mono text-[11px]">{step}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex items-center gap-2 pt-1">
+        <a href="/dashboard/settings" className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 border border-amber-400/25 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/25 transition-colors">
+          <ExternalLink className="h-3 w-3" /> Go to Settings
+        </a>
+        <a href="https://developer.twitter.com/en/portal/projects-and-apps" target="_blank" rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-gray-400 hover:text-gray-200 transition-colors">
+          <ExternalLink className="h-3 w-3" /> Dev Portal ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function TwitterAnalyticsPage() {
   const { getToken } = useAuth();
   const [tab, setTab] = useState<Tab>("Overview");
@@ -113,15 +286,32 @@ function TwitterAnalyticsPage() {
   const [tone, setTone] = useState("professional");
   const [captionDraft, setCaptionDraft] = useState("");
   const [captionMeta, setCaptionMeta] = useState<any>(null);
-  const [captionError, setCaptionError] = useState("");
+  const [publishError, setPublishError] = useState<any>(null);
   const [captionLoading, setCaptionLoading] = useState(false);
   const [publishLoading, setPublishLoading] = useState(false);
   const [publishResult, setPublishResult] = useState<any>(null);
+  const [showPreview, setShowPreview] = useState(false);
   const [sortCol, setSortCol] = useState<"likes" | "retweets" | "replies">("likes");
+  const [pipelineLoading, setPipelineLoading] = useState(false);
+  const [pipelineResult, setPipelineResult] = useState<any>(null);
+
+  // ── Connection status (no auth needed, runs immediately on mount) ──────────
+  const { data: statusData } = useQuery({
+    queryKey: ["twitter-status"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/twitter/status");
+      if (!res.ok) return { can_read: false, can_post: false };
+      return res.json();
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const canRead = statusData?.can_read ?? true;   // optimistic default
+  const canPost = statusData?.can_post ?? false;
 
   const fetchAnalytics = async () => {
     const token = await getToken();
-    if (!token) throw new Error("Sign in to run Twitter analytics.");
+    if (!token) throw new Error("Not authenticated");
     const res = await fetch("/api/v1/twitter/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -129,7 +319,9 @@ function TwitterAnalyticsPage() {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(body.detail ?? "Failed to fetch analytics");
+      const detail = body.detail;
+      if (typeof detail === "object" && detail?.error) throw Object.assign(new Error(detail.message), { structured: detail });
+      throw new Error(typeof detail === "string" ? detail : "Failed to fetch analytics");
     }
     return res.json();
   };
@@ -137,16 +329,18 @@ function TwitterAnalyticsPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["twitter-analytics", maxTweets],
     queryFn: fetchAnalytics,
-    enabled: false,
+    enabled: true,       // auto-loads — mock mode returns instantly, real mode uses cache
     retry: false,
+    staleTime: 5 * 60_000,  // aligned with Twitter's 15-min rate limit window
   });
 
-  const tweets: any[] = data?.tweets ?? [];
-  const profile: any  = data?.profile ?? {};
-  const analysis: any = data?.analysis ?? {};
-  const audience: any = data?.audience ?? {};
+  const tweets: any[]       = data?.tweets  ?? MOCK_TWEETS;
+  const profile: any        = data?.profile  ?? { platform_username: "aurora_brand", name: "Aurora Brand" };
+  const analysis: any       = data?.analysis ?? {};
+  const audience: any       = data?.audience ?? { followers_count: 10247 };
+  const fallbackReason: string | null = data?.fallback_reason ?? null;
+  const isLive = !!data && !fallbackReason && !((error as any)?.structured);
 
-  // Derived chart data
   const engagementData = useMemo(() =>
     tweets.map((t, i) => ({
       name: `T${i + 1}`,
@@ -164,31 +358,45 @@ function TwitterAnalyticsPage() {
   );
 
   const generateCaption = async () => {
-    if (!data) { setCaptionError("Run analytics first."); return; }
-    setCaptionLoading(true); setCaptionError("");
+    setCaptionLoading(true); setPublishError(null);
     try {
       const token = await getToken();
       const res = await fetch("/api/v1/twitter/caption", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          topic: profile?.platform_username || "Connected Twitter account",
-          analysis, tweets, tone,
-        }),
+        body: JSON.stringify({ topic: profile?.platform_username || "brand", analysis, tweets, tone }),
       });
-      if (!res.ok) throw new Error("Failed to generate caption");
+      if (!res.ok) throw new Error("Caption generation failed");
       const draft = await res.json();
       const tags = draft.hashtags?.length ? `\n\n${draft.hashtags.join(" ")}` : "";
       setCaptionDraft(`${draft.caption}${tags}`.trim());
       setCaptionMeta(draft);
+      setShowPreview(true);
     } catch (e: any) {
-      setCaptionError(e.message);
+      setPublishError({ error: "caption_fail", message: e.message, fix: [] });
     } finally { setCaptionLoading(false); }
   };
 
+  const runPipeline = async (forceRefresh = false) => {
+    setPipelineLoading(true); setPipelineResult(null);
+    try {
+      const token = await getToken();
+      const res = await fetch(`/api/v1/twitter/pipeline?max_results=${maxTweets}&force_refresh=${forceRefresh}`, {
+        method: "POST",
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail?.message ?? "Pipeline failed");
+      setPipelineResult(data);
+      refetch();
+    } catch (e: any) {
+      setPipelineResult({ error: e.message });
+    } finally { setPipelineLoading(false); }
+  };
+
   const publishCaption = async () => {
-    if (!captionDraft.trim()) { setCaptionError("Generate or enter a caption first."); return; }
-    setPublishLoading(true); setCaptionError("");
+    if (!captionDraft.trim()) return;
+    setPublishLoading(true); setPublishError(null);
     try {
       const token = await getToken();
       const res = await fetch("/api/v1/twitter/publish", {
@@ -196,10 +404,16 @@ function TwitterAnalyticsPage() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ content: captionDraft }),
       });
-      if (!res.ok) throw new Error("Failed to publish tweet");
-      setPublishResult(await res.json());
+      const body = await res.json();
+      if (!res.ok) {
+        const detail = body.detail;
+        setPublishError(typeof detail === "object" ? detail : { error: "publish_fail", message: detail ?? "Failed to publish", fix: [] });
+        return;
+      }
+      setPublishResult(body);
+      setShowPreview(false);
     } catch (e: any) {
-      setCaptionError(e.message);
+      setPublishError({ error: "network", message: e.message, fix: [] });
     } finally { setPublishLoading(false); }
   };
 
@@ -219,7 +433,7 @@ function TwitterAnalyticsPage() {
               <p className="mt-0.5 text-sm text-gray-400">@{profile.platform_username}</p>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
             <select
               className="glass border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-300 bg-transparent"
               value={maxTweets}
@@ -235,6 +449,17 @@ function TwitterAnalyticsPage() {
             >
               {isLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <RefreshCw className="h-3.5 w-3.5 mr-1" />}
               {isLoading ? "Fetching…" : "Run Analysis"}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="glass border-emerald-400/30 text-emerald-400 hover:bg-emerald-500/10"
+              onClick={() => runPipeline(true)}
+              disabled={pipelineLoading}
+              title="Force-refresh tweet cache and re-run AI analysis"
+            >
+              {pipelineLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Zap className="h-3.5 w-3.5 mr-1" />}
+              {pipelineLoading ? "Running…" : "Pipeline"}
             </Button>
           </div>
         </div>
@@ -275,6 +500,77 @@ function TwitterAnalyticsPage() {
           {/* ── OVERVIEW ─────────────────────────────────────────────────── */}
           {tab === "Overview" && (
             <div className="space-y-5">
+              {/* Connection status banner */}
+              {statusData && (
+                <div className={cn(
+                  "flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px]",
+                  canRead && canPost
+                    ? "border-emerald-400/20 bg-emerald-500/5 text-emerald-400"
+                    : canRead
+                    ? "border-amber-400/20 bg-amber-500/5 text-amber-400"
+                    : "border-rose-400/20 bg-rose-500/5 text-rose-400"
+                )}>
+                  {canRead && canPost
+                    ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    : <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+                  {canRead && canPost
+                    ? "Connected — live data & posting enabled via OAuth 1.0a"
+                    : canRead
+                    ? <>Bearer Token active (read-only). Add OAuth 1.0a keys to enable posting — see <button onClick={() => setTab("Publish")} className="underline ml-0.5">Publish tab</button>.</>
+                    : "No Twitter credentials detected — showing sample data. Add TWITTER_BEARER_TOKEN to backend/.env"}
+                </div>
+              )}
+              {fallbackReason && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-400/90">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span>{fallbackReason}</span>
+                </div>
+              )}
+              {!isLive && !statusData && !fallbackReason && (
+                <div className="flex items-center gap-2 rounded-xl border border-[#1d9bf0]/20 bg-[#1d9bf0]/5 px-3 py-2 text-[11px] text-[#1d9bf0]/80">
+                  <Twitter className="h-3.5 w-3.5 shrink-0" />
+                  Showing sample data. Click <strong className="mx-1">Run Analysis</strong> to load your real account.
+                </div>
+              )}
+              {/* Pipeline result */}
+              <AnimatePresence>
+                {pipelineResult && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    className={cn(
+                      "rounded-xl border px-3 py-2.5 text-[11px] space-y-1",
+                      pipelineResult.error
+                        ? "border-rose-400/20 bg-rose-500/5 text-rose-400"
+                        : "border-emerald-400/20 bg-emerald-500/5 text-emerald-400"
+                    )}
+                  >
+                    {pipelineResult.error ? (
+                      <span><AlertTriangle className="h-3.5 w-3.5 inline mr-1" />Pipeline error: {pipelineResult.error}</span>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-1.5">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                          <span className="font-medium">Pipeline complete</span>
+                          <span className="text-emerald-400/60 ml-auto">{new Date(pipelineResult.ran_at).toLocaleTimeString()}</span>
+                        </div>
+                        <p className="text-emerald-400/70 pl-5">
+                          @{pipelineResult.profile_username} · {pipelineResult.tweets_fetched} tweets fetched · {pipelineResult.tweets_analyzed} analyzed
+                          {pipelineResult.fallback && <span className="text-amber-400/70"> — {pipelineResult.fallback}</span>}
+                        </p>
+                        {pipelineResult.top_recommendations?.length > 0 && (
+                          <ul className="pl-5 space-y-0.5 text-emerald-400/60">
+                            {pipelineResult.top_recommendations.map((r: string, i: number) => (
+                              <li key={i} className="flex items-start gap-1.5"><ChevronRight className="h-3 w-3 shrink-0 mt-0.5" />{r}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
               {/* Stats */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <StatCard icon={Users}     label="Followers"   value={audience?.followers_count?.toLocaleString()} color="text-[#1d9bf0]" />
@@ -282,6 +578,8 @@ function TwitterAnalyticsPage() {
                 <StatCard icon={Repeat2}   label="Total RTs"   value={tweets.reduce((s, t) => s + (t.retweets ?? 0), 0).toLocaleString()} color="text-emerald-400" />
                 <StatCard icon={TrendingUp} label="Avg Engagement" value={tweets.length ? Math.round(tweets.reduce((s, t) => s + (t.likes ?? 0) + (t.retweets ?? 0), 0) / tweets.length) : "—"} color="text-amber-400" />
               </div>
+              {/* Activity graph */}
+              <ActivityGraph />
               {/* Profile + top tweet */}
               <div className="grid md:grid-cols-2 gap-4">
                 <GlassCard className="p-4 space-y-3">
@@ -322,10 +620,7 @@ function TwitterAnalyticsPage() {
           {/* ── CHARTS ───────────────────────────────────────────────────── */}
           {tab === "Charts" && (
             <div className="space-y-4">
-              {engagementData.length === 0 ? (
-                <div className="py-16 text-center text-gray-600 text-sm">Run analysis to generate charts</div>
-              ) : (
-                <>
+              <>
                   <GlassCard className="p-4">
                     <p className="text-xs font-semibold text-gray-400 mb-3 uppercase tracking-wider">Engagement Timeline</p>
                     <ResponsiveContainer width="100%" height={200}>
@@ -374,8 +669,7 @@ function TwitterAnalyticsPage() {
                       </LineChart>
                     </ResponsiveContainer>
                   </GlassCard>
-                </>
-              )}
+              </>
             </div>
           )}
 
@@ -443,36 +737,39 @@ function TwitterAnalyticsPage() {
           {/* ── FEED ─────────────────────────────────────────────────────── */}
           {tab === "Feed" && (
             <div className="space-y-3 max-w-xl">
-              {tweets.length === 0 ? (
-                <div className="py-16 text-center text-gray-600 text-sm">Run analysis to load the tweet feed</div>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between mb-1">
-                    <p className="text-xs text-gray-500 uppercase tracking-wider font-medium">
-                      {tweets.length} tweet{tweets.length !== 1 ? "s" : ""} · @{profile?.platform_username}
-                    </p>
-                    <Button size="sm" variant="outline" className="glass border-white/10 text-xs h-7" onClick={() => exportCSV(sortedTweets)} disabled={!tweets.length}>
-                      <Download className="mr-1 h-3 w-3" /> Export CSV
-                    </Button>
-                  </div>
-                  {tweets.map((t: any, i: number) => (
-                    <TweetCard key={t.id ?? i} tweet={t} username={profile?.platform_username ?? ""} />
-                  ))}
-                </>
+              {(fallbackReason || (!isLive && !fallbackReason)) && (
+                <div className={cn("rounded-xl border px-3 py-2 text-[11px]",
+                  fallbackReason
+                    ? "border-amber-400/20 bg-amber-500/5 text-amber-400/90"
+                    : "border-[#1d9bf0]/20 bg-[#1d9bf0]/5 text-[#1d9bf0]/80"
+                )}>
+                  {fallbackReason ?? "Sample tweets — run analysis to load your real feed."}
+                </div>
               )}
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-gray-500 uppercase tracking-wider font-medium">
+                  {tweets.length} tweet{tweets.length !== 1 ? "s" : ""} · @{profile?.platform_username}
+                </p>
+                <Button size="sm" variant="outline" className="glass border-white/10 text-xs h-7" onClick={() => exportCSV(sortedTweets)} disabled={!tweets.length}>
+                  <Download className="mr-1 h-3 w-3" /> Export CSV
+                </Button>
+              </div>
+              {tweets.map((t: any, i: number) => (
+                <TweetCard key={t.id ?? i} tweet={t} username={profile?.platform_username ?? ""} />
+              ))}
             </div>
           )}
 
           {/* ── AI INSIGHTS ──────────────────────────────────────────────── */}
           {tab === "AI Insights" && (
             <div className="space-y-4">
-              {analysis?.sentiment_overview ? (
+              {analysis?.sentiment_overview && (
                 <div className="grid md:grid-cols-2 gap-3">
                   {[
-                    { label: "Sentiment Overview",     value: analysis.sentiment_overview,      icon: Brain },
-                    { label: "Engagement Insights",    value: analysis.engagement_insights,     icon: TrendingUp },
-                    { label: "Audience Sentiment",     value: analysis.audience_sentiment,      icon: Users },
-                    { label: "Best Posting Strategy",  value: analysis.best_posting_strategy,   icon: BarChart2 },
+                    { label: "Sentiment Overview",    value: analysis.sentiment_overview,    icon: Brain },
+                    { label: "Engagement Insights",   value: analysis.engagement_insights,   icon: TrendingUp },
+                    { label: "Audience Sentiment",    value: analysis.audience_sentiment,    icon: Users },
+                    { label: "Best Posting Strategy", value: analysis.best_posting_strategy, icon: BarChart2 },
                   ].map(({ label, value, icon: Icon }) => value && (
                     <GlassCard key={label} className="p-4 space-y-2">
                       <div className="flex items-center gap-2">
@@ -505,8 +802,6 @@ function TwitterAnalyticsPage() {
                     </GlassCard>
                   )}
                 </div>
-              ) : (
-                <div className="py-16 text-center text-gray-600 text-sm">Run analysis to see AI insights</div>
               )}
 
               {/* Caption generator */}
@@ -515,7 +810,7 @@ function TwitterAnalyticsPage() {
                   <Sparkles className="h-4 w-4 text-emerald-400" />
                   <p className="text-sm font-semibold text-white">AI Caption Generator</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   {(["professional","casual","witty","motivational"] as const).map((t) => (
                     <button
                       key={t}
@@ -531,23 +826,19 @@ function TwitterAnalyticsPage() {
                   size="sm"
                   className="bg-emerald-gradient text-black hover:opacity-90"
                   onClick={generateCaption}
-                  disabled={captionLoading || !data}
+                  disabled={captionLoading}
                 >
                   {captionLoading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1.5 h-3.5 w-3.5" />}
                   Generate Caption
                 </Button>
-                {captionError && <p className="text-xs text-rose-400">{captionError}</p>}
+                {publishError && <p className="text-xs text-rose-400">{publishError.message}</p>}
                 {captionDraft && (
                   <div className="space-y-2">
-                    <Textarea
-                      className="glass border-white/10 text-sm resize-none"
-                      rows={4}
-                      value={captionDraft}
-                      onChange={(e) => setCaptionDraft(e.target.value)}
-                    />
+                    <Textarea className="glass border-white/10 text-sm resize-none" rows={4}
+                      value={captionDraft} onChange={(e) => setCaptionDraft(e.target.value)} />
                     {captionMeta?.cta && <p className="text-[11px] text-emerald-400">CTA: {captionMeta.cta}</p>}
-                    <Button size="sm" variant="outline" className="glass border-white/10" onClick={() => setTab("Publish")}>
-                      Go to Publish <ChevronRight className="ml-1 h-3.5 w-3.5" />
+                    <Button size="sm" variant="outline" className="glass border-white/10" onClick={() => { setShowPreview(true); setTab("Publish"); }}>
+                      Preview & Publish <ChevronRight className="ml-1 h-3.5 w-3.5" />
                     </Button>
                   </div>
                 )}
@@ -568,34 +859,95 @@ function TwitterAnalyticsPage() {
                   rows={5}
                   placeholder="Write your tweet here, or generate one in AI Insights…"
                   value={captionDraft}
-                  onChange={(e) => setCaptionDraft(e.target.value)}
+                  onChange={(e) => { setCaptionDraft(e.target.value); setShowPreview(true); }}
                   maxLength={280}
                 />
                 <div className="flex items-center justify-between">
-                  <span className={cn("text-[11px]", captionDraft.length > 260 ? "text-rose-400" : "text-gray-600")}>
-                    {captionDraft.length}/280
-                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={cn("glass border-white/10 gap-1.5", showPreview ? "text-[#1d9bf0] border-[#1d9bf0]/30" : "")}
+                    onClick={() => setShowPreview((v) => !v)}
+                    disabled={!captionDraft.trim()}
+                  >
+                    <Eye className="h-3.5 w-3.5" /> {showPreview ? "Hide" : "Preview"}
+                  </Button>
                   <Button
                     className="bg-[#1d9bf0] text-white hover:bg-[#1a8cd8]"
                     onClick={publishCaption}
-                    disabled={publishLoading || !captionDraft.trim()}
+                    disabled={publishLoading || !captionDraft.trim() || captionDraft.length > 280}
                   >
                     {publishLoading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
-                    {publishLoading ? "Publishing…" : "Publish Tweet"}
+                    {publishLoading ? "Publishing…" : "Post to X"}
                   </Button>
                 </div>
-                {captionError && <p className="text-xs text-rose-400">{captionError}</p>}
+
+                {/* Live tweet preview card */}
+                <AnimatePresence>
+                  {showPreview && captionDraft && (
+                    <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}>
+                      <p className="text-[10px] uppercase tracking-wider text-gray-600 mb-2">Post preview</p>
+                      <TweetPreviewCard
+                        text={captionDraft}
+                        username={profile?.platform_username ?? "aurora_brand"}
+                        name={profile?.name ?? "Aurora Brand"}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Structured error → step-by-step guide */}
+                {publishError && (publishError.error === "no_account" || publishError.error === "oauth_invalid" || publishError.error === "permissions_not_set") && (
+                  <OAuthGuide errors={publishError.fix} />
+                )}
+                {publishError && !["no_account","oauth_invalid","permissions_not_set"].includes(publishError.error) && (
+                  <p className="text-xs text-rose-400">{publishError.message}</p>
+                )}
+
+                {/* Success */}
                 {publishResult?.success && (
-                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/20 px-3 py-2 text-xs text-emerald-300">
-                    Tweet published!{" "}
-                    {publishResult.tweet_url && (
-                      <a href={publishResult.tweet_url} target="_blank" rel="noopener noreferrer" className="underline">
-                        View on X
+                  <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/8 px-3 py-3 space-y-1.5">
+                    <div className="flex items-center gap-2 text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span className="text-sm font-semibold">
+                        {publishResult.mock ? "Mock tweet queued!" : "Tweet published!"}
+                      </span>
+                    </div>
+                    {publishResult.mock && (
+                      <p className="text-[11px] text-gray-500">Connect a real Twitter account to post live. <a href="/dashboard/settings" className="text-[#1d9bf0] underline">Settings →</a></p>
+                    )}
+                    {publishResult.tweet_url && !publishResult.mock && (
+                      <a href={publishResult.tweet_url} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#1d9bf0] hover:underline">
+                        <ExternalLink className="h-3 w-3" /> View on X ↗
                       </a>
                     )}
+                    <button onClick={() => { setPublishResult(null); setCaptionDraft(""); setShowPreview(false); }}
+                      className="block text-[10px] text-gray-600 hover:text-gray-400 mt-1">Write another →</button>
                   </div>
                 )}
               </GlassCard>
+
+              {/* OAuth 1.0a setup guide — shown when posting not yet configured */}
+              {!publishError && !publishResult && !canPost && statusData && (
+                <OAuthGuide errors={[
+                  "Add these 4 keys to backend/.env to enable live posting:",
+                  "TWITTER_API_KEY=<Consumer Key>  (from Keys & Tokens tab)",
+                  "TWITTER_API_SECRET=<Consumer Secret>",
+                  "TWITTER_ACCESS_TOKEN=<Access Token>  (generate under your app)",
+                  "TWITTER_ACCESS_TOKEN_SECRET=<Access Token Secret>",
+                  "App must have 'Read and Write' permissions — check App Settings → Permissions",
+                  "After saving .env, restart the backend — no Settings OAuth flow needed",
+                ]} />
+              )}
+              {!publishError && !publishResult && canPost && (
+                <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-xs text-gray-600 space-y-1">
+                  <div className="flex items-center gap-1.5 text-emerald-400 font-medium mb-1">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Ready to post
+                  </div>
+                  <p>OAuth 1.0a credentials are active. Tweets will post from your linked account directly — no PKCE flow required.</p>
+                </div>
+              )}
             </div>
           )}
         </motion.div>

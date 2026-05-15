@@ -1,6 +1,6 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { FloatingCrystal } from "@/components/ap/three-scenes";
+import { QuantumDots } from "@/components/ap/three-scenes";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles, Wand2, Loader2, LayoutTemplate, ChevronDown, ChevronRight,
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { useGenerateTemplates, useTemplates, useMarketContextManifest } from "@/hooks/useApiHooks";
 
 export const Route = createFileRoute("/dashboard/templates")({
-  head: () => ({ meta: [{ title: "Market Templates — AdPulse" }] }),
+  head: () => ({ meta: [{ title: "Market Templates â€” AdPulse" }] }),
   component: TemplatesPage,
 });
 
@@ -151,7 +151,7 @@ function ContextManifestPanel({ manifest }: { manifest: any }) {
         <BookOpen className="h-3.5 w-3.5" />
         <span className="font-medium">Knowledge Base loaded</span>
         <span className="ml-auto text-[10px] text-emerald-400/70">
-          {manifest.source_count} sources · {manifest.total_chunks} chunks
+          {manifest.source_count} sources Â· {manifest.total_chunks} chunks
         </span>
         {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
       </button>
@@ -212,14 +212,14 @@ function TemplatesPage() {
     <div className="space-y-6">
       {/* Header */}
       <GlassCard className="relative overflow-hidden p-6">
-        <FloatingCrystal className="pointer-events-none absolute right-0 top-0 h-full w-56 opacity-75" />
+        <QuantumDots className="pointer-events-none absolute right-0 top-0 h-full w-56 opacity-75" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
         <div className="relative">
           <p className="text-[10px] uppercase tracking-widest text-emerald-300 font-medium">KB-Grounded</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight">Market Templates</h1>
           <p className="mt-1 text-sm text-gray-400">
             Generate AI-grounded ad templates from your brand's knowledge base.
-            All templates are scoped to your market — no cross-market data.
+            All templates are scoped to your market â€” no cross-market data.
           </p>
         </div>
       </GlassCard>
@@ -236,7 +236,7 @@ function TemplatesPage() {
                 <Label className="text-xs">Brief</Label>
                 <Textarea
                   className="mt-1.5 glass border-white/10 min-h-[140px] text-sm"
-                  placeholder="Describe the campaign goal, target audience, key message, and any constraints…&#10;&#10;e.g. Launch a summer campaign for Aurora Glow Serum targeting women 25-35 who value clean beauty. Focus on the 7-day visible glow guarantee."
+                  placeholder="Describe the campaign goal, target audience, key message, and any constraintsâ€¦&#10;&#10;e.g. Launch a summer campaign for Aurora Glow Serum targeting women 25-35 who value clean beauty. Focus on the 7-day visible glow guarantee."
                   value={brief}
                   onChange={(e) => setBrief(e.target.value)}
                 />
@@ -247,7 +247,7 @@ function TemplatesPage() {
                 disabled={isGenerating || !brief.trim()}
               >
                 {isGenerating ? (
-                  <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generating…</>
+                  <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Generatingâ€¦</>
                 ) : (
                   <><Wand2 className="mr-1.5 h-4 w-4" /> Generate Templates</>
                 )}
@@ -346,7 +346,7 @@ function TemplatesPage() {
               </div>
               {isLoadingExisting ? (
                 <div className="flex items-center gap-2 text-sm text-gray-400">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading existing templates…
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading existing templatesâ€¦
                 </div>
               ) : (
                 <>
@@ -394,3 +394,5 @@ function TemplatesPage() {
     </div>
   );
 }
+
+

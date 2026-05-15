@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import {
@@ -8,13 +8,13 @@ import {
 import { Mail, Share2, TrendingUp, Users, Star, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
-import { NeuralOrb } from "@/components/ap/three-scenes";
+import { WaveOrb } from "@/components/ap/three-scenes";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCrmContacts } from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/crm")({
-  head: () => ({ meta: [{ title: "CRM / Leads — AdPulse" }] }),
+  head: () => ({ meta: [{ title: "CRM / Leads â€” AdPulse" }] }),
   component: CrmPage,
 });
 
@@ -62,7 +62,7 @@ function avatarGrad(name: string) {
   return AVATAR_GRADS[i];
 }
 
-// ── Lead card ─────────────────────────────────────────────────────────────────
+// â”€â”€ Lead card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function LeadCard({ lead, onOpen }: { lead: Lead; onOpen: (l: Lead) => void }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: lead.id });
@@ -96,7 +96,7 @@ function LeadCard({ lead, onOpen }: { lead: Lead; onOpen: (l: Lead) => void }) {
   );
 }
 
-// ── Column ────────────────────────────────────────────────────────────────────
+// â”€â”€ Column â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function Column({ stage, leads, onOpen }: { stage: LeadStage; leads: Lead[]; onOpen: (l: Lead) => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
@@ -112,7 +112,7 @@ function Column({ stage, leads, onOpen }: { stage: LeadStage; leads: Lead[]; onO
           <span className="text-[10px] text-gray-500">{leads.length}</span>
         </div>
         {leads.length > 0 && (
-          <span className="text-[10px] text-gray-600">Σ {value}</span>
+          <span className="text-[10px] text-gray-600">Î£ {value}</span>
         )}
       </div>
       <div
@@ -135,7 +135,7 @@ function Column({ stage, leads, onOpen }: { stage: LeadStage; leads: Lead[]; onO
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function CrmPage() {
   const { data, isLoading } = useCrmContacts();
@@ -161,7 +161,7 @@ function CrmPage() {
     <div className="space-y-6">
       {/* Header */}
       <GlassCard className="relative overflow-hidden p-6">
-        <NeuralOrb className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-70" />
+        <WaveOrb className="pointer-events-none absolute right-0 top-0 h-full w-72 opacity-70" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14] via-[#0B0F14]/80 to-transparent" />
         <div className="relative flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -192,7 +192,7 @@ function CrmPage() {
               <div className={cn("rounded-xl p-2.5", color)}><Icon className="h-4 w-4" /></div>
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-gray-500">{label}</p>
-                <p className="mt-0.5 text-2xl font-bold tabular-nums text-white">{isLoading ? "—" : value}</p>
+                <p className="mt-0.5 text-2xl font-bold tabular-nums text-white">{isLoading ? "â€”" : value}</p>
               </div>
             </GlassCard>
           </motion.div>
@@ -274,3 +274,5 @@ function CrmPage() {
     </div>
   );
 }
+
+

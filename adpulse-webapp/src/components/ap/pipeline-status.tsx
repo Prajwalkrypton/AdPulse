@@ -214,7 +214,7 @@ export function PipelineStatus() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 300 }}
-              className="fixed right-0 top-0 z-50 h-full w-80 border-l border-white/[0.06] bg-[#0b0f14]/95 backdrop-blur-2xl flex flex-col"
+              className="fixed right-0 top-0 z-50 h-full w-80 border-l border-white/[0.06] bg-background/95 backdrop-blur-2xl flex flex-col"
             >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3.5 shrink-0">

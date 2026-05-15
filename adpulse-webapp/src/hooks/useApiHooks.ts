@@ -13,7 +13,8 @@ export function useCampaigns(storeId = STORE_ID) {
     queryKey: ["campaigns", storeId],
     queryFn: async () => api.getCampaigns(storeId, await getToken()),
     enabled: isSignedIn === true,
-    staleTime: 30_000,
+    staleTime: 60_000,
+    gcTime:    5 * 60_000,
   });
 }
 
@@ -53,9 +54,11 @@ export function useGenerateAds() {
 
 export function useVoiceover() {
   const { getToken } = useAuth();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: { script: string; voice?: string; speaking_rate?: number }) =>
       api.generateVoiceover(data, await getToken()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["gallery-items"] }),
   });
 }
 
@@ -426,6 +429,18 @@ export function usePipelineStatus() {
   return useQuery({
     queryKey: ["pipeline-status"],
     queryFn: async () => api.getPipelineStatus(await getToken()),
+    enabled: isSignedIn === true,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
+export function useJourneyEvents() {
+  const { getToken, isSignedIn } = useAuth();
+  return useQuery({
+    queryKey: ["journey-events"],
+    queryFn: async () => api.getJourneyEvents(await getToken()),
     enabled: isSignedIn === true,
     staleTime: 15_000,
     refetchInterval: 30_000,

@@ -3,6 +3,7 @@ import { useUser, useAuth } from "@clerk/tanstack-react-start";
 import { useEffect } from "react";
 import {
   Check, Plus, Loader2, Zap, Activity, Database, Wind, Server, Cpu, AlertCircle,
+  CheckCircle2, AlertTriangle, RefreshCw, Link2Off,
 } from "lucide-react";
 import { toast } from "sonner";
 import { FloatingCrystal } from "@/components/ap/three-scenes";
@@ -26,7 +27,6 @@ export const Route = createFileRoute("/dashboard/settings")({
 const integrations = [
   { key: "instagram", name: "Instagram", connected: true, account: "@aurora.studios" },
   { key: "facebook", name: "Facebook", connected: true, account: "Aurora Studios Page" },
-  { key: "twitter", name: "X (Twitter)", connected: false, account: null },
   { key: "hubspot", name: "HubSpot", connected: true, account: "aurora-crm" },
 ] as const;
 
@@ -332,6 +332,7 @@ function SettingsPage() {
   const firstName = user?.firstName ?? "";
   const lastName = user?.lastName ?? "";
 
+  const qc = useQueryClient();
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const status = p.get("status");
@@ -339,10 +340,14 @@ function SettingsPage() {
     const error = p.get("error");
     if (status === "success" && platform === "twitter") {
       toast.success("Twitter account connected successfully!");
+      qc.invalidateQueries({ queryKey: ["linked-social-accounts"] });
+      // Remove query params so the toast doesn't re-fire on refresh
+      window.history.replaceState({}, "", window.location.pathname);
     } else if (status === "cancelled") {
       toast.error(`Twitter connection cancelled${error ? `: ${error}` : ""}.`);
+      window.history.replaceState({}, "", window.location.pathname);
     }
-  }, []);
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const { data: linkedAccounts } = useQuery({
     queryKey: ["linked-social-accounts", userId],
@@ -359,10 +364,42 @@ function SettingsPage() {
   const twitterAccount = linkedAccounts?.find(
     (account: { platform: string; is_active: boolean; platform_username: string | null }) =>
       account.platform === "twitter" && account.is_active,
-  );
+  ) as { id: string; platform: string; platform_username: string | null; is_active: boolean } | undefined;
+
   const twitterConnectUrl = userId
     ? `/api/v1/auth/twitter/authorize?store_id=00000000-0000-0000-0000-000000000000&user_id=${encodeURIComponent(userId)}`
     : null;
+
+  // Twitter API capability flags — no auth needed, just env-var presence check
+  const { data: twitterStatus } = useQuery({
+    queryKey: ["twitter-status"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/twitter/status");
+      if (!res.ok) return { can_read: false, can_post: false };
+      return res.json() as Promise<{ can_read: boolean; can_post: boolean }>;
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const disconnectTwitter = async () => {
+    if (!twitterAccount?.id) return;
+    try {
+      await fetch(`/api/v1/auth/social-accounts/${twitterAccount.id}`, { method: "DELETE" });
+      qc.invalidateQueries({ queryKey: ["linked-social-accounts"] });
+      toast.success("Twitter account disconnected");
+    } catch {
+      toast.error("Failed to disconnect Twitter account");
+    }
+  };
+
+  const startTwitterOAuth = () => {
+    if (!twitterConnectUrl) {
+      toast.error("Account not loaded yet — try again in a moment");
+      return;
+    }
+    window.location.assign(twitterConnectUrl);
+  };
 
   return (
     <div className="space-y-6">
@@ -388,56 +425,121 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="integrations" className="grid gap-4 md:grid-cols-2">
-          {integrations.map((i) => {
-            const isConnected = i.key === "twitter" ? Boolean(twitterAccount) : i.connected;
-            const accountLabel = i.key === "twitter"
-              ? twitterAccount?.platform_username
-                ? `@${twitterAccount.platform_username}`
-                : "Connected"
-              : i.account;
 
-            const handleConnect = () => {
-              if (i.key !== "twitter") {
-                return;
-              }
-
-              if (!twitterConnectUrl) {
-                alert("Waiting for your account to finish loading.");
-                return;
-              }
-
-              window.location.assign(twitterConnectUrl);
-            };
-
-            return (
-              <GlassCard key={i.key} className="p-5">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/5">
-                      {i.key === "hubspot" ? <span className="block h-4 w-4 rounded-full bg-amber-gradient" /> : <PlatformIcon platform={i.key as any} />}
+          {/* ── Twitter / X card ─────────────────────────────────────────── */}
+          <GlassCard className="p-5 col-span-full md:col-span-1">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/5 shrink-0">
+                  <PlatformIcon platform="twitter" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold">X (Twitter)</p>
+                  {/* Status line */}
+                  {twitterStatus?.can_post && twitterAccount ? (
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      @{twitterAccount.platform_username ?? "connected"} · API Keys active
                     </div>
-                    <div>
-                      <p className="font-semibold">{i.name}</p>
-                      <p className="text-xs text-gray-400">{isConnected ? accountLabel ?? "Connected" : "Not connected"}</p>
+                  ) : twitterStatus?.can_post ? (
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      Connected via API Keys (read + post)
                     </div>
-                  </div>
-                  {isConnected ? (
-                    <Switch checked={true} onCheckedChange={() => {}} />
+                  ) : twitterAccount ? (
+                    <div className="flex items-center gap-1.5 text-xs text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      @{twitterAccount.platform_username ?? "connected"} · OAuth 2.0
+                    </div>
                   ) : (
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      className="glass border-white/10 text-xs h-8"
-                      onClick={handleConnect}
-                      disabled={i.key === "twitter" && !twitterConnectUrl}
-                    >
-                      {i.key === "twitter" && twitterConnectUrl ? "Connect" : "Loading..."}
-                    </Button>
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                      <AlertTriangle className="h-3 w-3 shrink-0" />
+                      Not connected
+                    </div>
                   )}
                 </div>
-              </GlassCard>
-            );
-          })}
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex items-center gap-2 shrink-0">
+                {(twitterAccount || twitterStatus?.can_post) ? (
+                  <>
+                    {/* Reconnect — restarts PKCE OAuth flow via TWITTER_REDIRECT_URI */}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="glass border-white/10 text-xs h-8 gap-1.5"
+                      onClick={startTwitterOAuth}
+                      disabled={!twitterConnectUrl}
+                      title="Reconnect via OAuth 2.0"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Reconnect
+                    </Button>
+                    {twitterAccount && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="glass border-rose-400/20 text-rose-400 hover:bg-rose-500/10 text-xs h-8 gap-1.5"
+                        onClick={disconnectTwitter}
+                        title="Unlink OAuth account from Supabase"
+                      >
+                        <Link2Off className="h-3 w-3" />
+                        Disconnect
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10 text-xs h-8"
+                    onClick={startTwitterOAuth}
+                    disabled={!twitterConnectUrl}
+                  >
+                    {!twitterConnectUrl ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
+                    Connect
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Info strip */}
+            {twitterStatus && !twitterStatus.can_post && !twitterAccount && (
+              <p className="mt-3 text-[11px] text-gray-600 leading-relaxed border-t border-white/5 pt-3">
+                Add <span className="font-mono text-gray-500">TWITTER_API_KEY</span>, <span className="font-mono text-gray-500">TWITTER_API_SECRET</span>, <span className="font-mono text-gray-500">TWITTER_ACCESS_TOKEN</span> &amp; <span className="font-mono text-gray-500">TWITTER_ACCESS_TOKEN_SECRET</span> to <span className="font-mono text-gray-500">backend/.env</span> for instant API access — no OAuth flow needed.
+              </p>
+            )}
+            {twitterStatus?.can_post && !twitterAccount && (
+              <p className="mt-3 text-[11px] text-gray-600 leading-relaxed border-t border-white/5 pt-3">
+                Static API keys are active. Click <strong className="text-gray-400">Reconnect</strong> to also link an OAuth 2.0 account (needed for multi-user flows or if you want per-user token management).
+              </p>
+            )}
+          </GlassCard>
+
+          {/* ── Other integrations ────────────────────────────────────────── */}
+          {integrations.map((i) => (
+            <GlassCard key={i.key} className="p-5">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/5">
+                    {i.key === "hubspot" ? <span className="block h-4 w-4 rounded-full bg-amber-gradient" /> : <PlatformIcon platform={i.key as any} />}
+                  </div>
+                  <div>
+                    <p className="font-semibold">{i.name}</p>
+                    <p className="text-xs text-gray-400">{i.connected ? i.account ?? "Connected" : "Not connected"}</p>
+                  </div>
+                </div>
+                {i.connected ? (
+                  <Switch checked={true} onCheckedChange={() => {}} />
+                ) : (
+                  <Button size="sm" variant="outline" className="glass border-white/10 text-xs h-8">
+                    Connect
+                  </Button>
+                )}
+              </div>
+            </GlassCard>
+          ))}
         </TabsContent>
 
         <TabsContent value="billing">

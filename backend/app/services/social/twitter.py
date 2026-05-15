@@ -292,3 +292,115 @@ class TwitterConnector(BaseSocialConnector):
             "tweet_count": metrics.get("tweet_count", 0),
             "listed_count": metrics.get("listed_count", 0),
         }
+
+    # -------------------------------------------------------------------------
+    # OAuth 1.0a / Bearer Token helpers (static env credentials)
+    # -------------------------------------------------------------------------
+
+    def _is_v1_configured(self) -> bool:
+        return all([
+            settings.twitter_api_key,
+            settings.twitter_api_secret,
+            settings.twitter_access_token,
+            settings.twitter_access_token_secret,
+        ])
+
+    async def check_credentials(self) -> dict:
+        """Return capability flags without making any API calls."""
+        return {
+            "can_read": bool(settings.twitter_bearer_token),
+            "can_post": self._is_v1_configured(),
+            "has_bearer": bool(settings.twitter_bearer_token),
+            "has_oauth1a": self._is_v1_configured(),
+        }
+
+    async def get_my_profile_v1(self) -> dict:
+        """Fetch authenticated user profile via OAuth 1.0a (tweepy). Cached 1 h."""
+        import asyncio
+        import tweepy  # type: ignore
+
+        cache_key = "twitter:v1:me"
+        cached = await redis_client.get(cache_key)
+        if cached:
+            return json.loads(cached)
+
+        def _call() -> dict:
+            client = tweepy.Client(
+                consumer_key=settings.twitter_api_key,
+                consumer_secret=settings.twitter_api_secret,
+                access_token=settings.twitter_access_token,
+                access_token_secret=settings.twitter_access_token_secret,
+                wait_on_rate_limit=False,
+            )
+            me = client.get_me(user_fields=["id", "name", "username", "description", "public_metrics"])
+            if not me or not me.data:
+                raise ValueError("Twitter API returned empty profile")
+            d = me.data
+            metrics = dict(d.public_metrics) if d.public_metrics else {}
+            return {
+                "platform_user_id": str(d.id),
+                "platform_username": d.username,
+                "name": d.name,
+                "description": getattr(d, "description", "") or "",
+                "public_metrics": metrics,
+            }
+
+        result = await asyncio.to_thread(_call)
+        await redis_client.set(cache_key, json.dumps(result), ttl=3600)
+        return result
+
+    async def get_tweets_v1(self, user_id: str, max_results: int = 10) -> list[dict]:
+        """Fetch tweets via Bearer Token (app-only). Cached 15 min."""
+        import asyncio
+        import tweepy  # type: ignore
+
+        max_results = max(5, min(max_results, 100))
+        cache_key = f"twitter:v1:tweets:{user_id}:{max_results}"
+        cached = await redis_client.get(cache_key)
+        if cached:
+            return json.loads(cached)
+
+        def _call() -> list[dict]:
+            client = tweepy.Client(bearer_token=settings.twitter_bearer_token, wait_on_rate_limit=False)
+            response = client.get_users_tweets(
+                int(user_id),
+                max_results=max_results,
+                tweet_fields=["created_at", "public_metrics", "text"],
+            )
+            tweets = []
+            for tweet in (response.data or []):
+                metrics = dict(tweet.public_metrics) if tweet.public_metrics else {}
+                tweets.append({
+                    "id": str(tweet.id),
+                    "text": tweet.text,
+                    "likes": metrics.get("like_count", 0),
+                    "retweets": metrics.get("retweet_count", 0),
+                    "replies": metrics.get("reply_count", 0),
+                    "created_at": tweet.created_at.isoformat() if tweet.created_at else None,
+                    "public_metrics": metrics,
+                })
+            return tweets
+
+        tweets = await asyncio.to_thread(_call)
+        await redis_client.set(cache_key, json.dumps(tweets), ttl=900)  # 15-min aligned with Twitter's window
+        return tweets
+
+    async def publish_with_oauth1a(self, content: str) -> str:
+        """Post a tweet using OAuth 1.0a static credentials. Returns tweet ID."""
+        import asyncio
+        import tweepy  # type: ignore
+
+        def _call() -> str:
+            client = tweepy.Client(
+                consumer_key=settings.twitter_api_key,
+                consumer_secret=settings.twitter_api_secret,
+                access_token=settings.twitter_access_token,
+                access_token_secret=settings.twitter_access_token_secret,
+                wait_on_rate_limit=False,
+            )
+            response = client.create_tweet(text=content)
+            if not response or not response.data:
+                raise ValueError("Tweet creation returned no data")
+            return str(response.data["id"])
+
+        return await asyncio.to_thread(_call)

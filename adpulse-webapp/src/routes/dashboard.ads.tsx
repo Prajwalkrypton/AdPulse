@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { HologramScreen } from "@/components/ap/three-scenes";
 import {
   Sparkles, Pause, Play, RefreshCw, Wand2,
-  Image as ImageIcon, Check, Loader2, FileText, X,
+  Image as ImageIcon, Check, Loader2, FileText, X, Twitter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import {
   useGenerateAds, useProducts, useVoiceover,
   useCampaigns, useCreateVariant, useRefineVoice,
 } from "@/hooks/useApiHooks";
+import { useAuth } from "@clerk/tanstack-react-start";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -157,6 +158,7 @@ function Waveform({ audioUrl }: { audioUrl?: string }) {
 function AdStudio() {
   const routerState = useRouterState();
   const incomingBlueprint = (routerState.location.state as any)?.blueprint;
+  const { getToken } = useAuth();
 
   const [tone, setTone] = useState("Playful");
   const [platforms, setPlatforms] = useState<Platform[]>(["x", "instagram"]);
@@ -166,6 +168,7 @@ function AdStudio() {
   const [selectedProductIdx, setSelectedProductIdx] = useState(0);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [selectedCampaignId, setSelectedCampaignId] = useState("");
+  const [postingVariant, setPostingVariant] = useState<string | null>(null);
 
   const { data: productsData } = useProducts();
   const products = productsData?.items ?? [];
@@ -203,6 +206,28 @@ function AdStudio() {
       brand_voice: finalContext,
       num_variants: 3,
     });
+  };
+
+  const postToX = async (variant: typeof variants[0]) => {
+    const text = `${variant.headline}\n\n${variant.ad_copy} ${cta}`.slice(0, 280);
+    setPostingVariant(variant.variant_label);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/v1/twitter/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ content: text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail ?? "Failed to post");
+      toast.success("Posted to X!", {
+        description: data.tweet_url ? `View at ${data.tweet_url}` : "Tweet published",
+      });
+    } catch (e: any) {
+      toast.error("Post failed", { description: e.message });
+    } finally {
+      setPostingVariant(null);
+    }
   };
 
   const handleSaveToCampaign = () => {
@@ -523,6 +548,18 @@ function AdStudio() {
                         >
                           <Check className={cn("mr-1 h-3 w-3", selectedVariantIdx !== i && "opacity-0")} />
                           {selectedVariantIdx === i ? "Selected" : "Use"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="glass border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/10"
+                          onClick={() => postToX(v)}
+                          disabled={postingVariant === v.variant_label}
+                          title="Post this variant to X/Twitter"
+                        >
+                          {postingVariant === v.variant_label
+                            ? <Loader2 className="h-3 w-3 animate-spin" />
+                            : <Twitter className="h-3 w-3" />}
                         </Button>
                         <Button size="sm" variant="outline" className="glass border-white/10" onClick={handleGenerate}>
                           <RefreshCw className="h-3 w-3" />

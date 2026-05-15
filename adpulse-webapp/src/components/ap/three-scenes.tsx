@@ -520,3 +520,273 @@ export function SocialGraph({ className }: { className?: string }) {
     </div>
   );
 }
+
+// ── Orbit Rings — analytics page ──────────────────────────────────────────────
+
+function OrbitRingsMesh() {
+  const r1 = useRef<THREE.Mesh>(null);
+  const r2 = useRef<THREE.Mesh>(null);
+  const r3 = useRef<THREE.Mesh>(null);
+  const core = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (r1.current) { r1.current.rotation.z = t * 0.4; r1.current.rotation.x = Math.sin(t * 0.3) * 0.2; }
+    if (r2.current) { r2.current.rotation.z = -t * 0.28; r2.current.rotation.y = t * 0.18; }
+    if (r3.current) { r3.current.rotation.z = t * 0.19; r3.current.rotation.x = -t * 0.25; }
+    if (core.current) { core.current.rotation.y = t * 0.5; }
+  });
+
+  const ringData = [
+    { ref: r1, rx: Math.PI / 2.2, ry: 0,            color: "#10b981", emissive: "#065f46", r: 2.0, tube: 0.02 },
+    { ref: r2, rx: Math.PI / 3.5, ry: Math.PI / 4,  color: "#6366f1", emissive: "#312e81", r: 2.8, tube: 0.015 },
+    { ref: r3, rx: Math.PI / 1.6, ry: Math.PI / 2.5,color: "#f59e0b", emissive: "#78350f", r: 3.4, tube: 0.012 },
+  ];
+
+  return (
+    <Float speed={1.2} floatIntensity={0.4} rotationIntensity={0.1}>
+      <mesh ref={core}>
+        <sphereGeometry args={[0.55, 32, 32]} />
+        <MeshDistortMaterial color="#10b981" distort={0.3} speed={2} roughness={0.1} metalness={0.8} emissive="#034d35" emissiveIntensity={0.6} />
+      </mesh>
+      {ringData.map(({ ref, rx, ry, color, emissive, r, tube }, i) => (
+        <mesh key={i} ref={ref} rotation-x={rx} rotation-y={ry}>
+          <torusGeometry args={[r, tube, 16, 120]} />
+          <meshStandardMaterial color={color} emissive={emissive} emissiveIntensity={3} transparent opacity={0.8} />
+        </mesh>
+      ))}
+      {/* Orbiting data points */}
+      {[0, Math.PI * 0.67, Math.PI * 1.33].map((angle, i) => (
+        <mesh key={`dp-${i}`} position={[Math.cos(angle) * 2.0, Math.sin(angle) * 2.0, 0]}>
+          <sphereGeometry args={[0.1, 12, 12]} />
+          <meshStandardMaterial color={["#34d399","#818cf8","#fbbf24"][i]} emissive={["#34d399","#818cf8","#fbbf24"][i]} emissiveIntensity={2.5} />
+        </mesh>
+      ))}
+    </Float>
+  );
+}
+
+export function OrbitRings({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Canvas gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 7], fov: 42 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.25} />
+        <spotLight position={[5, 5, 5]}   intensity={3}   color="#10b981" />
+        <spotLight position={[-4, -3, 4]}  intensity={1.2} color="#6366f1" />
+        <pointLight  position={[0, 2, 3]}  intensity={1.5} color="#f59e0b" />
+        <Suspense fallback={null}>
+          <OrbitRingsMesh />
+          <Stars radius={25} depth={12} count={400} factor={1.4} fade speed={0.35} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
+
+// ── Network Mesh — campaigns page ─────────────────────────────────────────────
+
+const MESH_NODES: [number, number, number][] = [
+  [0, 0, 0],
+  [1.6, 0.8, 0.4], [-1.5, 0.9, -0.3], [0.4, -1.8, 0.6], [-0.3, 1.9, -0.5],
+  [1.9, -1.2, 0.7], [-1.7, -1.3, 0.5], [2.4, 0.2, -0.6], [-2.2, 0.1, 0.8],
+  [0.6, 0.5, 2.1], [-0.4, -0.3, -2.0],
+];
+const MESH_EDGES: [number, number][] = [
+  [0,1],[0,2],[0,3],[0,4],[0,9],[0,10],
+  [1,5],[1,7],[2,6],[2,8],[3,5],[3,6],
+  [4,7],[4,8],[9,10],[5,7],[6,8],
+];
+const MESH_COLORS = ["#3b82f6","#60a5fa","#93c5fd","#1d4ed8","#2563eb","#1e40af","#bfdbfe","#dbeafe","#eff6ff","#a5b4fc","#c4b5fd"];
+
+function NetworkMeshComponent() {
+  const groupRef = useRef<THREE.Group>(null);
+  const nodeVecs = useMemo(() => MESH_NODES.map(([x, y, z]) => new THREE.Vector3(x, y, z)), []);
+  const edgeGeos = useMemo(() =>
+    MESH_EDGES.map(([a, b]) => new THREE.BufferGeometry().setFromPoints([nodeVecs[a], nodeVecs[b]])),
+    [nodeVecs]
+  );
+
+  useFrame(({ clock }) => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y = clock.elapsedTime * 0.12;
+      groupRef.current.rotation.x = Math.sin(clock.elapsedTime * 0.08) * 0.15;
+    }
+  });
+
+  return (
+    <Float speed={1.4} floatIntensity={0.35} rotationIntensity={0.08}>
+      <group ref={groupRef}>
+        {MESH_NODES.map(([x, y, z], i) => (
+          <mesh key={i} position={[x, y, z]}>
+            <sphereGeometry args={[i === 0 ? 0.28 : 0.14, 16, 16]} />
+            <meshStandardMaterial
+              color={MESH_COLORS[i % MESH_COLORS.length]}
+              emissive={MESH_COLORS[i % MESH_COLORS.length]}
+              emissiveIntensity={i === 0 ? 3 : 1.6}
+              transparent opacity={0.88}
+            />
+          </mesh>
+        ))}
+        {edgeGeos.map((geo, i) => (
+          <line key={i}>
+            <primitive object={geo} attach="geometry" />
+            <lineBasicMaterial color="#3b82f6" transparent opacity={0.28} />
+          </line>
+        ))}
+      </group>
+    </Float>
+  );
+}
+
+export function NetworkMesh({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Canvas gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 7.5], fov: 44 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.3} />
+        <spotLight position={[5, 6, 5]}   intensity={2.5} color="#3b82f6" />
+        <spotLight position={[-4, -3, 4]}  intensity={1}   color="#10b981" />
+        <pointLight  position={[0, 0, 3]}  intensity={1.5} color="#60a5fa" />
+        <Suspense fallback={null}>
+          <NetworkMeshComponent />
+          <Stars radius={22} depth={11} count={300} factor={1.3} fade speed={0.3} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
+
+// ── Wave Orb — CRM page ───────────────────────────────────────────────────────
+
+function WaveOrbMesh() {
+  const mesh = useRef<THREE.Mesh>(null);
+  const wave1 = useRef<THREE.Mesh>(null);
+  const wave2 = useRef<THREE.Mesh>(null);
+  const wave3 = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (mesh.current) mesh.current.rotation.y = t * 0.22;
+    if (wave1.current) { wave1.current.rotation.z = t * 0.6; const s = 1 + 0.15 * Math.sin(t * 1.2); wave1.current.scale.setScalar(s); }
+    if (wave2.current) { wave2.current.rotation.z = -t * 0.45; const s = 1 + 0.12 * Math.sin(t * 0.9 + 1); wave2.current.scale.setScalar(s); }
+    if (wave3.current) { wave3.current.rotation.z = t * 0.3; const s = 1 + 0.1 * Math.sin(t * 0.7 + 2); wave3.current.scale.setScalar(s); }
+  });
+
+  return (
+    <Float speed={2} floatIntensity={0.8} rotationIntensity={0.2}>
+      <mesh ref={mesh}>
+        <sphereGeometry args={[1.1, 48, 48]} />
+        <MeshDistortMaterial color="#ec4899" distort={0.25} speed={1.8} roughness={0.12} metalness={0.7} emissive="#831843" emissiveIntensity={0.5} />
+      </mesh>
+      <mesh ref={wave1} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[1.9, 0.018, 16, 100]} />
+        <meshStandardMaterial color="#f472b6" emissive="#f472b6" emissiveIntensity={2.5} transparent opacity={0.7} />
+      </mesh>
+      <mesh ref={wave2} rotation-x={Math.PI / 3} rotation-y={Math.PI / 5}>
+        <torusGeometry args={[2.5, 0.012, 16, 100]} />
+        <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={2} transparent opacity={0.5} />
+      </mesh>
+      <mesh ref={wave3} rotation-x={Math.PI / 1.8} rotation-y={Math.PI / 3}>
+        <torusGeometry args={[3.1, 0.009, 16, 100]} />
+        <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.5} transparent opacity={0.35} />
+      </mesh>
+    </Float>
+  );
+}
+
+export function WaveOrb({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Canvas gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 6.5], fov: 42 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.25} />
+        <spotLight position={[4, 5, 4]}   intensity={3}   color="#ec4899" />
+        <spotLight position={[-3, -3, 4]}  intensity={1.2} color="#a855f7" />
+        <pointLight  position={[0, 1, 2]}  intensity={1.5} color="#f9a8d4" />
+        <Suspense fallback={null}>
+          <WaveOrbMesh />
+          <Stars radius={22} depth={11} count={350} factor={1.3} fade speed={0.4} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
+
+// ── Quantum Dots — billing page ───────────────────────────────────────────────
+
+function QuantumDotsMesh() {
+  const groupRef = useRef<THREE.Group>(null);
+  const pts = useRef<THREE.Points>(null);
+
+  const { positions, colors: dotColors } = useMemo(() => {
+    const count = 180;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const palette = [
+      [0.25, 0.88, 0.81], // teal
+      [0.98, 0.75, 0.14], // amber
+      [0.39, 0.4, 0.95],  // indigo
+      [0.93, 0.29, 0.59], // pink
+    ];
+    for (let i = 0; i < count; i++) {
+      const r = 2 + Math.random() * 1.5;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = r * Math.cos(phi);
+      const c = palette[i % palette.length];
+      colors[i * 3] = c[0]; colors[i * 3 + 1] = c[1]; colors[i * 3 + 2] = c[2];
+    }
+    return { positions, colors };
+  }, []);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (groupRef.current) {
+      groupRef.current.rotation.y = t * 0.08;
+      groupRef.current.rotation.x = Math.sin(t * 0.05) * 0.15;
+    }
+    if (pts.current) pts.current.rotation.z = t * 0.04;
+  });
+
+  return (
+    <Float speed={1.5} floatIntensity={0.5} rotationIntensity={0.12}>
+      <group ref={groupRef}>
+        {/* Central glowing sphere */}
+        <mesh>
+          <sphereGeometry args={[0.7, 32, 32]} />
+          <MeshDistortMaterial color="#fbbf24" distort={0.35} speed={2.5} roughness={0.05} metalness={0.9} emissive="#78350f" emissiveIntensity={0.7} />
+        </mesh>
+        {/* Surrounding dots */}
+        <points ref={pts}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+            <bufferAttribute attach="attributes-color" args={[dotColors, 3]} />
+          </bufferGeometry>
+          <pointsMaterial size={0.08} vertexColors transparent opacity={0.75} sizeAttenuation />
+        </points>
+        {/* Wireframe sphere */}
+        <mesh>
+          <sphereGeometry args={[2.2, 16, 16]} />
+          <meshStandardMaterial color="#fbbf24" transparent opacity={0.04} wireframe />
+        </mesh>
+      </group>
+    </Float>
+  );
+}
+
+export function QuantumDots({ className }: { className?: string }) {
+  return (
+    <div className={className}>
+      <Canvas gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 6.5], fov: 42 }} dpr={[1, 2]}>
+        <ambientLight intensity={0.3} />
+        <spotLight position={[4, 5, 4]}   intensity={3}   color="#fbbf24" />
+        <spotLight position={[-3, -3, 4]}  intensity={1.2} color="#6366f1" />
+        <pointLight  position={[0, 1, 2]}  intensity={1.5} color="#34d399" />
+        <Suspense fallback={null}>
+          <QuantumDotsMesh />
+          <Stars radius={24} depth={12} count={350} factor={1.4} fade speed={0.35} />
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}

@@ -1,6 +1,8 @@
 """Ad generation endpoints — Gemini-powered copy, image, and voiceover."""
 
 import logging
+import uuid as _uuid
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Depends
@@ -100,6 +102,28 @@ def _demo_variants_from_db(limit: int = 3) -> list[AdVariant]:
         return []
 
 
+def _save_variants_to_gallery(variants: list, image_url: str | None, product_name: str) -> None:
+    """Insert ad variants into gallery_items so the Gallery page shows them."""
+    if supabase is None:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    for variant in variants:
+        try:
+            supabase.table("gallery_items").insert({
+                "id": str(_uuid.uuid4()),
+                "market_id": _DEMO_STORE_ID,
+                "image_url": getattr(variant, "image_url", None) or image_url,
+                "headline": getattr(variant, "headline", None) or product_name,
+                "label": f"ad-studio-{getattr(variant, 'variant_label', 'a').lower()}",
+                "tags": ["ad-studio", "generated"],
+                "source": "ad-studio",
+                "image_prompt": None,
+                "created_at": now,
+            }).execute()
+        except Exception as e:
+            logger.warning("Failed to save variant to gallery_items: %s", e)
+
+
 class ImageGenerateRequest(BaseModel):
     product_id: UUID
     style: str = "product_showcase"
@@ -145,6 +169,8 @@ async def generate_ad(payload: AdGenerateRequest, _clerk_id: str = Depends(get_c
             )
             for label in ["A", "B", "C"]
         ]
+        # Persist mock-generated ads to gallery_items so gallery page shows them
+        _save_variants_to_gallery(variants, image_url=None, product_name="Aurora (Demo)")
         return AdGenerateResponse(
             product_id=payload.product_id, variants=variants, image_url=None
         )
@@ -225,6 +251,9 @@ async def generate_ad(payload: AdGenerateRequest, _clerk_id: str = Depends(get_c
             variant.predicted_ctr = round(score * 100, 2)
         except Exception:
             pass  # CTR prediction is optional
+
+    # Mirror variants into gallery_items (what the Gallery page reads)
+    _save_variants_to_gallery(variants, image_url=image_url, product_name=product.get("title") or "Product")
 
     # Save all variants to generated_ads for the Gallery
     try:
@@ -386,6 +415,25 @@ async def generate_voiceover(payload: VoiceoverRequest):
         script=payload.script,
         voice_config={"voice": payload.voice, "speaking_rate": payload.speaking_rate},
     )
+
+    # Persist voiceover to gallery_items so it shows up alongside generated ads
+    if supabase is not None and audio_url:
+        try:
+            now = datetime.now(timezone.utc).isoformat()
+            supabase.table("gallery_items").insert({
+                "id": str(_uuid.uuid4()),
+                "market_id": _DEMO_STORE_ID,
+                "image_url": None,
+                "headline": payload.script[:80],
+                "label": "voiceover",
+                "tags": ["ad-studio", "voiceover"],
+                "source": "voiceover",
+                "image_prompt": None,
+                "created_at": now,
+            }).execute()
+        except Exception as e:
+            logger.warning("Failed to save voiceover to gallery_items: %s", e)
+
     return VoiceoverResponse(audio_url=audio_url)
 
 
@@ -519,10 +567,15 @@ async def get_ad_gallery():
 
 @router.post("/publish")
 async def publish_to_social(payload: SocialPublishRequest):
-    """
-    Dry-run for social publishing. 
-    Fetches data and prints to console instead of posting.
-    """
+    """Publish an ad to social (Twitter). Mock mode returns a stub response."""
+    if settings.use_mock_data:
+        return {
+            "success": True,
+            "message": "Mock: ad posted to Twitter!",
+            "tweet_id": "mock_tweet_123",
+            "tweet_url": "https://x.com/mock/status/mock_tweet_123",
+        }
+
     # 1. Fetch Ad Details
     ad_res = (
         supabase.table("generated_ads")

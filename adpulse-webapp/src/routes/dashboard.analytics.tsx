@@ -1,8 +1,8 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Calendar, TrendingUp, TrendingDown, Eye, MousePointerClick, ShoppingCart, DollarSign } from "lucide-react";
-import { DataParticles } from "@/components/ap/three-scenes";
+import { OrbitRings } from "@/components/ap/three-scenes";
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, Area, AreaChart,
@@ -12,7 +12,7 @@ import { useAnalytics, useCampaigns } from "@/hooks/useApiHooks";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/analytics")({
-  head: () => ({ meta: [{ title: "Analytics — AdPulse" }] }),
+  head: () => ({ meta: [{ title: "Analytics â€” AdPulse" }] }),
   component: AnalyticsPage,
 });
 
@@ -22,7 +22,7 @@ const RANGES = ["7d", "30d", "90d"] as const;
 interface AudienceSegment { name: string; value: number }
 interface Campaign { id: string | number; name: string; reach: number; ctr: number; roas: number }
 
-// ── KPI card ─────────────────────────────────────────────────────────────────
+// â”€â”€ KPI card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function KpiCard({
   label, value, change, icon: Icon, color, index,
@@ -52,7 +52,7 @@ function KpiCard({
   );
 }
 
-// ── Sentiment gauge ───────────────────────────────────────────────────────────
+// â”€â”€ Sentiment gauge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function SentimentGauge() {
   const value = 72;
@@ -101,7 +101,7 @@ function SentimentGauge() {
   );
 }
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+// â”€â”€ Main page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function AnalyticsPage() {
   const [range, setRange] = useState<(typeof RANGES)[number]>("30d");
@@ -124,14 +124,14 @@ function AnalyticsPage() {
     { label: "Total impressions", value: "2.4M", change: 18, icon: Eye, color: "bg-blue-500/20" },
     { label: "Total clicks", value: "84.2K", change: 12, icon: MousePointerClick, color: "bg-emerald-500/20" },
     { label: "Conversions", value: "3,210", change: -4, icon: ShoppingCart, color: "bg-violet-500/20" },
-    { label: "Ad spend", value: "₹1.2L", change: 6, icon: DollarSign, color: "bg-amber-500/20" },
+    { label: "Ad spend", value: "â‚¹1.2L", change: 6, icon: DollarSign, color: "bg-amber-500/20" },
   ];
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <GlassCard className="relative overflow-hidden p-6">
-        <DataParticles className="pointer-events-none absolute inset-0 opacity-60" />
+        <OrbitRings className="pointer-events-none absolute inset-0 opacity-60" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14]/90 via-[#0B0F14]/70 to-[#0B0F14]/40" />
         <div className="relative flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -157,7 +157,7 @@ function AnalyticsPage() {
           </div>
           <div className="inline-flex items-center gap-2 rounded-xl glass px-3 py-1.5 text-xs text-gray-400">
             <Calendar className="h-3.5 w-3.5" />
-            Apr 1 — May 1, 2026
+            Apr 1 â€” May 1, 2026
           </div>
         </div>
         </div>
@@ -287,3 +287,5 @@ function AnalyticsPage() {
     </div>
   );
 }
+
+

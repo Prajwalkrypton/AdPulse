@@ -36,7 +36,8 @@ from app.routers import (
     workflow,
     gallery,
     boilerplates,
-    assistant
+    assistant,
+    twitter_seed,
 )
 from app.services.clerk_auth import get_current_user
 from fastapi import Depends
@@ -182,7 +183,7 @@ app.include_router(products.router,        prefix=PREFIX, dependencies=[Depends(
 app.include_router(recommendations.router, prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(crm.router,             prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(payments.router,        prefix=PREFIX)
-app.include_router(pipeline.router,        prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(pipeline.router,        prefix=PREFIX)   # public — infra status, not user data
 app.include_router(chat.router,            prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(images.router,          prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(twitter_analytics.router, prefix=PREFIX)
@@ -192,6 +193,7 @@ app.include_router(workflow.router,          prefix=PREFIX, dependencies=[Depend
 app.include_router(gallery.router,           prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(boilerplates.router,     prefix=PREFIX, dependencies=[Depends(get_current_user)])
 app.include_router(assistant.router,         prefix=PREFIX, dependencies=[Depends(get_current_user)])
+app.include_router(twitter_seed.router,      prefix=PREFIX)   # remove after onboarding
 
 # Mount local static files for image fallback
 import os

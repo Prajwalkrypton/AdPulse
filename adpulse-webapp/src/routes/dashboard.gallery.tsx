@@ -5,6 +5,7 @@ import {
   Image as ImageIcon, Sparkles, Loader2, Wand2, Twitter,
   ExternalLink, Trash2, PenLine, Tag, RefreshCw, X,
   ChevronLeft, ChevronRight, Download, Layers, Cpu, Palette,
+  Send, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { GlassCard } from "@/components/ap/glass-card";
 import { HologramScreen } from "@/components/ap/three-scenes";
@@ -18,8 +19,9 @@ import {
   useGenerateGalleryImage,
   useDeleteGalleryItem,
 } from "@/hooks/useApiHooks";
-import { api } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/tanstack-react-start";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard/gallery")({
   head: () => ({ meta: [{ title: "Gallery — AdPulse" }] }),
@@ -43,15 +45,45 @@ function Lightbox({
   onClose,
   onPrev,
   onNext,
+  canPost,
 }: {
   items: any[];
   index: number;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
+  canPost: boolean;
 }) {
+  const { getToken } = useAuth();
+  const [posting, setPosting] = useState(false);
   const item = items[index];
   const src  = SOURCE_LABELS[item?.source] ?? SOURCE_LABELS.mock;
+
+  const handlePostToX = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPosting(true);
+    const text = `${item.headline}${item.label ? `\n\n#${item.label.replace(/-/g, "")}` : ""}`.slice(0, 280);
+    try {
+      const token = await getToken();
+      const res = await fetch("/api/v1/twitter/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ content: text }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const detail = data.detail;
+        const msg = typeof detail === "object" ? detail.message : detail ?? "Failed to post";
+        toast.error("Post failed", { description: msg });
+      } else {
+        toast.success("Posted to X!", { description: data.tweet_url ? `View at ${data.tweet_url}` : `@${data.platform_username || "twitter"}` });
+      }
+    } catch (e: any) {
+      toast.error("Network error", { description: e.message });
+    } finally {
+      setPosting(false);
+    }
+  };
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -136,6 +168,16 @@ function Lightbox({
             >
               <PenLine className="h-3.5 w-3.5" /> Open in Canvas
             </Link>
+            {canPost && (
+              <button
+                onClick={handlePostToX}
+                disabled={posting}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1d9bf0]/15 border border-[#1d9bf0]/30 py-2.5 text-xs font-semibold text-[#1d9bf0] hover:bg-[#1d9bf0]/25 transition-colors disabled:opacity-60"
+              >
+                {posting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Twitter className="h-3.5 w-3.5" />}
+                {posting ? "Posting…" : "Post to X"}
+              </button>
+            )}
             <a
               href={item.image_url}
               download
@@ -301,27 +343,43 @@ function GalleryCard({
   item,
   onDelete,
   onOpen,
+  canPost,
 }: {
   item: any;
   onDelete: () => void;
   onOpen: () => void;
+  canPost: boolean;
 }) {
   const { getToken } = useAuth();
   const [publishing, setPublishing] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const { mutate: deleteItem, isPending: deleting } = useDeleteGalleryItem();
 
   const src = SOURCE_LABELS[item.source] ?? SOURCE_LABELS.mock;
+  const tweetText = `${item.headline}${item.label ? `\n\n#${item.label.replace(/-/g, "")}` : ""}`.slice(0, 280);
 
-  const handlePublish = async (e: React.MouseEvent) => {
+  const handlePost = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!showPreview) { setShowPreview(true); return; }
     setPublishing(true);
     try {
-      const res = await api.publishAd(item.id, await getToken());
-      if (res.success) {
-        alert(`Posted! (DRY-RUN)\n\nAccount: @${res.platform_username}\n${item.headline}`);
+      const token = await getToken();
+      const res = await fetch("/api/v1/twitter/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ content: tweetText }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const detail = data.detail;
+        const msg = typeof detail === "object" ? detail.message : detail ?? "Failed to post";
+        toast.error("Post failed", { description: msg });
+      } else {
+        toast.success("Posted to X!", { description: data.tweet_url ? `View: ${data.tweet_url}` : `@${data.platform_username || "twitter"}` });
+        setShowPreview(false);
       }
-    } catch (err: any) {
-      alert(`Error: ${err.message}`);
+    } catch (e: any) {
+      toast.error("Post failed", { description: e.message });
     } finally {
       setPublishing(false);
     }
@@ -391,25 +449,71 @@ function GalleryCard({
               <span>{item.label}</span>
             </div>
           )}
+          <AnimatePresence>
+            {showPreview && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mt-2 rounded-xl border border-[#1d9bf0]/20 bg-[#0d1117] p-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="h-6 w-6 rounded-full bg-gradient-to-br from-[#1d9bf0] to-[#0d5f9e] flex items-center justify-center shrink-0">
+                      <Twitter className="h-3 w-3 text-white" />
+                    </div>
+                    <span className="text-[10px] text-gray-400">Preview tweet</span>
+                    <span className={cn("ml-auto font-mono text-[9px]", tweetText.length > 240 ? "text-amber-400" : "text-gray-600")}>
+                      {tweetText.length}/280
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-200 leading-relaxed whitespace-pre-wrap">{tweetText}</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <div className="mt-auto pt-3 flex gap-2">
-            <Button
-              size="sm"
-              className="flex-1 bg-emerald-gradient text-black hover:opacity-90 glow-emerald text-[11px]"
-              onClick={handlePublish}
-              disabled={publishing}
-            >
-              {publishing ? (
-                <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
-              ) : (
-                <Twitter className="mr-1.5 h-3 w-3" />
-              )}
-              Post
-            </Button>
-            <Button size="sm" variant="outline" className="glass border-white/10 px-2" asChild>
-              <a href={item.image_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </Button>
+            {canPost ? (
+              <>
+                <Button
+                  size="sm"
+                  className={cn("flex-1 text-[11px] transition-all", showPreview ? "bg-[#1d9bf0] text-white hover:bg-[#1a8cd8]" : "bg-[#1d9bf0]/15 border border-[#1d9bf0]/30 text-[#1d9bf0] hover:bg-[#1d9bf0]/25")}
+                  onClick={handlePost}
+                  disabled={publishing}
+                >
+                  {publishing ? (
+                    <Loader2 className="mr-1.5 h-3 w-3 animate-spin" />
+                  ) : showPreview ? (
+                    <Send className="mr-1.5 h-3 w-3" />
+                  ) : (
+                    <Twitter className="mr-1.5 h-3 w-3" />
+                  )}
+                  {publishing ? "Posting…" : showPreview ? "Post to X" : "Preview"}
+                </Button>
+                {showPreview && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="glass border-white/10 px-2 text-[11px] text-gray-500"
+                    onClick={(e) => { e.stopPropagation(); setShowPreview(false); }}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Button size="sm" variant="outline" className="flex-1 glass border-white/10 text-[11px] text-gray-500" disabled title="Add Twitter OAuth keys to enable posting">
+                <Twitter className="mr-1.5 h-3 w-3 opacity-40" /> Post
+              </Button>
+            )}
+            {!showPreview && (
+              <Button size="sm" variant="outline" className="glass border-white/10 px-2" asChild>
+                <a href={item.image_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </Button>
+            )}
           </div>
         </div>
       </GlassCard>
@@ -459,6 +563,18 @@ function GalleryPage() {
   const { data, isLoading, refetch } = useGalleryItems(DEMO_MARKET_ID);
   const items: any[] = data?.items ?? [];
 
+  const { data: twitterStatus } = useQuery({
+    queryKey: ["twitter-status"],
+    queryFn: async () => {
+      const res = await fetch("/api/v1/twitter/status");
+      if (!res.ok) return { can_post: false };
+      return res.json();
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const canPost = twitterStatus?.can_post ?? false;
+
   const labels = ["all", ...Array.from(new Set(items.map((i: any) => i.label).filter(Boolean)))];
   const filtered = filter === "all" ? items : items.filter((i: any) => i.label === filter);
 
@@ -482,6 +598,23 @@ function GalleryPage() {
           <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", isLoading && "animate-spin")} /> Refresh
         </Button>
       </div>
+
+      {/* Twitter connection status */}
+      {twitterStatus && (
+        <div className={cn(
+          "flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px]",
+          canPost
+            ? "border-[#1d9bf0]/20 bg-[#1d9bf0]/5 text-[#1d9bf0]"
+            : "border-amber-400/20 bg-amber-500/5 text-amber-400"
+        )}>
+          {canPost
+            ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            : <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+          {canPost
+            ? "Twitter connected — hover any image to post directly to X"
+            : <>Twitter not configured — add OAuth 1.0a keys to backend/.env to enable posting. <a href="/dashboard/settings" className="underline ml-0.5">Settings →</a></>}
+        </div>
+      )}
 
       {/* Stats */}
       {items.length > 0 && <StatsStrip items={items} />}
@@ -574,6 +707,7 @@ function GalleryPage() {
                     item={item}
                     onDelete={() => refetch()}
                     onOpen={() => setLightboxIndex(filtered.indexOf(item))}
+                    canPost={canPost}
                   />
                 ))}
               </AnimatePresence>
@@ -591,6 +725,7 @@ function GalleryPage() {
             onClose={() => setLightboxIndex(null)}
             onPrev={() => setLightboxIndex((i) => Math.max(0, (i ?? 1) - 1))}
             onNext={() => setLightboxIndex((i) => Math.min(filtered.length - 1, (i ?? 0) + 1))}
+            canPost={canPost}
           />
         )}
       </AnimatePresence>

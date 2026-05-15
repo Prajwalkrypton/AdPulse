@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,18 +14,18 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useGalleryItems, useSaveCanvasToGallery, useCanvasSuggest } from "@/hooks/useApiHooks";
 import { Sparkles, Lightbulb } from "lucide-react";
-import { NeuralOrb } from "@/components/ap/three-scenes";
+import { AIChip } from "@/components/ap/three-scenes";
 
 export const Route = createFileRoute("/dashboard/canvas")({
   validateSearch: (search: Record<string, unknown>) => ({
     img: (search.img as string) || "",
     headline: (search.headline as string) || "",
   }),
-  head: () => ({ meta: [{ title: "Canvas — AdPulse" }] }),
+  head: () => ({ meta: [{ title: "Canvas â€” AdPulse" }] }),
   component: CanvasPage,
 });
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type Tool = "select" | "text" | "draw" | "rect" | "ellipse" | "line" | "filter";
 
@@ -75,7 +75,7 @@ function buildFilter(f: Filters): string {
   return `brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturation}%) blur(${f.blur}px)`;
 }
 
-// ─── Inline text input overlay ─────────────────────────────────────────────────
+// â”€â”€â”€ Inline text input overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function TextInputOverlay({
   position,
@@ -109,7 +109,7 @@ function TextInputOverlay({
           if (e.key === "Enter")  confirm();
           if (e.key === "Escape") onCancel();
         }}
-        placeholder="Type text…"
+        placeholder="Type textâ€¦"
         className="h-9 w-56 border-white/20 bg-white/10 text-sm text-white placeholder:text-gray-500"
       />
       <div className="flex gap-2">
@@ -124,7 +124,7 @@ function TextInputOverlay({
   );
 }
 
-// ─── Color palette ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ Color palette â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function ColorPalette({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -152,7 +152,7 @@ function ColorPalette({ value, onChange }: { value: string; onChange: (c: string
   );
 }
 
-// ─── Canvas Page ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ Canvas Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function CanvasPage() {
   const { img: initImg, headline: initHeadline } = Route.useSearch();
@@ -220,7 +220,7 @@ function CanvasPage() {
       ctx.fillStyle = "#374151";
       ctx.font = "bold 28px Inter, system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("← Select an image from the gallery", CANVAS_W / 2, CANVAS_H / 2);
+      ctx.fillText("â† Select an image from the gallery", CANVAS_W / 2, CANVAS_H / 2);
       ctx.textAlign = "left";
     }
 
@@ -466,11 +466,11 @@ function CanvasPage() {
 
   return (
     <div className="flex h-[calc(100vh-6rem)] gap-4">
-      {/* ── Left panel ─────────────────────────────────────────────────── */}
+      {/* â”€â”€ Left panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto">
         {/* Tool selector */}
         <GlassCard className="relative overflow-hidden p-3">
-          <NeuralOrb className="pointer-events-none absolute right-0 top-0 h-full w-20 opacity-50" />
+          <AIChip className="pointer-events-none absolute right-0 top-0 h-full w-20 opacity-50" />
           <div className="relative mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold text-gray-300">Tools</span>
             <Link
@@ -639,7 +639,7 @@ function CanvasPage() {
           <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
             {galleryItems.length === 0 ? (
               <p className="py-4 text-center text-[10px] text-gray-600">
-                No images yet — generate some in Gallery
+                No images yet â€” generate some in Gallery
               </p>
             ) : (
               galleryItems.map((item: any) => (
@@ -669,7 +669,7 @@ function CanvasPage() {
         </GlassCard>
       </div>
 
-      {/* ── Right: AI Recommendations ──────────────────────────────────── */}
+      {/* â”€â”€ Right: AI Recommendations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="flex w-52 shrink-0 flex-col gap-3 overflow-y-auto">
         <GlassCard className="p-3 space-y-3">
           <div className="flex items-center justify-between">
@@ -682,7 +682,7 @@ function CanvasPage() {
             disabled={aiLoading}
             className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/20 py-2 text-[11px] text-emerald-300 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
           >
-            {aiLoading ? <><Loader2 className="h-3 w-3 animate-spin" />Analysing…</> : <><Lightbulb className="h-3 w-3" />Get Recommendations</>}
+            {aiLoading ? <><Loader2 className="h-3 w-3 animate-spin" />Analysingâ€¦</> : <><Lightbulb className="h-3 w-3" />Get Recommendations</>}
           </button>
           {aiSuggestions && (
             <div className="space-y-3">
@@ -758,7 +758,7 @@ function CanvasPage() {
         </GlassCard>
       </div>
 
-      {/* ── Center: Canvas ──────────────────────────────────────────────── */}
+      {/* â”€â”€ Center: Canvas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {/* Action bar */}
         <div className="flex shrink-0 items-center gap-2">
@@ -793,7 +793,7 @@ function CanvasPage() {
             ) : (
               <Save className="mr-1.5 h-3.5 w-3.5" />
             )}
-            {saving ? "Saving…" : saveSuccess ? "Saved!" : "Save to Gallery"}
+            {saving ? "Savingâ€¦" : saveSuccess ? "Saved!" : "Save to Gallery"}
           </Button>
         </div>
 
@@ -846,19 +846,21 @@ function CanvasPage() {
 
         {/* Status bar */}
         <div className="flex shrink-0 items-center gap-4 text-[10px] text-gray-600">
-          <span className="font-mono">{CANVAS_W}×{CANVAS_H}</span>
-          <span>·</span>
+          <span className="font-mono">{CANVAS_W}Ã—{CANVAS_H}</span>
+          <span>Â·</span>
           <span>{texts.length} text{texts.length !== 1 ? "s" : ""}</span>
-          <span>·</span>
+          <span>Â·</span>
           <span>{shapes.length} shape{shapes.length !== 1 ? "s" : ""}</span>
-          <span>·</span>
+          <span>Â·</span>
           <span>{paths.length} path{paths.length !== 1 ? "s" : ""}</span>
-          {tool === "text"    && <span className="text-emerald-500">· click to place text</span>}
-          {tool === "draw"    && <span className="text-emerald-500">· drag to draw</span>}
-          {isShapeTool        && <span className="text-emerald-500">· drag to draw {tool}</span>}
-          {tool === "filter"  && <span className="text-amber-500">· adjust sliders above</span>}
+          {tool === "text"    && <span className="text-emerald-500">Â· click to place text</span>}
+          {tool === "draw"    && <span className="text-emerald-500">Â· drag to draw</span>}
+          {isShapeTool        && <span className="text-emerald-500">Â· drag to draw {tool}</span>}
+          {tool === "filter"  && <span className="text-amber-500">Â· adjust sliders above</span>}
         </div>
       </div>
     </div>
   );
 }
+
+

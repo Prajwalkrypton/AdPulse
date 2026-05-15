@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { 
   ChevronDown, 
@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
-import { DataParticles } from "@/components/ap/three-scenes";
+import { NetworkMesh } from "@/components/ap/three-scenes";
 import { StatusBadge } from "@/components/ap/status-badge";
 import { PlatformIcon } from "@/components/ap/platform-icon";
 import { useCampaigns, useProducts, useCreateCampaign, useSuggestStrategy } from "@/hooks/useApiHooks";
@@ -33,7 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 const STORE_ID = "00000000-0000-0000-0000-000000000000";
 
 export const Route = createFileRoute("/dashboard/campaigns")({
-  head: () => ({ meta: [{ title: "Campaigns — AdPulse" }] }),
+  head: () => ({ meta: [{ title: "Campaigns â€” AdPulse" }] }),
   component: CampaignsPage,
 });
 
@@ -101,7 +101,7 @@ function CampaignsPage() {
   return (
     <div className="space-y-6">
       <GlassCard className="relative overflow-hidden p-6">
-        <DataParticles className="pointer-events-none absolute inset-0 opacity-45" />
+        <NetworkMesh className="pointer-events-none absolute inset-0 opacity-45" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B0F14]/95 via-[#0B0F14]/75 to-[#0B0F14]/40" />
         <div className="relative flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -205,7 +205,7 @@ function CampaignsPage() {
       <GlassCard hover={false} className="flex flex-wrap items-center gap-2 p-3">
         <div className="relative max-w-xs flex-1">
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-500" />
-          <Input placeholder="Search campaigns…" className="glass border-white/10 pl-9" />
+          <Input placeholder="Search campaignsâ€¦" className="glass border-white/10 pl-9" />
         </div>
         <div className="flex gap-1 rounded-xl bg-white/[0.03] p-1">
           {["All", "Active", "Draft", "Completed"].map((s) => (
@@ -231,8 +231,8 @@ function CampaignsPage() {
                 <span className="text-left font-medium">{c.name}</span>
                 <span><StatusBadge status={c.status} /></span>
                 <span className="flex gap-1">{c.platforms?.map((p: string) => <PlatformIcon key={p} platform={p as any} />)}</span>
-                <span className="font-mono text-gray-300">₹{(c.budget || 0).toLocaleString("en-IN")}</span>
-                <span className="font-mono text-gray-300">₹{(c.spent || 0).toLocaleString("en-IN")}</span>
+                <span className="font-mono text-gray-300">â‚¹{(c.budget || 0).toLocaleString("en-IN")}</span>
+                <span className="font-mono text-gray-300">â‚¹{(c.spent || 0).toLocaleString("en-IN")}</span>
                 <span className="font-mono text-emerald-300">{c.ctr || 0}%</span>
                 <span className="font-mono text-amber-300">{c.roas || 0}x</span>
                 <ChevronRight className={cn("h-4 w-4 text-gray-500 transition-transform", expanded === c.id && "rotate-90")} />
@@ -284,3 +284,5 @@ function CampaignsPage() {
     </div>
   );
 }
+
+

@@ -188,4 +188,7 @@ export const api = {
 
   getPipelineStatus: (token?: string | null) =>
     fetchApi<any>("/pipeline", {}, token),
+
+  getJourneyEvents: (token?: string | null) =>
+    fetchApi<any>("/pipeline/journey", {}, token),
 };

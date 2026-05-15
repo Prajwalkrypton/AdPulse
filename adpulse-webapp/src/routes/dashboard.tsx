@@ -19,6 +19,7 @@ import {
 import { TourGuide, TourTrigger, useTour } from "@/components/ap/tour-guide";
 import { AiFloat } from "@/components/ap/ai-float";
 import { PipelineStatus } from "@/components/ap/pipeline-status";
+import { JourneyGraph } from "@/components/ap/journey-graph";
 
 export const Route = createFileRoute("/dashboard")({
   component: DashboardLayout,
@@ -257,6 +258,7 @@ function DashboardLayout() {
       <TourGuide open={tourOpen} onDismiss={dismissTour} />
       <AiFloat />
       <PipelineStatus />
+      <JourneyGraph />
     </div>
   );
 }

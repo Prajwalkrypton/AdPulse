@@ -1,15 +1,15 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useUser } from "@clerk/tanstack-react-start";
 import { Zap, Building2, CheckCircle2, Loader2, CreditCard, Clock, ShieldCheck } from "lucide-react";
 import { useSubscriptionStatus } from "@/hooks/useApiHooks";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ap/glass-card";
-import { FloatingCrystal } from "@/components/ap/three-scenes";
+import { QuantumDots } from "@/components/ap/three-scenes";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard/billing")({
-  head: () => ({ meta: [{ title: "Billing — AdPulse" }] }),
+  head: () => ({ meta: [{ title: "Billing â€” AdPulse" }] }),
   component: BillingPage,
 });
 
@@ -17,7 +17,7 @@ const PLANS = [
   {
     key: "free",
     name: "Free",
-    price: "₹0",
+    price: "â‚¹0",
     period: "forever",
     color: "border-white/10",
     features: ["3 campaigns / month", "50 AI ad generations", "1 connected platform", "Basic analytics"],
@@ -27,7 +27,7 @@ const PLANS = [
   {
     key: "pro_monthly",
     name: "Pro",
-    price: "₹100",
+    price: "â‚¹100",
     period: "per month",
     color: "border-emerald-400/40 ring-1 ring-emerald-400/20",
     highlight: true,
@@ -87,7 +87,7 @@ function PlanCard({
           <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-gradient px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black z-10">
             Most popular
           </span>
-          <FloatingCrystal className="pointer-events-none absolute right-0 top-0 h-40 w-40 opacity-80" />
+          <QuantumDots className="pointer-events-none absolute right-0 top-0 h-40 w-40 opacity-80" />
         </>
       )}
 
@@ -147,7 +147,7 @@ function BillingPage() {
   const handleUpgrade = (plan: string) => {
     if (plan === "pro_monthly") {
       window.open("https://rzp.io/rzp/6gPpwrAx", "_blank", "noopener,noreferrer");
-      setSuccessMsg("Redirecting to payment — once complete your plan updates within a minute.");
+      setSuccessMsg("Redirecting to payment â€” once complete your plan updates within a minute.");
       return;
     }
     setSuccessMsg("Contact sales@adpulse.ai to discuss enterprise pricing.");
@@ -194,7 +194,7 @@ function BillingPage() {
         {[
           { Icon: ShieldCheck, label: "Secure payments", desc: "Razorpay PCI DSS Level 1 certified" },
           { Icon: CreditCard, label: "All cards accepted", desc: "Visa, Mastercard, Rupay, UPI, Netbanking" },
-          { Icon: Clock, label: "Cancel anytime", desc: "No lock-in — cancel with one click" },
+          { Icon: Clock, label: "Cancel anytime", desc: "No lock-in â€” cancel with one click" },
         ].map(({ Icon, label, desc }) => (
           <div key={label} className="flex items-start gap-3 rounded-xl bg-white/[0.03] p-4 ring-1 ring-white/5">
             <Icon className="h-4 w-4 shrink-0 mt-0.5 text-emerald-400" />
@@ -213,9 +213,9 @@ function BillingPage() {
           <span className="text-[10px] uppercase tracking-wider text-gray-500">Last 3 invoices</span>
         </div>
         {[
-          { date: "Apr 28, 2026", amount: "₹100", status: "Paid", id: "INV-2026-004" },
-          { date: "Mar 28, 2026", amount: "₹100", status: "Paid", id: "INV-2026-003" },
-          { date: "Feb 28, 2026", amount: "₹100", status: "Paid", id: "INV-2026-002" },
+          { date: "Apr 28, 2026", amount: "â‚¹100", status: "Paid", id: "INV-2026-004" },
+          { date: "Mar 28, 2026", amount: "â‚¹100", status: "Paid", id: "INV-2026-003" },
+          { date: "Feb 28, 2026", amount: "â‚¹100", status: "Paid", id: "INV-2026-002" },
         ].map((r) => (
           <div key={r.id} className="flex items-center gap-4 border-b border-white/[0.04] px-5 py-3.5 text-sm last:border-0">
             <span className="flex-1 font-mono text-[11px] text-gray-500">{r.id}</span>
@@ -230,3 +230,5 @@ function BillingPage() {
     </div>
   );
 }
+
+
