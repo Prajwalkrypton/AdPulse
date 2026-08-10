@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AuthenticateWithRedirectCallback } from "@clerk/tanstack-react-start";
+import { AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
 
 /**
  * Handles the OAuth SSO callback for the sign-up flow.

@@ -20,7 +20,7 @@ import {
   useDeleteGalleryItem,
 } from "@/hooks/useApiHooks";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@clerk/tanstack-react-start";
+import { useAuth } from "@clerk/clerk-react";
 import { toast } from "sonner";
 import { PublishModal } from "@/components/ap/publish-modal";
 

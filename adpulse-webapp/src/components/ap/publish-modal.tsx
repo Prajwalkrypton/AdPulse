@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAuth } from "@clerk/tanstack-react-start";
+import { useAuth } from "@clerk/clerk-react";
 import {
   X, Twitter, Instagram, Facebook, Send, Loader2,
   CheckCircle2, AlertTriangle, ExternalLink, Hash, ImageIcon,

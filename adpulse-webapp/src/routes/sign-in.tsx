@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { SignIn as ClerkSignIn } from "@clerk/tanstack-react-start";
+import { SignIn as ClerkSignIn } from "@clerk/clerk-react";
 import { GlassCard } from "@/components/ap/glass-card";
 import { Logo } from "@/components/ap/logo";
 

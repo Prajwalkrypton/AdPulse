@@ -9,7 +9,7 @@ import {
   Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip,
   XAxis, YAxis, CartesianGrid, Line, LineChart,
 } from "recharts";
-import { useUser } from "@clerk/tanstack-react-start";
+import { useUser } from "@clerk/clerk-react";
 import { GlassCard } from "@/components/ap/glass-card";
 import { StatusBadge } from "@/components/ap/status-badge";
 import { PlatformIcon } from "@/components/ap/platform-icon";

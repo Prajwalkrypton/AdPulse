@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, useRouterState, createFileRoute } from "@tanstack/react-router";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAuth, useUser, useClerk, RedirectToSignIn } from "@clerk/tanstack-react-start";
+import { useAuth, useUser, useClerk, RedirectToSignIn } from "@clerk/clerk-react";
 import {
   Home, Megaphone, Sparkles, Package, BarChart3, Users, GitBranch,
   Settings, Search, Bell, ChevronDown, Menu, CreditCard,

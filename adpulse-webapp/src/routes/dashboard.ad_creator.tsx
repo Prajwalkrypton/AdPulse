@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ap/glass-card";
-import { useAuth } from "@clerk/tanstack-react-start";
+import { useAuth } from "@clerk/clerk-react";
 
 export const Route = createFileRoute("/dashboard/ad_creator")({
   head: () => ({ meta: [{ title: "Ad Creator — AdPulse" }] }),

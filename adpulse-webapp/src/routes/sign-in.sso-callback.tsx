@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SignIn } from "@clerk/tanstack-react-start";
+import { SignIn } from "@clerk/clerk-react";
 
 export const Route = createFileRoute("/sign-in/sso-callback")({
   component: () => (

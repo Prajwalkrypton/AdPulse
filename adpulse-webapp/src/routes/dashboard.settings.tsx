@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useUser, useAuth } from "@clerk/tanstack-react-start";
+import { useUser, useAuth } from "@clerk/clerk-react";
 import { useEffect } from "react";
 import {
   Check, Plus, Loader2, Zap, Activity, Database, Wind, Server, Cpu, AlertCircle,

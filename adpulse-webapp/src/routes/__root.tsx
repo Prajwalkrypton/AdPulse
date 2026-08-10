@@ -1,10 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
-import { ClerkProvider } from "@clerk/tanstack-react-start";
-
-import appCss from "../styles.css?url";
+import { Outlet, Link, createRootRoute } from "@tanstack/react-router";
+import { ClerkProvider } from "@clerk/clerk-react";
 import ChatWidget from "@/components/ap/chat-widget";
-import React from "react";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,53 +35,17 @@ function NotFoundComponent() {
 }
 
 export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AdPulse — AI Marketing Command Center" },
-      { name: "description", content: "Generate, publish, and optimize ads across Instagram, Facebook, and X with AI." },
-      { name: "theme-color", content: "#0a0a0f" },
-      { property: "og:title", content: "AdPulse" },
-      { property: "og:description", content: "AI marketing command center for small businesses." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      // 👇 Updated to match public/logo/logo.png
-      { rel: "icon", type: "image/png", href: "/logo/logo.png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" },
-      { rel: "stylesheet", href: appCss },
-    ],
-  }),
-  shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
 });
 
-function RootShell({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en" className="dark">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
-          {children}
-        </ClerkProvider>
-        <Scripts />
-      </body>
-    </html>
-  );
-}
-
 function RootComponent() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <Outlet />
-      <ChatWidget />
-    </QueryClientProvider>
+    <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+        <ChatWidget />
+      </QueryClientProvider>
+    </ClerkProvider>
   );
 }
