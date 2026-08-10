@@ -39,13 +39,17 @@ export const Route = createRootRoute({
   notFoundComponent: NotFoundComponent,
 });
 
+const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined;
+
 function RootComponent() {
-  return (
-    <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
-      <QueryClientProvider client={queryClient}>
-        <Outlet />
-        <ChatWidget />
-      </QueryClientProvider>
-    </ClerkProvider>
+  const inner = (
+    <QueryClientProvider client={queryClient}>
+      <Outlet />
+      <ChatWidget />
+    </QueryClientProvider>
   );
+
+  if (!clerkKey) return inner;
+
+  return <ClerkProvider publishableKey={clerkKey}>{inner}</ClerkProvider>;
 }
