@@ -23,6 +23,7 @@ class RedisClient:
             logger.info("Redis connected ✅", url=settings.redis_url)
         except Exception as e:
             logger.warning(f"⚠️  Redis unavailable ({e}) — caching disabled, start Docker to enable")
+            self._client = None
 
     async def disconnect(self):
         if self._client:
@@ -41,33 +42,48 @@ class RedisClient:
     async def get(self, key: str) -> str | None:
         if self._client is None:
             return None
-        return await self._client.get(key)
+        try:
+            return await self._client.get(key)
+        except Exception:
+            return None
 
     async def set(self, key: str, value: str, ttl: int | None = None):
         if self._client is None:
             return
-        if ttl:
-            await self._client.setex(key, ttl, value)
-        else:
-            await self._client.set(key, value)
+        try:
+            if ttl:
+                await self._client.setex(key, ttl, value)
+            else:
+                await self._client.set(key, value)
+        except Exception:
+            pass
 
     async def delete(self, key: str):
         if self._client is None:
             return
-        await self._client.delete(key)
+        try:
+            await self._client.delete(key)
+        except Exception:
+            pass
 
     async def exists(self, key: str) -> bool:
         if self._client is None:
             return False
-        return bool(await self._client.exists(key))
+        try:
+            return bool(await self._client.exists(key))
+        except Exception:
+            return False
 
     async def incr(self, key: str, ttl: int | None = None) -> int:
         if self._client is None:
             return 0
-        val = await self._client.incr(key)
-        if ttl and val == 1:
-            await self._client.expire(key, ttl)
-        return val
+        try:
+            val = await self._client.incr(key)
+            if ttl and val == 1:
+                await self._client.expire(key, ttl)
+            return val
+        except Exception:
+            return 0
 
 
 redis_client = RedisClient()
